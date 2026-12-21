@@ -1,0 +1,10 @@
+<app-diseno-cuenta>
+  <h1>Ingresá</h1>
+  <p class="subtitulo">¿No tenés cuenta? <a routerLink="/registro">Creá una ahora</a></p>
+  @if (verificada()) {
+    <div class="aviso exito" role="status">
+      <span class="icono" aria-hidden="true">✓</span>
+      <p>Tu cuenta quedó verificada. Ya podés ingresar.</p>
+    </div>
+  }
+</app-diseno-cuenta>

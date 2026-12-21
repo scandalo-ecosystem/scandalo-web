@@ -1,1 +1,32 @@
-/* You can add global styles to this file, and also import other style files */
+/* Estilos globales de Scandalo, tomados de las pantallas de Figma. */
+:root {
+  --naranja: #fc6e20;
+  --naranja-oscuro: #e05a10;
+  --petroleo: #023341;
+  --texto: #1d161d;
+  --texto-suave: #5f5a5f;
+  --borde: #dcd7d3;
+  --durazno: #fff0e7;
+  --error: #c62828;
+  --radio: 10px;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--texto);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: var(--naranja);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
