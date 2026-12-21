@@ -9,6 +9,10 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+  # Temporal, solo durante la iteración 0: workflow_run y workflow_dispatch necesitan que el
+  # workflow esté en main. Se quita al hacer merge de iter-0-fundaciones.
+  push:
+    branches: [iter-0-fundaciones]
 
 permissions:
   contents: read
@@ -23,7 +27,7 @@ env:
 
 jobs:
   web:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +39,8 @@ jobs:
           cache: npm
       - name: Instalar dependencias
         run: npm ci
+      - name: Pruebas (Vitest)
+        run: npm test -- --watch=false
       - name: Compilar para producción
         run: npm run build
       - name: Publicar en Vercel (producción)
