@@ -1,0 +1,48 @@
+# Publica la web en Vercel (plan Hobby) con la CLI, sin la integración de Git
+# (cambio despliegue-desarrollo, iteración 0). Corre cuando el CI pasa en main, o a mano.
+# Secreto del repositorio: VERCEL_TOKEN (lo crea y lo carga el usuario).
+name: Despliegue
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: despliegue-vercel
+  cancel-in-progress: false
+
+env:
+  VERCEL_CLI: vercel@69.6.1
+  VERCEL_PROYECTO: scandalo-web
+
+jobs:
+  web:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Compilar para producción
+        run: npm run build
+      - name: Publicar en Vercel (producción)
+        working-directory: dist/scandalo-web/browser
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          npx --yes "$VERCEL_CLI" project add "$VERCEL_PROYECTO" --token "$VERCEL_TOKEN" || true
+          npx --yes "$VERCEL_CLI" link --yes --project "$VERCEL_PROYECTO" --token "$VERCEL_TOKEN"
+          url=$(npx --yes "$VERCEL_CLI" deploy --prod --yes --token "$VERCEL_TOKEN")
+          echo "Publicada: $url" >> "$GITHUB_STEP_SUMMARY"
