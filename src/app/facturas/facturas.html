@@ -1,0 +1,125 @@
+<header class="encabezado">
+  <div>
+    <h1><span class="grande">Facturas</span><span class="chico">Cargar comprobante</span></h1>
+    <p class="subtitulo grande">Cargá, procesá y gestioná las facturas de tus proveedores.</p>
+    <p class="subtitulo chico">Sacale una foto a la factura o al remito.</p>
+  </div>
+  <button type="button" class="nuevo grande" (click)="carga.abrirSelector()">
+    + Nueva factura
+  </button>
+</header>
+
+<app-carga #carga class="panel carga" (cargado)="cargado()" />
+
+<section class="panel" aria-labelledby="titulo-lista">
+  <div class="cabecera">
+    <h2 id="titulo-lista">
+      <span class="grande">Comprobantes</span><span class="chico">Últimas cargas</span>
+    </h2>
+    <label class="buscador">
+      <app-icono nombre="buscar" />
+      <input
+        #caja
+        type="search"
+        aria-label="Buscar por número o proveedor"
+        placeholder="Buscar factura..."
+        [value]="buscar()"
+        (input)="escribir(caja.value)"
+      />
+    </label>
+  </div>
+  <div class="pestanas" role="group" aria-label="Estado">
+    @for (p of pestanas; track p.valor) {
+      <button type="button" [attr.aria-pressed]="p.valor === estado()" (click)="filtrar(p.valor)">
+        {{ p.texto }}
+      </button>
+    }
+  </div>
+
+  @if (aviso(); as a) {
+    <p class="aviso" role="alert">{{ a }}</p>
+  }
+  @if (error()) {
+    <p class="vacio" role="alert">
+      No pudimos cargar tus comprobantes.
+      <button type="button" class="enlace" (click)="recargar()">Reintentar</button>
+    </p>
+  } @else if (datos(); as d) {
+    @if (d.encontrados) {
+      <div role="table" aria-label="Comprobantes">
+        <div role="rowgroup" class="titulos">
+          <div role="row" class="renglon">
+            <span role="columnheader">Factura</span>
+            <span role="columnheader">Proveedor</span>
+            <span role="columnheader">Fecha</span>
+            <span role="columnheader">Total</span>
+            <span role="columnheader">Estado</span>
+            <span role="columnheader">Origen</span>
+            <span role="columnheader">Acción</span>
+          </div>
+        </div>
+        <div role="rowgroup" class="renglones">
+          @for (c of d.comprobantes; track c.id) {
+            <div role="row" class="renglon">
+              <span role="cell" class="nombre">
+                <strong>{{ nombre(c) }}</strong>
+                <small>{{
+                  c.cuit && c.numero
+                    ? 'CUIT: ' + c.cuit
+                    : 'Subido el ' + (c.cargado | date: 'dd/MM/yyyy HH:mm')
+                }}</small>
+              </span>
+              <span role="cell" class="proveedor">
+                <strong>{{ c.proveedor ?? '—' }}</strong>
+                @if (c.rubro) {
+                  <small>{{ c.rubro }}</small>
+                }
+              </span>
+              <span role="cell" class="fecha">{{
+                c.fecha ? (c.fecha | date: 'dd/MM/yyyy') : '—'
+              }}</span>
+              <span role="cell" class="total">{{ total(c) }}</span>
+              <span role="cell" class="estado">
+                <span class="etiqueta" [class]="'etiqueta ' + c.estado">{{
+                  estados[c.estado]
+                }}</span>
+              </span>
+              <span role="cell" class="origen">
+                <app-icono [nombre]="origenes[c.origen].icono" /> {{ origenes[c.origen].texto }}
+              </span>
+              <span role="cell" class="accion">
+                @if (c.origen !== 'MANUAL') {
+                  <button
+                    type="button"
+                    title="Ver original"
+                    [attr.aria-label]="'Ver original de ' + nombre(c)"
+                    (click)="verOriginal(c)"
+                  >
+                    <app-icono nombre="ojo" />
+                  </button>
+                }
+              </span>
+            </div>
+          }
+        </div>
+      </div>
+      @if (d.encontrados > porPagina) {
+        <app-paginado
+          [pagina]="pagina()"
+          [total]="d.encontrados"
+          [porPagina]="porPagina"
+          [nombres]="['comprobante', 'comprobantes']"
+          (ir)="irA($event)"
+        />
+      }
+    } @else if (filtrando()) {
+      <p class="vacio" role="status">No encontramos comprobantes con esa búsqueda.</p>
+    } @else {
+      <p class="vacio" role="status">
+        Todavía no cargaste comprobantes. Subí el primero desde acá arriba.
+      </p>
+    }
+  } @else {
+    <p class="vacio" role="status">Cargando…</p>
+  }
+</section>

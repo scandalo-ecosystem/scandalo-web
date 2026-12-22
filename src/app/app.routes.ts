@@ -138,7 +138,12 @@ export const routes: Routes = [
             title: 'Scandalo · Proveedores',
           },
           proximamente('menu', 'Menú'),
-          proximamente('facturas', 'Facturas'),
+          {
+            path: 'facturas',
+            loadComponent: () => import('./facturas/facturas').then((m) => m.FacturasPage),
+            canActivate: [conGestion],
+            title: 'Scandalo · Facturas',
+          },
           proximamente('reportes', 'Reportes y alertas'),
         ],
       },

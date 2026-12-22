@@ -1,0 +1,232 @@
+import { HttpEventType, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { environment } from '../../environments/environment';
+import { ARCHIVO_INVALIDO, DEMASIADOS, NO_SE_SUBIO } from './carga';
+import { ESPERA_MS, FacturasPage } from './facturas';
+import { Comprobante, PaginaComprobantes } from './servicio-comprobantes';
+
+const URL_API = `${environment.apiUrl}/comprobantes`;
+const SIN_LEER: Comprobante = {
+  id: 'c1',
+  tipo: 'REMITO',
+  numero: null,
+  proveedor: null,
+  cuit: null,
+  rubro: null,
+  fecha: null,
+  total: null,
+  estado: 'EN_PROCESO',
+  origen: 'IMAGEN',
+  cargado: '2026-12-22T15:30:00Z',
+};
+const LEIDA: Comprobante = {
+  ...SIN_LEER,
+  id: 'c2',
+  tipo: 'FACTURA',
+  numero: 'MM-002154',
+  proveedor: 'Mayorista Central',
+  cuit: '30-44556677-4',
+  rubro: 'Almacén',
+  fecha: '2026-12-10',
+  total: 32150,
+  estado: 'POR_REVISAR',
+  origen: 'PDF',
+};
+const PAGINA: PaginaComprobantes = { comprobantes: [SIN_LEER, LEIDA], encontrados: 2 };
+
+function archivo(nombre: string, bytes = 100): File {
+  const f = new File(['x'], nombre);
+  Object.defineProperty(f, 'size', { value: bytes });
+  return f;
+}
+const fotos = (n: number) => Array.from({ length: n }, (_, i) => archivo(`f${i}.jpg`));
+
+/** Facturas (CU-08, ID-1, ID-5, CP-03). */
+describe('FacturasPage', () => {
+  let http: HttpTestingController;
+  let harness: RouterTestingHarness;
+  let el: HTMLElement;
+
+  const estable = () => harness.fixture.whenStable();
+  const texto = () => el.textContent?.replace(/\s+/g, ' ') ?? '';
+  const lista = (p: PaginaComprobantes = PAGINA) => {
+    const r = http.expectOne((q) => q.url === URL_API && q.method === 'GET');
+    r.flush(p);
+    return r.request.params;
+  };
+  const boton = (nombre: string) =>
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === nombre)!;
+  const tocar = async (nombre: string) => {
+    boton(nombre).click();
+    await estable();
+  };
+  const elegir = async (...archivos: File[]) => {
+    const i = el.querySelector<HTMLInputElement>('input[multiple]')!;
+    Object.defineProperty(i, 'files', { value: archivos, configurable: true });
+    i.dispatchEvent(new Event('change'));
+    await estable();
+  };
+  const elegidos = () => el.querySelectorAll('.elegidos li').length;
+  const subida = () => http.expectOne((q) => q.url === URL_API && q.method === 'POST');
+
+  beforeEach(async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:vista');
+    URL.revokeObjectURL = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: '', component: FacturasPage }]),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    harness = await RouterTestingHarness.create('/');
+    el = harness.routeNativeElement!;
+    http
+      .expectOne(`${environment.apiUrl}/proveedores/activos`)
+      .flush([{ id: 'p1', razonSocial: 'Mayorista Central' }]);
+  });
+
+  afterEach(() => {
+    http.verify();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('ID-5: muestra cada comprobante con los nombres del Manual', async () => {
+    lista();
+    await estable();
+    expect(texto()).toContain('Remito sin número');
+    expect(texto()).toContain('Subido el');
+    expect(texto()).toContain('Factura MM-002154');
+    expect(texto()).toContain('CUIT: 30-44556677-4');
+    expect(texto()).toMatch(/\$\s?32\.150/);
+    const etiquetas = [...el.querySelectorAll('.etiqueta')].map((e) => e.textContent?.trim());
+    expect(etiquetas).toEqual(['En proceso', 'Por revisar']);
+  });
+
+  it('ID-5: pestañas, buscador, vacío y reintento', async () => {
+    lista({ comprobantes: [], encontrados: 0 });
+    await estable();
+    expect(texto()).toContain('Todavía no cargaste comprobantes.');
+    await tocar('Con error');
+    expect(lista({ comprobantes: [], encontrados: 0 }).get('estado')).toBe('CON_ERROR');
+    await estable();
+    expect(texto()).toContain('No encontramos comprobantes con esa búsqueda.');
+
+    await tocar('Todos');
+    http.expectOne((q) => q.url === URL_API).flush('', { status: 500, statusText: 'x' });
+    await estable();
+    await tocar('Reintentar');
+    lista();
+    await estable();
+    expect(texto()).toContain('Factura MM-002154');
+  });
+
+  it('CP-03.2 y CP-03.3: lo que no sirve no se agrega y dice cuál es', async () => {
+    lista();
+    await elegir(archivo('ok.pdf'), archivo('remito.docx'), archivo('grande.jpg', 10.1 * 1048576));
+    expect(texto()).toContain(ARCHIVO_INVALIDO);
+    expect(texto()).toContain('Revisá: remito.docx, grande.jpg');
+    expect(elegidos()).toBe(1);
+    await elegir(archivo('justo.JPEG', 10 * 1048576));
+    expect(texto()).not.toContain(ARCHIVO_INVALIDO);
+    expect(elegidos()).toBe(2);
+  });
+
+  it('CP-03.4 y CP-03.5: entran diez archivos y no once', async () => {
+    lista();
+    await elegir(...fotos(11));
+    expect(texto()).toContain(DEMASIADOS);
+    expect(elegidos()).toBe(0);
+    await elegir(...fotos(10));
+    await elegir(archivo('otra.jpg'));
+    expect(texto()).toContain(DEMASIADOS);
+    expect(elegidos()).toBe(10);
+  });
+
+  it('ID-1: revisa antes de subir, muestra el avance y refresca la lista', async () => {
+    lista();
+    await elegir(archivo('a.jpg'), archivo('b.pdf'));
+    http.expectNone((q) => q.method === 'POST');
+    el.querySelector<HTMLButtonElement>('[aria-label="Quitar b.pdf"]')!.click();
+    el.querySelectorAll<HTMLInputElement>('input[type=radio]')[1].click();
+    const s = el.querySelector<HTMLSelectElement>('.proveedor select')!;
+    s.value = 'p1';
+    s.dispatchEvent(new Event('change'));
+    await estable();
+    await tocar('Subir');
+    const r = subida();
+    const datos = r.request.body as FormData;
+    expect(datos.get('tipo')).toBe('REMITO');
+    expect(datos.get('proveedorId')).toBe('p1');
+    expect(datos.getAll('archivos').map((f) => (f as File).name)).toEqual(['a.jpg']);
+
+    r.event({ type: HttpEventType.UploadProgress, loaded: 40, total: 100 });
+    await estable();
+    expect(texto()).toContain('40%');
+    expect(boton('Subiendo…').disabled).toBe(true);
+
+    r.flush({ ids: ['c3'] }, { status: 202, statusText: 'Accepted' });
+    await estable();
+    lista();
+    await estable();
+    expect(texto()).toContain('Subimos tu comprobante. Podés seguir usando la aplicación.');
+    expect(elegidos()).toBe(0);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:vista');
+  });
+
+  it('ID-1: sin conexión los archivos siguen elegidos para reintentar', async () => {
+    lista();
+    await elegir(archivo('a.jpg'), archivo('b.pdf'));
+    await tocar('Subir');
+    subida().error(new ProgressEvent('error'));
+    await estable();
+    expect(texto()).toContain(NO_SE_SUBIO);
+    expect(elegidos()).toBe(2);
+
+    await tocar('Subir');
+    subida().flush(
+      { mensaje: ARCHIVO_INVALIDO, detalles: ['b.pdf'] },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await estable();
+    expect(el.querySelector('.malo')?.textContent).toContain('b.pdf');
+  });
+
+  it('ID-5: vuelve a mirar mientras haya algo en proceso', async () => {
+    vi.useFakeTimers();
+    const pagina = TestBed.runInInjectionContext(() => new FacturasPage());
+    http.match((q) => q.url === URL_API).forEach((r) => r.flush(PAGINA));
+    vi.advanceTimersByTime(ESPERA_MS);
+    lista({ comprobantes: [{ ...SIN_LEER, estado: 'POR_REVISAR' }], encontrados: 1 });
+    expect(pagina.datos()?.comprobantes[0].estado).toBe('POR_REVISAR');
+    vi.advanceTimersByTime(ESPERA_MS * 3);
+    http.expectNone((q) => q.url === URL_API);
+  });
+
+  it('ID-5: «Ver original» abre el enlace o avisa', async () => {
+    lista();
+    await estable();
+    const pestana = { opener: {}, location: { href: '' }, close: vi.fn() };
+    vi.spyOn(window, 'open').mockReturnValue(pestana as unknown as Window);
+    const ojo = el.querySelector<HTMLButtonElement>(
+      '[aria-label="Ver original de Factura MM-002154"]',
+    )!;
+    ojo.click();
+    http.expectOne(`${URL_API}/c2/archivo`).flush({ url: 'https://storage/x' });
+    expect(pestana.location.href).toBe('https://storage/x');
+    expect(pestana.opener).toBeNull();
+
+    ojo.click();
+    http
+      .expectOne(`${URL_API}/c2/archivo`)
+      .flush({ mensaje: 'No pudimos abrir el archivo.' }, { status: 503, statusText: 'x' });
+    await estable();
+    expect(pestana.close).toHaveBeenCalled();
+    expect(texto()).toContain('No pudimos abrir el archivo.');
+  });
+});
