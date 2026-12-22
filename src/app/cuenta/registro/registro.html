@@ -10,6 +10,8 @@
     <h1>Creá tu cuenta</h1>
     <p class="subtitulo">¿Ya tenés cuenta? <a routerLink="/ingresar">Ingresá</a></p>
 
+    <app-boton-google (fallo)="falloGoogle()" />
+
     <form [formGroup]="form" (ngSubmit)="crear()" novalidate>
       <label for="nombre">Nombre</label>
       <input id="nombre" formControlName="nombre" autocomplete="name" placeholder="Tu nombre" />
@@ -70,5 +72,8 @@
         queda pendiente y no se puede ingresar.
       </p>
     </div>
+    <p class="nota-google">
+      Si te registrás con Google, Scandalo toma solo tu nombre, tu correo y tu foto de perfil.
+    </p>
   }
 </app-diseno-cuenta>

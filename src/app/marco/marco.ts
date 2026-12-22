@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DomSanitizer } from '@angular/platform-browser';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { NOMBRE_ROL, ServicioNegocios } from '../negocios/servicio-negocios';
-import { iniciales } from '../perfil/iniciales';
+import { Foto } from '../perfil/foto';
 import { ServicioSesion } from '../sesion/sesion';
 import { ICONOS } from './iconos';
 
@@ -33,7 +33,7 @@ export const BARRA: Seccion[] = [
 /** Marco de las pantallas de trabajo: menú lateral (Figma 04) o barra inferior en el celular. */
 @Component({
   selector: 'app-marco',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [Foto, RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './marco.html',
   styleUrl: './marco.scss',
 })
@@ -49,7 +49,6 @@ export class MarcoPage {
   readonly secciones = SECCIONES;
   readonly barra = BARRA;
   readonly usuario = this.sesion.actual;
-  readonly iniciales = computed(() => iniciales(this.usuario()?.nombre));
   /** Sin negocios solo se llega al perfil: no hay secciones para mostrar. */
   readonly sinNegocios = computed(() => !this.negocios.lista()?.length);
   readonly rol = computed(() => {

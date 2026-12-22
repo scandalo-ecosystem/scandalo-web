@@ -7,15 +7,17 @@ import { map } from 'rxjs';
 import { ServicioNegocios } from '../../negocios/servicio-negocios';
 import { ServicioSesion } from '../../sesion/sesion';
 import { DisenoCuenta } from '../diseno/diseno-cuenta';
+import { BotonGoogle } from '../google/boton-google';
+import { ERROR_GOOGLE } from '../google/servicio-google';
 import { RespuestaError } from '../servicio-cuenta';
 
 export const ERROR_INGRESO = 'No pudimos iniciar la sesión. Intentá nuevamente en unos minutos.';
 export const CORREO_REENVIADO = 'Te enviamos un correo nuevo.';
 
-/** Ingresá a tu cuenta (CU-02 con correo, SG-3, SG-3.1, SG-3.2). Google llega en ingreso-con-google. */
+/** Ingresá a tu cuenta (CU-02 con correo, SG-3, SG-3.1, SG-3.2). Con Google, BotonGoogle. */
 @Component({
   selector: 'app-ingresar',
-  imports: [DisenoCuenta, ReactiveFormsModule, RouterLink],
+  imports: [BotonGoogle, DisenoCuenta, ReactiveFormsModule, RouterLink],
   templateUrl: './ingresar.html',
   styleUrl: '../registro/registro.scss',
 })
@@ -48,6 +50,15 @@ export class IngresarPage {
   readonly error = signal<string | null>(null);
   readonly sinVerificar = signal(false);
   readonly reenviado = signal<string | null>(null);
+
+  constructor() {
+    if (inject(ActivatedRoute).snapshot.queryParamMap.get('google') === 'error') this.falloGoogle();
+  }
+
+  /** SG-1.4: permiso denegado o falla de conexión. */
+  falloGoogle(): void {
+    this.error.set(ERROR_GOOGLE);
+  }
 
   ingresar(): void {
     if (this.form.invalid || this.enviando()) {

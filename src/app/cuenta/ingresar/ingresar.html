@@ -21,6 +21,8 @@
     </div>
   }
 
+  <app-boton-google (fallo)="falloGoogle()" />
+
   <form [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
     <label for="email">Correo electrónico</label>
     <input

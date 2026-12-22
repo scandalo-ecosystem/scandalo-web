@@ -19,6 +19,9 @@ const ME = `${environment.apiUrl}/me`;
 const PERFIL: Perfil = {
   nombre: 'Ana Pérez',
   email: 'ana@ejemplo.com',
+  foto: null,
+  conGoogle: false,
+  conContrasena: true,
   recibeResumen: true,
   negocios: [{ id: 'n1', nombre: 'Donato Resto', rol: 'COCINERO' }],
   unicoDuenoDe: [],
@@ -69,7 +72,7 @@ describe('PerfilPage', () => {
       .mockImplementation(() => undefined);
 
     expect(el.querySelector('h1')?.textContent).toBe('Mi perfil');
-    expect(el.querySelector('.avatar')?.textContent).toBe('AP');
+    expect(el.querySelector('.avatar')?.textContent?.trim()).toBe('AP');
     expect((el.querySelector('#correo') as HTMLInputElement).disabled).toBe(true);
     expect(el.querySelector('.negocio')?.textContent).toContain('Cocinero');
     await tocar('Cerrar sesión');
@@ -216,6 +219,29 @@ describe('PerfilPage', () => {
     await fixture.whenStable();
     expect(TestBed.inject(ServicioSesion).iniciada()).toBe(false);
     expect(TestBed.inject(Router).url).toBe('/ingresar?eliminada=1');
+  });
+
+  it('SG-1.2: con Google muestra la foto y no pide contraseña', async () => {
+    const foto = 'https://lh3.googleusercontent.com/a/foto';
+    await abrir({ foto, conGoogle: true, conContrasena: false });
+    const img = el.querySelector('.avatar img') as HTMLImageElement;
+    expect(img.src).toBe(foto);
+    expect(img.getAttribute('referrerpolicy')).toBe('no-referrer');
+    expect(el.querySelector('.etiqueta')?.textContent).toBe('Ingresa con Google');
+    expect(el.textContent).toContain('tu cuenta de Scandalo no tiene contraseña.');
+    expect(el.querySelector('#actual')).toBeNull();
+
+    img.dispatchEvent(new Event('error'));
+    await fixture.whenStable();
+    expect(el.querySelector('.avatar')?.textContent?.trim()).toBe('AP');
+  });
+
+  it('con las dos formas de ingreso puede cambiar la contraseña', async () => {
+    await abrir({ conGoogle: true });
+    expect(el.querySelector('.etiqueta')?.textContent).toBe(
+      'Ingresa con Google o con correo y contraseña',
+    );
+    expect(el.querySelector('#actual')).not.toBeNull();
   });
 
   it('arma las iniciales', () => {

@@ -1,10 +1,14 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, UrlTree } from '@angular/router';
 import { Observable, catchError, map, of } from 'rxjs';
+import { RespuestaError } from '../cuenta/servicio-cuenta';
 import { ServicioSesion } from '../sesion/sesion';
 import { Negocio, ServicioNegocios } from './servicio-negocios';
 
-/** Carga los negocios y decide; sin sesión o si la lista no carga, al ingreso. */
+/**
+ * Carga los negocios y decide; quien todavía no aceptó los documentos legales va a aceptarlos (SG-1); sin sesión o si la lista no carga, al ingreso.
+ */
 function segunNegocios(decidir: (lista: Negocio[], s: ServicioNegocios) => boolean | string) {
   return (): boolean | UrlTree | Observable<boolean | UrlTree> => {
     const router = inject(Router);
@@ -15,7 +19,15 @@ function segunNegocios(decidir: (lista: Negocio[], s: ServicioNegocios) => boole
         const r = decidir(lista, negocios);
         return r === true ? true : router.createUrlTree([r === false ? '/ingresar' : r]);
       }),
-      catchError(() => of(router.createUrlTree(['/ingresar']))),
+      catchError((e: HttpErrorResponse) =>
+        of(
+          router.createUrlTree([
+            (e.error as RespuestaError | null)?.detalles?.includes('falta_consentimiento')
+              ? '/aceptar-documentos'
+              : '/ingresar',
+          ]),
+        ),
+      ),
     );
   };
 }

@@ -7,7 +7,7 @@ import { faltantesContrasena } from '../cuenta/regla-contrasena';
 import { RespuestaError } from '../cuenta/servicio-cuenta';
 import { NOMBRE_ROL } from '../negocios/servicio-negocios';
 import { ServicioSesion } from '../sesion/sesion';
-import { iniciales } from './iniciales';
+import { Foto } from './foto';
 import { Perfil, ServicioPerfil } from './servicio-perfil';
 
 export const ARCHIVO_DATOS = 'scandalo-mis-datos.json';
@@ -36,7 +36,7 @@ function falla(e: HttpErrorResponse): Aviso {
 /** Mi perfil (Figma 14, CU-06, SG-7). */
 @Component({
   selector: 'app-perfil',
-  imports: [ReactiveFormsModule],
+  imports: [Foto, ReactiveFormsModule],
   templateUrl: './perfil.html',
   styleUrl: './perfil.scss',
 })
@@ -50,7 +50,11 @@ export class PerfilPage {
   readonly nombreRol = NOMBRE_ROL;
   readonly perfil = signal<Perfil | null>(null);
   readonly errorCarga = signal(false);
-  readonly iniciales = computed(() => iniciales(this.perfil()?.nombre));
+  readonly formaDeIngreso = computed(() => {
+    const p = this.perfil();
+    if (!p?.conGoogle) return 'Ingresa con correo y contraseña';
+    return p.conContrasena ? 'Ingresa con Google o con correo y contraseña' : 'Ingresa con Google';
+  });
 
   readonly nombre = this.fb.control('');
   readonly guardando = signal(false);

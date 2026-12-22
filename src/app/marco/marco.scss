@@ -9,6 +9,17 @@ svg {
   flex: none;
 }
 
+.avatar {
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: var(--petroleo);
+  color: #fff;
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
 .lateral {
   width: 250px;
   flex: none;
@@ -76,9 +87,13 @@ svg {
     justify-content: space-between;
 
     .perfil {
-      display: block;
+      gap: 0.7rem;
       min-width: 0;
-      padding: 0.3rem 0.5rem;
+      padding: 0.3rem;
+    }
+
+    .datos {
+      min-width: 0;
       overflow-wrap: anywhere;
 
       span {
@@ -165,19 +180,6 @@ svg {
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-    }
-
-    .avatar {
-      flex: none;
-      width: 2.6rem;
-      height: 2.6rem;
-      border-radius: 50%;
-      background: var(--petroleo);
-      color: #fff;
-      display: grid;
-      place-items: center;
-      font-size: 0.95rem;
-      text-decoration: none;
     }
 
     .opciones {

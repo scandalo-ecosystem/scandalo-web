@@ -16,6 +16,7 @@ export interface Usuario {
   id: string;
   email: string;
   nombre: string;
+  foto?: string | null;
 }
 
 export const CLAVE_SESION = 'scandalo.sesion';
@@ -50,7 +51,7 @@ export class ServicioSesion {
         { email, contrasena },
         { context: sinToken() },
       )
-      .pipe(map((d) => this.guardar(d)));
+      .pipe(map((d) => this.iniciar(d)));
   }
 
   reenviarVerificacion(email: string): Observable<void> {
@@ -72,7 +73,7 @@ export class ServicioSesion {
         { context: sinToken() },
       )
       .pipe(
-        tap((d) => this.guardar(d)),
+        tap((d) => this.iniciar(d)),
         catchError(() => {
           this.limpiar();
           return of(null);
@@ -107,7 +108,8 @@ export class ServicioSesion {
     this.cerrada.next();
   }
 
-  private guardar(d: DatosSesion): void {
+  /** Guarda la sesión; el ingreso con Google la recibe directo de Supabase. */
+  iniciar(d: DatosSesion): void {
     localStorage.setItem(CLAVE_SESION, JSON.stringify(d));
     this.datos.set(d);
   }

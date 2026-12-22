@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { AceptarDocumentosPage } from './cuenta/aceptar/aceptar-documentos';
+import { IngresoGooglePage } from './cuenta/google/ingreso-google';
 import { IngresarPage } from './cuenta/ingresar/ingresar';
 import { NuevaContrasenaPage } from './cuenta/nueva-contrasena/nueva-contrasena';
 import { RecuperarPage } from './cuenta/recuperar/recuperar';
@@ -12,7 +14,7 @@ import { AltaNegocioPage } from './negocios/alta/alta-negocio';
 import { ElegirNegocioPage } from './negocios/elegir/elegir-negocio';
 import { conNegocio, conNegocios, conSesionYNegocios, sinNegocio } from './negocios/guardas';
 import { PerfilPage } from './perfil/perfil';
-import { sinSesion } from './sesion/guardas';
+import { conSesion, sinSesion } from './sesion/guardas';
 
 const proximamente = (path: string, titulo: string) => ({
   path,
@@ -44,6 +46,13 @@ export const routes: Routes = [
     component: IngresarPage,
     canActivate: [sinSesion],
     title: 'Scandalo · Ingresá',
+  },
+  { path: 'ingreso-google', component: IngresoGooglePage, title: 'Scandalo · Ingresá' },
+  {
+    path: 'aceptar-documentos',
+    component: AceptarDocumentosPage,
+    canActivate: [conSesion],
+    title: 'Scandalo · Un paso más',
   },
   {
     path: 'alta-negocio',

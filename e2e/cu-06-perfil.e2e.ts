@@ -15,6 +15,9 @@ async function abrirCon(page: Page, negocios: Membresia[], ruta = '/perfil') {
   const perfil = {
     nombre: 'Ana Pérez',
     email: 'ana@ejemplo.com',
+    foto: null,
+    conGoogle: false,
+    conContrasena: true,
     recibeResumen: true,
     negocios,
     unicoDuenoDe: negocios.filter((n) => n.rol === 'DUENO').map((n) => n.nombre),

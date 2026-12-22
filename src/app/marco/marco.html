@@ -41,8 +41,13 @@
 
     <div class="pie">
       <a routerLink="/perfil" class="perfil" title="Mi perfil">
-        <span class="nombre">{{ usuario()?.nombre }}</span>
-        <span class="rol">{{ rol() }}</span>
+        <span class="avatar" aria-hidden="true"
+          ><app-foto [nombre]="usuario()?.nombre" [url]="usuario()?.foto"
+        /></span>
+        <span class="datos">
+          <span class="nombre">{{ usuario()?.nombre }}</span>
+          <span class="rol">{{ rol() }}</span>
+        </span>
       </a>
       <button
         type="button"
@@ -88,7 +93,9 @@
         </ul>
       }
     </div>
-    <a routerLink="/perfil" class="avatar" aria-label="Mi perfil">{{ iniciales() }}</a>
+    <a routerLink="/perfil" class="avatar" aria-label="Mi perfil"
+      ><app-foto [nombre]="usuario()?.nombre" [url]="usuario()?.foto"
+    /></a>
     <button type="button" aria-label="Cerrar sesión" title="Cerrar sesión" (click)="sesion.salir()">
       <svg viewBox="0 0 24 24" aria-hidden="true" [innerHTML]="icono('salir')"></svg>
     </button>

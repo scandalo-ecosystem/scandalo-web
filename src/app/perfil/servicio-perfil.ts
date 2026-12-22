@@ -7,6 +7,9 @@ import { Rol } from '../negocios/servicio-negocios';
 export interface Perfil {
   nombre: string;
   email: string;
+  foto: string | null;
+  conGoogle: boolean;
+  conContrasena: boolean;
   recibeResumen: boolean;
   negocios: { id: string; nombre: string; rol: Rol }[];
   /** Negocios que bloquean la baja, porque es su único Dueño (SG-7). */

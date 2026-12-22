@@ -14,12 +14,14 @@
   <div class="columnas">
     <div class="panel">
       <header class="cabecera">
-        <span class="avatar" aria-hidden="true">{{ iniciales() }}</span>
+        <span class="avatar" aria-hidden="true"
+          ><app-foto [nombre]="p.nombre" [url]="p.foto"
+        /></span>
         <div class="quien">
           <p class="nombre">{{ p.nombre }}</p>
           <p class="correo">{{ p.email }}</p>
         </div>
-        <span class="etiqueta">Ingresa con correo y contraseña</span>
+        <span class="etiqueta">{{ formaDeIngreso() }}</span>
       </header>
 
       <section>
@@ -49,73 +51,83 @@
 
       <section>
         <h2>Contraseña</h2>
-        <form [formGroup]="clave" (ngSubmit)="cambiarClave()" novalidate>
-          <label for="actual">Contraseña actual</label>
-          <div class="con-boton">
-            <input
-              id="actual"
-              formControlName="actual"
-              [type]="verActual() ? 'text' : 'password'"
-              autocomplete="current-password"
-            />
-            <button
-              type="button"
-              class="mostrar"
-              aria-controls="actual"
-              (click)="verActual.set(!verActual())"
-            >
-              {{ verActual() ? 'Ocultar' : 'Mostrar' }}
-            </button>
-          </div>
-          <div class="fila">
-            <div>
-              <label for="nueva">Nueva contraseña</label>
-              <div class="con-boton">
+        @if (p.conContrasena) {
+          <form [formGroup]="clave" (ngSubmit)="cambiarClave()" novalidate>
+            <label for="actual">Contraseña actual</label>
+            <div class="con-boton">
+              <input
+                id="actual"
+                formControlName="actual"
+                [type]="verActual() ? 'text' : 'password'"
+                autocomplete="current-password"
+              />
+              <button
+                type="button"
+                class="mostrar"
+                aria-controls="actual"
+                (click)="verActual.set(!verActual())"
+              >
+                {{ verActual() ? 'Ocultar' : 'Mostrar' }}
+              </button>
+            </div>
+            <div class="fila">
+              <div>
+                <label for="nueva">Nueva contraseña</label>
+                <div class="con-boton">
+                  <input
+                    id="nueva"
+                    formControlName="nueva"
+                    [type]="verNueva() ? 'text' : 'password'"
+                    autocomplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    class="mostrar"
+                    aria-controls="nueva repetida"
+                    (click)="verNueva.set(!verNueva())"
+                  >
+                    {{ verNueva() ? 'Ocultar' : 'Mostrar' }}
+                  </button>
+                </div>
+                @for (f of faltantes(); track f) {
+                  <p class="error-campo">{{ f }}</p>
+                }
+              </div>
+              <div>
+                <label for="repetida">Repetir la nueva contraseña</label>
                 <input
-                  id="nueva"
-                  formControlName="nueva"
+                  id="repetida"
+                  formControlName="repetida"
                   [type]="verNueva() ? 'text' : 'password'"
                   autocomplete="new-password"
                 />
-                <button
-                  type="button"
-                  class="mostrar"
-                  aria-controls="nueva repetida"
-                  (click)="verNueva.set(!verNueva())"
-                >
-                  {{ verNueva() ? 'Ocultar' : 'Mostrar' }}
-                </button>
+                @if (noCoinciden()) {
+                  <p class="error-campo">Las contraseñas no coinciden.</p>
+                }
               </div>
-              @for (f of faltantes(); track f) {
-                <p class="error-campo">{{ f }}</p>
-              }
             </div>
-            <div>
-              <label for="repetida">Repetir la nueva contraseña</label>
-              <input
-                id="repetida"
-                formControlName="repetida"
-                [type]="verNueva() ? 'text' : 'password'"
-                autocomplete="new-password"
-              />
-              @if (noCoinciden()) {
-                <p class="error-campo">Las contraseñas no coinciden.</p>
-              }
-            </div>
-          </div>
-          <p class="ayuda">
-            Al menos 8 caracteres, con letras y números. Si olvidaste la actual, cerrá sesión y usá
-            «¿Olvidaste tu contraseña?».
-          </p>
-          @if (avisoClave(); as a) {
-            <p class="aviso" [class]="a.tipo" [attr.role]="a.tipo === 'error' ? 'alert' : 'status'">
-              {{ a.texto }}
+            <p class="ayuda">
+              Al menos 8 caracteres, con letras y números. Si olvidaste la actual, cerrá sesión y
+              usá «¿Olvidaste tu contraseña?».
             </p>
-          }
-          <button type="submit" class="secundario" [disabled]="cambiando()">
-            {{ cambiando() ? 'Cambiando…' : 'Cambiar contraseña' }}
-          </button>
-        </form>
+            @if (avisoClave(); as a) {
+              <p
+                class="aviso"
+                [class]="a.tipo"
+                [attr.role]="a.tipo === 'error' ? 'alert' : 'status'"
+              >
+                {{ a.texto }}
+              </p>
+            }
+            <button type="submit" class="secundario" [disabled]="cambiando()">
+              {{ cambiando() ? 'Cambiando…' : 'Cambiar contraseña' }}
+            </button>
+          </form>
+        } @else {
+          <p class="detalle">
+            Ingresás con Google, así que tu cuenta de Scandalo no tiene contraseña.
+          </p>
+        }
       </section>
 
       <section>

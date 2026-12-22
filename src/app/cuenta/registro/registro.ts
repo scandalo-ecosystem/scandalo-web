@@ -4,6 +4,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DisenoCuenta } from '../diseno/diseno-cuenta';
+import { BotonGoogle } from '../google/boton-google';
+import { ERROR_GOOGLE } from '../google/servicio-google';
 import { FALTA_LARGO, FALTA_LETRA, FALTA_NUMERO, faltantesContrasena } from '../regla-contrasena';
 import { RespuestaError, ServicioCuenta } from '../servicio-cuenta';
 
@@ -11,10 +13,10 @@ const REGLAS = [FALTA_LARGO, FALTA_LETRA, FALTA_NUMERO];
 
 export const ERROR_GENERICO = 'No pudimos crear la cuenta. Intentá nuevamente en unos minutos.';
 
-/** Creá tu cuenta (CU-01 S-1, SG-1). El registro con Google llega en el cambio ingreso-con-google. */
+/** Creá tu cuenta (CU-01 S-1, SG-1). Con Google, BotonGoogle (S-2). */
 @Component({
   selector: 'app-registro',
-  imports: [DisenoCuenta, ReactiveFormsModule, RouterLink],
+  imports: [BotonGoogle, DisenoCuenta, ReactiveFormsModule, RouterLink],
   templateUrl: './registro.html',
   styleUrl: './registro.scss',
 })
@@ -46,6 +48,11 @@ export class RegistroPage {
 
   /** CU-01 E-4: sin la aceptación, el botón queda deshabilitado. */
   readonly aceptado = computed(() => this.valores().aceptaDocumentos === true);
+
+  /** SG-1.4 */
+  falloGoogle(): void {
+    this.error.set(ERROR_GOOGLE);
+  }
 
   crear(): void {
     this.intentoEnviar.set(true);
