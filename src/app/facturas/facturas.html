@@ -83,6 +83,9 @@
                 <span class="etiqueta" [class]="'etiqueta ' + c.estado">{{
                   estados[c.estado]
                 }}</span>
+                @if (c.motivo) {
+                  <small>{{ c.motivo }}</small>
+                }
               </span>
               <span role="cell" class="origen">
                 <app-icono [nombre]="origenes[c.origen].icono" /> {{ origenes[c.origen].texto }}
@@ -96,6 +99,16 @@
                     (click)="verOriginal(c)"
                   >
                     <app-icono nombre="ojo" />
+                  </button>
+                }
+                @if (seDescarta(c)) {
+                  <button
+                    type="button"
+                    title="Descartar"
+                    [attr.aria-label]="'Descartar ' + nombre(c)"
+                    (click)="porDescartar.set(c)"
+                  >
+                    <app-icono nombre="borrar" />
                   </button>
                 }
               </span>
@@ -123,3 +136,12 @@
     <p class="vacio" role="status">Cargando…</p>
   }
 </section>
+
+@if (porDescartar(); as c) {
+  <app-descartar
+    [id]="c.id"
+    [nombre]="nombre(c)"
+    (hecho)="recargar()"
+    (cerrado)="porDescartar.set(null)"
+  />
+}

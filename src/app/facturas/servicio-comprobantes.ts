@@ -17,6 +17,8 @@ export interface Comprobante {
   fecha: string | null;
   total: number | null;
   estado: EstadoComprobante;
+  /** Por qué quedó con error. */
+  motivo: string | null;
   origen: 'PDF' | 'IMAGEN' | 'MANUAL';
   /** Fecha y hora de carga. */
   cargado: string;
@@ -71,6 +73,11 @@ export class ServicioComprobantes {
     pagina: number;
   }): Observable<PaginaComprobantes> {
     return this.http.get<PaginaComprobantes>(this.url, { params: c });
+  }
+
+  /** Borra uno que está por revisar o con error, con su archivo. */
+  descartar(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${id}`);
   }
 
   /** Enlace al original, que vence al minuto. */

@@ -9,6 +9,7 @@ import { Paginado } from '../insumos/paginado';
 import { Icono } from '../marco/icono';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { Carga } from './carga';
+import { Descartar } from './descartar';
 import {
   Comprobante,
   ESTADOS,
@@ -30,7 +31,7 @@ const ORIGENES = {
 /** Facturas (Figma 05 y 06, Manual 6.1 y 6.2, CU-08, ID-1, ID-5). */
 @Component({
   selector: 'app-facturas',
-  imports: [Carga, DatePipe, Icono, Paginado],
+  imports: [Carga, DatePipe, Descartar, Icono, Paginado],
   templateUrl: './facturas.html',
   styleUrl: './facturas.scss',
 })
@@ -56,6 +57,7 @@ export class FacturasPage {
   readonly datos = signal<PaginaComprobantes | null>(null);
   readonly error = signal(false);
   readonly aviso = signal<string | null>(null);
+  readonly porDescartar = signal<Comprobante | null>(null);
   readonly filtrando = computed(() => !!this.estado() || !!this.buscar().trim());
 
   constructor() {
@@ -121,6 +123,10 @@ export class FacturasPage {
     return c.total === null
       ? '—'
       : precioEnMoneda(c.total, this.negocios.activo()?.moneda ?? 'ARS');
+  }
+
+  seDescarta(c: Comprobante): boolean {
+    return c.estado === 'POR_REVISAR' || c.estado === 'CON_ERROR';
   }
 
   /** La pestaña se abre antes de pedir el enlace: después, el navegador la bloquearía. */

@@ -19,6 +19,7 @@ const SIN_LEER: Comprobante = {
   fecha: null,
   total: null,
   estado: 'EN_PROCESO',
+  motivo: null,
   origen: 'IMAGEN',
   cargado: '2026-12-22T15:30:00Z',
 };
@@ -124,6 +125,41 @@ describe('FacturasPage', () => {
     lista();
     await estable();
     expect(texto()).toContain('Factura MM-002154');
+  });
+
+  it('CP-04.3 e ID-2.1: dice por qué falló y permite descartarlo', async () => {
+    const abrir = vi.fn();
+    HTMLDialogElement.prototype.showModal = abrir;
+    HTMLDialogElement.prototype.close = function () {
+      this.dispatchEvent(new Event('close'));
+    };
+    const motivo = 'No parece una factura ni un remito';
+    const mala: Comprobante = { ...SIN_LEER, id: 'c3', estado: 'CON_ERROR', motivo };
+    lista({ comprobantes: [SIN_LEER, mala], encontrados: 2 });
+    await estable();
+    expect(texto()).toContain(motivo);
+    // El que se está leyendo no se puede descartar.
+    const descartar = el.querySelectorAll<HTMLButtonElement>('[aria-label^="Descartar"]');
+    expect(descartar.length).toBe(1);
+
+    descartar[0].click();
+    await estable();
+    expect(abrir).toHaveBeenCalled();
+    expect(texto()).toContain('¿Descartar «Remito sin número»?');
+    await tocar('Descartar');
+    const pedido = () => http.expectOne({ method: 'DELETE', url: `${URL_API}/c3` });
+    const mensaje = 'Solo podés descartar un comprobante por revisar o con error.';
+    pedido().flush({ mensaje, detalles: [] }, { status: 409, statusText: 'x' });
+    await estable();
+    expect(texto()).toContain(mensaje);
+
+    await tocar('Descartar');
+    pedido().flush(null);
+    await estable();
+    lista({ comprobantes: [SIN_LEER], encontrados: 1 });
+    await estable();
+    expect(el.querySelector('dialog')).toBeNull();
+    expect(texto()).not.toContain(motivo);
   });
 
   it('CP-03.2 y CP-03.3: lo que no sirve no se agrega y dice cuál es', async () => {
