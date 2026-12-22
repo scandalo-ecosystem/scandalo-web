@@ -156,10 +156,15 @@ svg {
       font: inherit;
       font-weight: 600;
       cursor: pointer;
-      max-width: 9rem;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      display: flex;
+      gap: 0.35rem;
+      max-width: 9.5rem;
+
+      .texto {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
     }
 
     .avatar {

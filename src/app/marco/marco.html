@@ -65,7 +65,7 @@
         aria-haspopup="true"
         (click)="selectorAbierto.set(!selectorAbierto())"
       >
-        {{ negocios.activo()?.nombre ?? 'Tus negocios' }} ▾
+        <span class="texto">{{ negocios.activo()?.nombre ?? 'Tus negocios' }}</span> ▾
       </button>
       @if (selectorAbierto()) {
         <ul class="opciones">
