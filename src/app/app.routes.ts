@@ -1,3 +1,4 @@
+import { SinServicioPage } from './negocios/sin-servicio';
 import { Routes } from '@angular/router';
 import { AceptarDocumentosPage } from './cuenta/aceptar/aceptar-documentos';
 import { IngresoGooglePage } from './cuenta/google/ingreso-google';
@@ -47,6 +48,7 @@ export const routes: Routes = [
     canActivate: [sinSesion],
     title: 'Scandalo · Ingresá',
   },
+  { path: 'sin-servicio', component: SinServicioPage, title: 'Scandalo' },
   { path: 'ingreso-google', component: IngresoGooglePage, title: 'Scandalo · Ingresá' },
   {
     path: 'aceptar-documentos',

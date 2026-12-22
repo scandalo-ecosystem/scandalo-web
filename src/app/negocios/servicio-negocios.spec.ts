@@ -1,7 +1,7 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Router, UrlTree, provideRouter } from '@angular/router';
+import { RedirectCommand, Router, UrlTree, provideRouter } from '@angular/router';
 import { Observable, firstValueFrom, isObservable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { interceptorSesion } from '../sesion/interceptor';
@@ -204,10 +204,22 @@ describe('ServicioNegocios', () => {
     }
   });
 
-  it('guardas: si la lista no carga, al ingreso', async () => {
+  it('guardas: si la lista no carga con la sesión abierta, al aviso y sin bucle', async () => {
     preparar();
     const router = TestBed.inject(Router);
     const resultado = guarda(conNegocio);
+    http.expectOne(`${API}/me/negocios`).flush(null, { status: 503, statusText: 'x' });
+    const destino = (await resultado) as unknown as RedirectCommand;
+    expect(router.serializeUrl(destino.redirectTo)).toBe('/sin-servicio');
+    expect(destino.navigationBehaviorOptions?.skipLocationChange).toBe(true);
+    expect(TestBed.inject(ServicioSesion).iniciada()).toBe(true);
+  });
+
+  it('guardas: si la sesión venció mientras cargaba, al ingreso', async () => {
+    preparar();
+    const router = TestBed.inject(Router);
+    const resultado = guarda(conNegocio);
+    TestBed.inject(ServicioSesion).limpiar();
     http.expectOne(`${API}/me/negocios`).flush(null, { status: 503, statusText: 'x' });
     expect(router.serializeUrl((await resultado) as UrlTree)).toBe('/ingresar');
   });

@@ -1,33 +1,39 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { CanActivateFn, Router, UrlTree } from '@angular/router';
+import { CanActivateFn, GuardResult, RedirectCommand, Router } from '@angular/router';
 import { Observable, catchError, map, of } from 'rxjs';
 import { RespuestaError } from '../cuenta/servicio-cuenta';
 import { ServicioSesion } from '../sesion/sesion';
 import { Negocio, ServicioNegocios } from './servicio-negocios';
 
 /**
- * Carga los negocios y decide; quien todavía no aceptó los documentos legales va a aceptarlos (SG-1); sin sesión o si la lista no carga, al ingreso.
+ * Carga los negocios y decide. Quien todavía no aceptó los documentos legales va a aceptarlos (SG-1);
+ * sin sesión, al ingreso; si el servidor falla, al aviso con «Reintentar».
  */
 function segunNegocios(decidir: (lista: Negocio[], s: ServicioNegocios) => boolean | string) {
-  return (): boolean | UrlTree | Observable<boolean | UrlTree> => {
+  return (): GuardResult | Observable<GuardResult> => {
     const router = inject(Router);
     const negocios = inject(ServicioNegocios);
-    if (!inject(ServicioSesion).iniciada()) return router.createUrlTree(['/ingresar']);
+    const sesion = inject(ServicioSesion);
+    if (!sesion.iniciada()) return router.createUrlTree(['/ingresar']);
     return negocios.cargar().pipe(
       map((lista) => {
         const r = decidir(lista, negocios);
         return r === true ? true : router.createUrlTree([r === false ? '/ingresar' : r]);
       }),
-      catchError((e: HttpErrorResponse) =>
-        of(
-          router.createUrlTree([
-            (e.error as RespuestaError | null)?.detalles?.includes('falta_consentimiento')
-              ? '/aceptar-documentos'
-              : '/ingresar',
-          ]),
-        ),
-      ),
+      catchError((e: HttpErrorResponse) => {
+        const detalles = (e.error as RespuestaError | null)?.detalles;
+        if (detalles?.includes('falta_consentimiento'))
+          return of(router.createUrlTree(['/aceptar-documentos']));
+        // Con la sesión abierta, /ingresar vuelve al Dashboard: sería un bucle sin fin.
+        if (sesion.iniciada())
+          return of(
+            new RedirectCommand(router.createUrlTree(['/sin-servicio']), {
+              skipLocationChange: true,
+            }),
+          );
+        return of(router.createUrlTree(['/ingresar']));
+      }),
     );
   };
 }
