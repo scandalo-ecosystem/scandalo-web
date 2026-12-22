@@ -1,0 +1,57 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { CanActivateFn, GuardResult, RedirectCommand, Router } from '@angular/router';
+import { Observable, catchError, map, of } from 'rxjs';
+import { RespuestaError } from '../cuenta/servicio-cuenta';
+import { ServicioSesion } from '../sesion/sesion';
+import { Negocio, ServicioNegocios } from './servicio-negocios';
+
+/**
+ * Carga los negocios y decide. Quien todavía no aceptó los documentos legales va a aceptarlos (SG-1);
+ * sin sesión, al ingreso; si el servidor falla, al aviso con «Reintentar».
+ */
+function segunNegocios(decidir: (lista: Negocio[], s: ServicioNegocios) => boolean | string) {
+  return (): GuardResult | Observable<GuardResult> => {
+    const router = inject(Router);
+    const negocios = inject(ServicioNegocios);
+    const sesion = inject(ServicioSesion);
+    if (!sesion.iniciada()) return router.createUrlTree(['/ingresar']);
+    return negocios.cargar().pipe(
+      map((lista) => {
+        const r = decidir(lista, negocios);
+        return r === true ? true : router.createUrlTree([r === false ? '/ingresar' : r]);
+      }),
+      catchError((e: HttpErrorResponse) => {
+        const detalles = (e.error as RespuestaError | null)?.detalles;
+        if (detalles?.includes('falta_consentimiento'))
+          return of(router.createUrlTree(['/aceptar-documentos']));
+        // Con la sesión abierta, /ingresar vuelve al Dashboard: sería un bucle sin fin.
+        if (sesion.iniciada())
+          return of(
+            new RedirectCommand(router.createUrlTree(['/sin-servicio']), {
+              skipLocationChange: true,
+            }),
+          );
+        return of(router.createUrlTree(['/ingresar']));
+      }),
+    );
+  };
+}
+
+/** Pantallas de trabajo: sin negocio, al alta (SG-2); con varios sin elegir, a elegir (SG-5). */
+export const conNegocio: CanActivateFn = segunNegocios((lista, s) =>
+  !lista.length ? '/alta-negocio' : s.activo() ? true : '/elegir-negocio',
+);
+
+/** Perfil: alcanza con la sesión; carga los negocios para el menú (SG-7). */
+export const conSesionYNegocios: CanActivateFn = segunNegocios(() => true);
+
+/** Elegir y agregar negocio: hace falta tener al menos uno. */
+export const conNegocios: CanActivateFn = segunNegocios((lista) =>
+  lista.length ? true : '/alta-negocio',
+);
+
+/** Alta del negocio en el primer ingreso: si ya tiene uno, al Dashboard. */
+export const sinNegocio: CanActivateFn = segunNegocios((lista) =>
+  lista.length ? '/dashboard' : true,
+);

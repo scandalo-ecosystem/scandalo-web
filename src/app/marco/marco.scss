@@ -1,0 +1,265 @@
+.marco {
+  display: flex;
+  min-height: 100vh;
+}
+
+svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  flex: none;
+}
+
+.avatar {
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: var(--petroleo);
+  color: #fff;
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
+.lateral {
+  width: 250px;
+  flex: none;
+  border-right: 1px solid var(--borde);
+  padding: 1.5rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+
+  .logo {
+    align-self: center;
+    margin-bottom: 1.2rem;
+    padding-bottom: 1.2rem;
+    border-bottom: 1px solid var(--borde);
+    width: 100%;
+    object-fit: contain;
+    height: 102px;
+  }
+
+  .titulo {
+    font-size: 0.85rem;
+    margin: 1.4rem 0 0.6rem 0.6rem;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    color: var(--texto-suave);
+    font-weight: 400;
+    padding: 0.7rem 0.8rem;
+    border-radius: var(--radio);
+    text-decoration: none;
+
+    &:hover {
+      background: #f6f3f1;
+    }
+
+    &.activo {
+      background: var(--durazno);
+      color: var(--texto);
+      font-weight: 600;
+      border-left: 3px solid var(--naranja);
+
+      svg {
+        color: var(--naranja);
+      }
+    }
+  }
+
+  .pie {
+    margin-top: auto;
+    border-top: 1px solid var(--borde);
+    padding-top: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    .perfil {
+      gap: 0.7rem;
+      min-width: 0;
+      padding: 0.3rem;
+    }
+
+    .datos {
+      min-width: 0;
+      overflow-wrap: anywhere;
+
+      span {
+        display: block;
+      }
+    }
+
+    .nombre {
+      color: var(--naranja);
+      font-weight: 600;
+    }
+
+    .rol {
+      color: var(--texto-suave);
+      font-size: 0.9rem;
+    }
+
+    button {
+      background: none;
+      border: none;
+      color: var(--texto-suave);
+      cursor: pointer;
+      padding: 0.4rem;
+      border-radius: var(--radio);
+
+      &:hover {
+        color: var(--texto);
+        background: #f6f3f1;
+      }
+    }
+  }
+}
+
+.contenido {
+  flex: 1;
+  min-width: 0;
+  padding: 2rem 2.5rem;
+}
+
+.barra,
+.superior {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .marco {
+    flex-direction: column;
+  }
+
+  .lateral {
+    display: none;
+  }
+
+  .superior {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.8rem 1rem 0;
+
+    img {
+      height: 48px;
+      width: auto;
+    }
+
+    .selector {
+      margin-left: auto;
+      position: relative;
+    }
+
+    .negocio {
+      background: #f6f3f1;
+      border: none;
+      border-radius: var(--radio);
+      padding: 0.55rem 0.9rem;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      gap: 0.35rem;
+      max-width: 9.5rem;
+
+      .texto {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+
+    .opciones {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 0.4rem);
+      z-index: 10;
+      min-width: 13rem;
+      list-style: none;
+      margin: 0;
+      padding: 0.4rem;
+      background: #fff;
+      border: 1px solid var(--borde);
+      border-radius: var(--radio);
+      box-shadow: 0 6px 20px rgb(0 0 0 / 0.08);
+
+      button,
+      a {
+        display: block;
+        width: 100%;
+        text-align: left;
+        background: none;
+        border: none;
+        border-radius: var(--radio);
+        padding: 0.6rem 0.8rem;
+        font: inherit;
+        color: var(--texto);
+        cursor: pointer;
+      }
+
+      .activo {
+        background: var(--durazno);
+        font-weight: 600;
+      }
+    }
+
+    > button {
+      flex: none;
+      background: #f6f3f1;
+      border: none;
+      border-radius: 50%;
+      width: 2.6rem;
+      height: 2.6rem;
+      display: grid;
+      place-items: center;
+      color: var(--texto-suave);
+      cursor: pointer;
+    }
+  }
+
+  .contenido {
+    padding: 1.2rem 1rem 5.5rem;
+  }
+
+  .barra {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border-top: 1px solid var(--borde);
+    justify-content: space-around;
+    padding: 0.4rem 0 0.6rem;
+
+    a {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.2rem;
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--texto-suave);
+      text-decoration: none;
+      padding: 0.3rem 0.6rem;
+
+      &.activo {
+        color: var(--naranja);
+        font-weight: 600;
+      }
+    }
+  }
+}

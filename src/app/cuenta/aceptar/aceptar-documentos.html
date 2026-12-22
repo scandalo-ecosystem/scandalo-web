@@ -1,0 +1,27 @@
+<app-diseno-cuenta>
+  <h1>Un paso más</h1>
+  @if (email(); as e) {
+    <p class="subtitulo">
+      Vas a usar Scandalo con <strong>{{ e }}</strong>.
+    </p>
+
+    <form (submit)="$event.preventDefault(); continuar()" novalidate>
+      <label class="acepto">
+        <input type="checkbox" [formControl]="acepta" />
+        <span>
+          Acepto los <a routerLink="/terminos" target="_blank">Términos y Condiciones</a> y la
+          <a routerLink="/privacidad" target="_blank">Política de Privacidad</a> de Scandalo.
+        </span>
+      </label>
+      <button type="submit" class="principal" [disabled]="!acepta.value || enviando()">
+        Continuar
+      </button>
+      <button type="button" class="enlace" [disabled]="enviando()" (click)="cancelar()">
+        Cancelar
+      </button>
+    </form>
+  }
+  @if (error(); as e) {
+    <p class="error" role="alert">{{ e }}</p>
+  }
+</app-diseno-cuenta>

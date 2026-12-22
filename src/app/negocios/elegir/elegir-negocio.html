@@ -1,0 +1,19 @@
+<app-diseno-cuenta>
+  <h1>Elegí el negocio</h1>
+  <p class="subtitulo">
+    Trabajás en más de un negocio. Elegí con cuál empezar; después podés cambiar desde el menú.
+  </p>
+
+  <ul class="negocios">
+    @for (n of negocios.lista() ?? []; track n.id) {
+      <li>
+        <button type="button" (click)="elegir(n.id)">
+          <strong>{{ n.nombre }}</strong>
+          <span>{{ rol[n.rol] }} · {{ plan[n.plan] }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+
+  <p class="agregar"><a routerLink="/agregar-negocio">Agregar negocio</a></p>
+</app-diseno-cuenta>

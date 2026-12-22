@@ -1,0 +1,90 @@
+<app-diseno-cuenta>
+  @if (agregar) {
+    <h1>Agregá un negocio</h1>
+  } @else {
+    <p class="paso">Paso 2 de 2 · Datos del negocio</p>
+    <h1>Contanos de tu negocio</h1>
+  }
+  <p class="subtitulo">
+    Con estos datos armamos tu espacio de trabajo. Los podés cambiar después en la configuración del
+    negocio.
+  </p>
+
+  <form [formGroup]="form" (ngSubmit)="crear()" novalidate>
+    <label for="nombre">Nombre del negocio *</label>
+    <input id="nombre" formControlName="nombre" autocomplete="organization" maxlength="200" />
+    @if (errorNombre(); as e) {
+      <p class="error-campo">{{ e }}</p>
+    }
+
+    <fieldset>
+      <legend>Rubro</legend>
+      <div class="opciones">
+        @for (r of rubros; track r.valor) {
+          <label class="ficha" [class.elegida]="form.controls.rubro.value === r.valor">
+            <input type="radio" formControlName="rubro" [value]="r.valor" />
+            {{ r.texto }}
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    <div class="fila">
+      <div>
+        <label for="cuit">CUIT (opcional)</label>
+        <input id="cuit" formControlName="cuit" inputmode="numeric" placeholder="30-71234567-1" />
+        @if (errorCuit(); as e) {
+          <p class="error-campo">{{ e }}</p>
+        } @else {
+          <p class="ayuda">Se valida con el dígito verificador.</p>
+        }
+      </div>
+      <div>
+        <label for="moneda">Moneda</label>
+        <select id="moneda" formControlName="moneda">
+          @for (m of monedas; track m.valor) {
+            <option [value]="m.valor">{{ m.texto }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <fieldset>
+      <legend>Plan</legend>
+      <div class="planes">
+        @for (p of planes; track p.valor) {
+          <label class="plan" [class.elegido]="form.controls.plan.value === p.valor">
+            <span class="cabecera">
+              <input type="radio" formControlName="plan" [value]="p.valor" />
+              <strong>{{ p.nombre }}</strong>
+            </span>
+            <span class="precio"
+              ><strong>{{ p.precio }}</strong> por mes, por local</span
+            >
+            <ul>
+              @for (i of p.incluye; track i) {
+                <li>{{ i }}</li>
+              }
+            </ul>
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    @if (error(); as e) {
+      <p class="error" role="alert">{{ e }}</p>
+    }
+
+    <button type="submit" class="principal" [disabled]="enviando()">
+      {{ enviando() ? 'Creando…' : 'Crear negocio' }}
+    </button>
+  </form>
+
+  <p class="nota">
+    Quien crea el negocio queda como su Dueño. El pago de la suscripción se gestiona fuera de la
+    aplicación.
+  </p>
+  @if (!agregar) {
+    <p class="nota"><a routerLink="/perfil">Mi perfil</a></p>
+  }
+</app-diseno-cuenta>

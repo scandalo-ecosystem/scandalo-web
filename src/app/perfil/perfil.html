@@ -1,0 +1,243 @@
+<h1>Mi perfil</h1>
+<p class="subtitulo">
+  Tus datos personales y la seguridad de tu cuenta. Valen para todos los negocios en los que
+  trabajás.
+</p>
+
+@if (errorCarga()) {
+  <p class="aviso error" role="alert">
+    No pudimos cargar tu perfil. Intentá nuevamente en unos minutos.
+  </p>
+}
+
+@if (perfil(); as p) {
+  <div class="columnas">
+    <div class="panel">
+      <header class="cabecera">
+        <span class="avatar" aria-hidden="true"
+          ><app-foto [nombre]="p.nombre" [url]="p.foto"
+        /></span>
+        <div class="quien">
+          <p class="nombre">{{ p.nombre }}</p>
+          <p class="correo">{{ p.email }}</p>
+        </div>
+        <span class="etiqueta">{{ formaDeIngreso() }}</span>
+      </header>
+
+      <section>
+        <h2>Datos personales</h2>
+        <form (submit)="$event.preventDefault(); guardarNombre()" novalidate>
+          <div class="fila">
+            <div>
+              <label for="nombre">Nombre</label>
+              <input id="nombre" [formControl]="nombre" autocomplete="name" maxlength="120" />
+            </div>
+            <div>
+              <label for="correo">Correo electrónico</label>
+              <input id="correo" type="email" [value]="p.email" disabled />
+              <p class="ayuda">El correo no se puede cambiar.</p>
+            </div>
+          </div>
+          @if (avisoNombre(); as a) {
+            <p class="aviso" [class]="a.tipo" [attr.role]="a.tipo === 'error' ? 'alert' : 'status'">
+              {{ a.texto }}
+            </p>
+          }
+          <button type="submit" class="principal" [disabled]="guardando()">
+            {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
+          </button>
+        </form>
+      </section>
+
+      <section>
+        <h2>Contraseña</h2>
+        @if (p.conContrasena) {
+          <form [formGroup]="clave" (ngSubmit)="cambiarClave()" novalidate>
+            <label for="actual">Contraseña actual</label>
+            <div class="con-boton">
+              <input
+                id="actual"
+                formControlName="actual"
+                [type]="verActual() ? 'text' : 'password'"
+                autocomplete="current-password"
+              />
+              <button
+                type="button"
+                class="mostrar"
+                aria-controls="actual"
+                (click)="verActual.set(!verActual())"
+              >
+                {{ verActual() ? 'Ocultar' : 'Mostrar' }}
+              </button>
+            </div>
+            <div class="fila">
+              <div>
+                <label for="nueva">Nueva contraseña</label>
+                <div class="con-boton">
+                  <input
+                    id="nueva"
+                    formControlName="nueva"
+                    [type]="verNueva() ? 'text' : 'password'"
+                    autocomplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    class="mostrar"
+                    aria-controls="nueva repetida"
+                    (click)="verNueva.set(!verNueva())"
+                  >
+                    {{ verNueva() ? 'Ocultar' : 'Mostrar' }}
+                  </button>
+                </div>
+                @for (f of faltantes(); track f) {
+                  <p class="error-campo">{{ f }}</p>
+                }
+              </div>
+              <div>
+                <label for="repetida">Repetir la nueva contraseña</label>
+                <input
+                  id="repetida"
+                  formControlName="repetida"
+                  [type]="verNueva() ? 'text' : 'password'"
+                  autocomplete="new-password"
+                />
+                @if (noCoinciden()) {
+                  <p class="error-campo">Las contraseñas no coinciden.</p>
+                }
+              </div>
+            </div>
+            <p class="ayuda">
+              Al menos 8 caracteres, con letras y números. Si olvidaste la actual, cerrá sesión y
+              usá «¿Olvidaste tu contraseña?».
+            </p>
+            @if (avisoClave(); as a) {
+              <p
+                class="aviso"
+                [class]="a.tipo"
+                [attr.role]="a.tipo === 'error' ? 'alert' : 'status'"
+              >
+                {{ a.texto }}
+              </p>
+            }
+            <button type="submit" class="secundario" [disabled]="cambiando()">
+              {{ cambiando() ? 'Cambiando…' : 'Cambiar contraseña' }}
+            </button>
+          </form>
+        } @else {
+          <p class="detalle">
+            Ingresás con Google, así que tu cuenta de Scandalo no tiene contraseña.
+          </p>
+        }
+      </section>
+
+      <section>
+        <h2>Notificaciones</h2>
+        <label class="tarjeta">
+          <span>
+            <strong>Resumen diario por correo</strong>
+            <span class="detalle">Un correo por día con las alertas nuevas de tus negocios.</span>
+          </span>
+          <input
+            #resumen
+            type="checkbox"
+            role="switch"
+            aria-label="Resumen diario por correo"
+            [checked]="p.recibeResumen"
+            (change)="cambiarResumen(resumen)"
+          />
+        </label>
+        @if (avisoResumen(); as a) {
+          <p class="aviso error" role="alert">{{ a.texto }}</p>
+        }
+        <div class="tarjeta">
+          <span>
+            <strong>Alertas en la aplicación</strong>
+            <span class="detalle"
+              >Siempre activas. Se configuran por negocio en Reportes y alertas.</span
+            >
+          </span>
+          <span class="etiqueta gris">Siempre</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="panel lado">
+      <section>
+        <h2>Tus negocios</h2>
+        @for (n of p.negocios; track n.id) {
+          <div class="tarjeta negocio">
+            <strong>{{ n.nombre }}</strong>
+            <span class="etiqueta">{{ nombreRol[n.rol] }}</span>
+          </div>
+        } @empty {
+          <p class="detalle">Todavía no trabajás en ningún negocio.</p>
+        }
+      </section>
+
+      <section>
+        <h2>Tus datos</h2>
+        <p class="detalle">
+          Descargá una copia de tus datos personales: nombre, correo, negocios y roles.
+        </p>
+        <button type="button" class="secundario ancho" (click)="descargar()">
+          Descargar mis datos
+        </button>
+        @if (avisoDatos(); as a) {
+          <p class="aviso error" role="alert">{{ a.texto }}</p>
+        }
+      </section>
+
+      <section>
+        <h2>Eliminar la cuenta</h2>
+        <p class="detalle">
+          Se borran tus datos personales y perdés el acceso a todos los negocios. No se puede
+          deshacer.
+        </p>
+        @if (bloqueo(); as b) {
+          <p class="aviso error bloqueo">{{ b }}</p>
+        }
+        <button
+          type="button"
+          class="secundario ancho peligro"
+          [disabled]="bloqueo() !== null"
+          (click)="abrirBaja()"
+        >
+          Eliminar mi cuenta
+        </button>
+      </section>
+
+      <section>
+        <h2>Sesión</h2>
+        <p class="detalle">Cerrá la sesión si usás una computadora compartida.</p>
+        <button type="button" class="secundario ancho" (click)="sesion.salir()">
+          Cerrar sesión
+        </button>
+      </section>
+    </div>
+  </div>
+
+  <dialog #ventana aria-labelledby="titulo-baja">
+    <form (submit)="$event.preventDefault(); eliminar()" novalidate>
+      <h2 id="titulo-baja">¿Eliminar tu cuenta?</h2>
+      <p>
+        Se borran tus datos personales y perdés el acceso a todos los negocios. No se puede
+        deshacer. Para confirmar, escribí tu correo.
+      </p>
+      <label for="confirmacion">Tu correo</label>
+      <input id="confirmacion" type="email" [formControl]="confirmacion" autocomplete="off" />
+      @if (avisoBaja(); as a) {
+        <p class="aviso error" role="alert">{{ a.texto }}</p>
+      }
+      <div class="acciones">
+        <button type="button" class="secundario" (click)="cerrarBaja()">Cancelar</button>
+        <button
+          type="submit"
+          class="principal rojo"
+          [disabled]="!correoConfirmado() || eliminando()"
+        >
+          {{ eliminando() ? 'Eliminando…' : 'Eliminar mi cuenta' }}
+        </button>
+      </div>
+    </form>
+  </dialog>
+}

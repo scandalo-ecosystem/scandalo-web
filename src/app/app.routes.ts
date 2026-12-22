@@ -1,7 +1,112 @@
+import { SinServicioPage } from './negocios/sin-servicio';
 import { Routes } from '@angular/router';
+import { AceptarDocumentosPage } from './cuenta/aceptar/aceptar-documentos';
+import { IngresoGooglePage } from './cuenta/google/ingreso-google';
+import { IngresarPage } from './cuenta/ingresar/ingresar';
+import { NuevaContrasenaPage } from './cuenta/nueva-contrasena/nueva-contrasena';
+import { RecuperarPage } from './cuenta/recuperar/recuperar';
+import { RegistroPage } from './cuenta/registro/registro';
+import { DashboardPage } from './dashboard/dashboard';
+import { ProximamentePage } from './dashboard/proximamente';
 import { EstadoPage } from './estado/estado';
+import { DocumentoLegalPage } from './legal/documento-legal';
+import { MarcoPage } from './marco/marco';
+import { AltaNegocioPage } from './negocios/alta/alta-negocio';
+import { ElegirNegocioPage } from './negocios/elegir/elegir-negocio';
+import { conNegocio, conNegocios, conSesionYNegocios, sinNegocio } from './negocios/guardas';
+import { PerfilPage } from './perfil/perfil';
+import { conSesion, sinSesion } from './sesion/guardas';
+
+const proximamente = (path: string, titulo: string) => ({
+  path,
+  component: ProximamentePage,
+  title: `Scandalo · ${titulo}`,
+  data: { titulo },
+});
 
 export const routes: Routes = [
-  { path: '', component: EstadoPage, title: 'Scandalo · Estado' },
-  { path: '**', redirectTo: '' },
+  {
+    path: 'registro',
+    component: RegistroPage,
+    canActivate: [sinSesion],
+    title: 'Scandalo · Creá tu cuenta',
+  },
+  {
+    path: 'recuperar',
+    component: RecuperarPage,
+    canActivate: [sinSesion],
+    title: 'Scandalo · Recuperá tu contraseña',
+  },
+  {
+    path: 'nueva-contrasena',
+    component: NuevaContrasenaPage,
+    title: 'Scandalo · Creá una contraseña nueva',
+  },
+  {
+    path: 'ingresar',
+    component: IngresarPage,
+    canActivate: [sinSesion],
+    title: 'Scandalo · Ingresá',
+  },
+  { path: 'sin-servicio', component: SinServicioPage, title: 'Scandalo' },
+  { path: 'ingreso-google', component: IngresoGooglePage, title: 'Scandalo · Ingresá' },
+  {
+    path: 'aceptar-documentos',
+    component: AceptarDocumentosPage,
+    canActivate: [conSesion],
+    title: 'Scandalo · Un paso más',
+  },
+  {
+    path: 'alta-negocio',
+    component: AltaNegocioPage,
+    canActivate: [sinNegocio],
+    title: 'Scandalo · Datos del negocio',
+  },
+  {
+    path: 'elegir-negocio',
+    component: ElegirNegocioPage,
+    canActivate: [conNegocios],
+    title: 'Scandalo · Elegí el negocio',
+  },
+  {
+    path: 'agregar-negocio',
+    component: AltaNegocioPage,
+    canActivate: [conNegocios],
+    title: 'Scandalo · Agregá un negocio',
+    data: { agregar: true },
+  },
+  {
+    path: 'terminos',
+    component: DocumentoLegalPage,
+    title: 'Scandalo · Términos y Condiciones',
+    data: { titulo: 'Términos y Condiciones' },
+  },
+  {
+    path: 'privacidad',
+    component: DocumentoLegalPage,
+    title: 'Scandalo · Política de Privacidad',
+    data: { titulo: 'Política de Privacidad' },
+  },
+  {
+    path: 'perfil',
+    component: MarcoPage,
+    canActivate: [conSesionYNegocios],
+    children: [{ path: '', component: PerfilPage, title: 'Scandalo · Mi perfil' }],
+  },
+  { path: 'estado', component: EstadoPage, title: 'Scandalo · Estado' },
+  {
+    path: '',
+    component: MarcoPage,
+    canActivate: [conNegocio],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      { path: 'dashboard', component: DashboardPage, title: 'Scandalo · Dashboard' },
+      proximamente('insumos', 'Insumos'),
+      proximamente('proveedores', 'Proveedores'),
+      proximamente('menu', 'Menú'),
+      proximamente('facturas', 'Facturas'),
+      proximamente('reportes', 'Reportes y alertas'),
+    ],
+  },
+  { path: '**', redirectTo: 'dashboard' },
 ];
