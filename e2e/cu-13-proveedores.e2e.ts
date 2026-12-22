@@ -107,7 +107,7 @@ test('CU-13: alta, insumos y desactivación', async ({ page, isMobile }) => {
 
   await page.getByRole('button', { name: 'Desactivar' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Desactivar' }).click();
-  await expect(page.getByRole('button', { name: 'Activar' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Activar', exact: true })).toBeVisible();
   if (isMobile) await page.getByRole('link', { name: '‹ Proveedores' }).click();
   await expect(page.getByRole('row', { name: /Mayorista/ })).toBeVisible();
   await expect(page.getByRole('row', { name: /Lácteos/ })).toHaveCount(0);
@@ -120,6 +120,8 @@ test('CU-13: cada dato entra en su lugar', async ({ page, isMobile }) => {
   await page.addStyleTag({ content: '* { font-family: Verdana, sans-serif !important }' });
   for (const width of isMobile ? [360] : [1440, 1366, 1340, 1200, 1024, 920]) {
     await page.setViewportSize({ width, height: 900 });
+    // El detalle va al costado solo si entran los dos.
+    await expect(page.locator('.lado')).toHaveCount(width >= 1340 ? 1 : 0);
     expect(await desborde(page)).toBeLessThanOrEqual(0);
     // Ningún dato se sale de su celda ni pisa al de al lado.
     const pisados = await page.evaluate(() =>
