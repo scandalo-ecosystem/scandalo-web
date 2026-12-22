@@ -1,0 +1,69 @@
+<div class="marco">
+  <nav class="lateral" aria-label="Menú principal">
+    <img class="logo" src="logo-scandalo.png" alt="Scandalo" width="120" height="102" />
+
+    <p class="titulo">Dashboard</p>
+    <ul>
+      @for (n of negocios.lista() ?? []; track n.id) {
+        <li>
+          <a
+            routerLink="/dashboard"
+            [class.activo]="n.id === negocios.activo()?.id"
+            [attr.aria-current]="n.id === negocios.activo()?.id ? 'true' : null"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" [innerHTML]="icono('local')"></svg>
+            {{ n.nombre }}
+          </a>
+        </li>
+      }
+    </ul>
+
+    <p class="titulo">Administración</p>
+    <ul>
+      @for (s of secciones; track s.ruta) {
+        <li>
+          <a [routerLink]="s.ruta" routerLinkActive="activo">
+            <svg viewBox="0 0 24 24" aria-hidden="true" [innerHTML]="icono(s.icono)"></svg>
+            {{ s.texto }}
+          </a>
+        </li>
+      }
+    </ul>
+
+    <div class="pie">
+      <div>
+        <p class="nombre">{{ usuario()?.nombre }}</p>
+        <p class="rol">{{ rol() }}</p>
+      </div>
+      <button
+        type="button"
+        aria-label="Cerrar sesión"
+        title="Cerrar sesión"
+        (click)="sesion.salir()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" [innerHTML]="icono('salir')"></svg>
+      </button>
+    </div>
+  </nav>
+
+  <header class="superior">
+    <img src="logo-scandalo.png" alt="Scandalo" width="64" height="55" />
+    <span class="negocio">{{ negocios.activo()?.nombre }}</span>
+    <button type="button" aria-label="Cerrar sesión" title="Cerrar sesión" (click)="sesion.salir()">
+      <svg viewBox="0 0 24 24" aria-hidden="true" [innerHTML]="icono('salir')"></svg>
+    </button>
+  </header>
+
+  <main class="contenido">
+    <router-outlet />
+  </main>
+
+  <nav class="barra" aria-label="Secciones">
+    @for (s of barra; track s.ruta) {
+      <a [routerLink]="s.ruta" routerLinkActive="activo">
+        <svg viewBox="0 0 24 24" aria-hidden="true" [innerHTML]="icono(s.icono)"></svg>
+        {{ s.texto }}
+      </a>
+    }
+  </nav>
+</div>

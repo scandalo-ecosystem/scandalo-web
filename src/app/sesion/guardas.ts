@@ -6,6 +6,6 @@ import { ServicioSesion } from './sesion';
 export const conSesion: CanActivateFn = () =>
   inject(ServicioSesion).iniciada() || inject(Router).createUrlTree(['/ingresar']);
 
-/** Ingreso y registro: con la sesión iniciada, directo al inicio (SG-3). */
+/** Ingreso y registro: con la sesión iniciada, directo al Dashboard (SG-3). */
 export const sinSesion: CanActivateFn = () =>
-  !inject(ServicioSesion).iniciada() || inject(Router).createUrlTree(['/inicio']);
+  !inject(ServicioSesion).iniciada() || inject(Router).createUrlTree(['/dashboard']);

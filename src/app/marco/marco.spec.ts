@@ -1,0 +1,80 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { environment } from '../../environments/environment';
+import { DashboardPage } from '../dashboard/dashboard';
+import { ProximamentePage } from '../dashboard/proximamente';
+import { ServicioNegocios } from '../negocios/servicio-negocios';
+import { ServicioSesion } from '../sesion/sesion';
+import { MarcoPage } from './marco';
+
+/** Menú lateral, barra inferior y páginas provisorias (SG-9, Manual 4). */
+describe('MarcoPage', () => {
+  it('muestra los negocios, las secciones, el nombre, el rol y cierra la sesión', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([
+          {
+            path: '',
+            component: MarcoPage,
+            children: [
+              { path: 'dashboard', component: DashboardPage },
+              { path: 'insumos', component: ProximamentePage, data: { titulo: 'Insumos' } },
+            ],
+          },
+        ]),
+      ],
+    });
+    TestBed.inject(ServicioNegocios).lista.set([
+      {
+        id: 'n1',
+        nombre: 'Donato Resto',
+        rubro: 'BAR',
+        cuit: null,
+        moneda: 'ARS',
+        plan: 'BASICO',
+        rol: 'DUENO',
+      },
+      {
+        id: 'n2',
+        nombre: 'Donato Delivery',
+        rubro: 'BAR',
+        cuit: null,
+        moneda: 'ARS',
+        plan: 'BASICO',
+        rol: 'COCINERO',
+      },
+    ]);
+    const http = TestBed.inject(HttpTestingController);
+    const salir = vi
+      .spyOn(TestBed.inject(ServicioSesion), 'salir')
+      .mockImplementation(() => undefined);
+
+    const harness = await RouterTestingHarness.create('/dashboard');
+    http
+      .expectOne(`${environment.apiUrl}/me`)
+      .flush({ id: 'u', email: 'a@b.c', nombre: 'Chef Donato' });
+    await harness.fixture.whenStable();
+    const el = harness.fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('.lateral a.activo')?.textContent).toContain('Donato Resto');
+    expect(el.querySelectorAll('.lateral a')).toHaveLength(7);
+    expect(el.querySelector('.pie .nombre')?.textContent).toContain('Chef Donato');
+    expect(el.querySelector('.pie .rol')?.textContent).toContain('Dueño');
+    expect(el.querySelectorAll('.barra a')).toHaveLength(4);
+    expect(el.textContent).toContain('Resumen financiero de Donato Resto');
+    expect(el.textContent).toContain('Todavía no hay datos para mostrar.');
+
+    (el.querySelector('.pie button') as HTMLButtonElement).click();
+    expect(salir).toHaveBeenCalled();
+
+    await harness.navigateByUrl('/insumos');
+    expect(el.textContent).toContain('Esta sección todavía no está disponible.');
+    expect(el.querySelector('h1')?.textContent).toContain('Insumos');
+    http.verify();
+  });
+});

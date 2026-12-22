@@ -128,7 +128,7 @@ describe('Sesión', () => {
     expect(sesion.iniciada()).toBe(false);
   });
 
-  it('guardas: sin sesión al ingreso, con sesión al inicio', () => {
+  it('guardas: sin sesión al ingreso, con sesión al Dashboard', () => {
     preparar(null);
     const sin = TestBed.runInInjectionContext(() => conSesion({} as never, {} as never));
     expect(String(sin)).toBe('/ingresar');
@@ -137,7 +137,7 @@ describe('Sesión', () => {
     TestBed.inject(ServicioSesion).datos.set({ ...SESION, vence: enUnaHora() });
     expect(TestBed.runInInjectionContext(() => conSesion({} as never, {} as never))).toBe(true);
     expect(String(TestBed.runInInjectionContext(() => sinSesion({} as never, {} as never)))).toBe(
-      '/inicio',
+      '/dashboard',
     );
   });
 

@@ -22,7 +22,7 @@ describe('IngresarPage', () => {
         provideHttpClientTesting(),
         provideRouter([
           { path: 'ingresar', component: IngresarPage },
-          { path: 'inicio', children: [] },
+          { path: 'dashboard', children: [] },
         ]),
       ],
     });
@@ -58,7 +58,7 @@ describe('IngresarPage', () => {
     expect(el.textContent).toContain('Tu cuenta quedó verificada. Ya podés ingresar.');
   });
 
-  it('CP-01.1: ingresa y va al inicio', async () => {
+  it('CP-01.1: ingresa y va al Dashboard', async () => {
     await abrir();
     await ingresar();
     await responder(
@@ -66,7 +66,7 @@ describe('IngresarPage', () => {
       200,
     );
 
-    expect(TestBed.inject(Router).url).toBe('/inicio');
+    expect(TestBed.inject(Router).url).toBe('/dashboard');
   });
 
   it('CP-01.2: muestra «Correo o contraseña incorrectos.»', async () => {

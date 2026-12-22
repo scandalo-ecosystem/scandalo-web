@@ -48,6 +48,19 @@ async function simularBackend(page: Page, s: Simulacion): Promise<void> {
     s.salidas += 1;
     return route.fulfill({ status: 204 });
   });
+  await page.route(`${API}/me/negocios`, (route) =>
+    json(route, 200, [
+      {
+        id: 'n1',
+        nombre: 'Donato Resto',
+        rubro: 'RESTAURANTE',
+        cuit: null,
+        moneda: 'ARS',
+        plan: 'AVANZADO',
+        rol: 'DUENO',
+      },
+    ]),
+  );
   await page.route(`${API}/me`, (route) =>
     route.request().headers()['authorization'] === 'Bearer acceso'
       ? json(route, 200, { id: '1', email: 'ana@ejemplo.com', nombre: 'Ana Pérez' })
@@ -71,16 +84,16 @@ test('CP-01.1 y SG-9: ingresa, la sesión sigue al recargar y se cierra', async 
   await page.goto('/ingresar');
 
   await ingresar(page, 'Cocina2026');
-  await expect(page).toHaveURL(/\/inicio$/);
-  await expect(page.getByRole('heading', { name: 'Hola, Ana Pérez' })).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByText('Resumen financiero de Donato Resto')).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Hola, Ana Pérez' })).toBeVisible();
+  await expect(page.getByText('Resumen financiero de Donato Resto')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await page.getByRole('button', { name: 'Cerrar sesión' }).filter({ visible: true }).click();
   await expect(page).toHaveURL(/\/ingresar$/);
   expect(s.salidas).toBe(1);
-  await page.goto('/inicio');
+  await page.goto('/dashboard');
   await expect(page).toHaveURL(/\/ingresar$/);
 });
 
@@ -98,7 +111,7 @@ test('CP-01.2 y CP-01.3: un fallido muestra el mensaje; cuatro y la correcta ing
   for (let i = 0; i < 3; i++) await ingresar(page, 'mal');
   await expect.poll(() => s.fallidos).toBe(4);
   await ingresar(page, 'Cocina2026');
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   expect(s.fallidos).toBe(0);
 });
 

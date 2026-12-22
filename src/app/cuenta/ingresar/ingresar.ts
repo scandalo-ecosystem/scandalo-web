@@ -49,7 +49,7 @@ export class IngresarPage {
     this.reenviado.set(null);
     const { email, contrasena } = this.form.getRawValue();
     this.sesion.ingresar(email, contrasena).subscribe({
-      next: () => void this.router.navigateByUrl('/inicio'),
+      next: () => void this.router.navigateByUrl('/dashboard'),
       error: (e: HttpErrorResponse) => {
         this.enviando.set(false);
         const cuerpo = (e.error ?? {}) as RespuestaError;

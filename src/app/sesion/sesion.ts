@@ -1,7 +1,7 @@
 import { HttpClient, HttpContext, HttpContextToken } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
+import { Observable, Subject, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 /** Sesión guardada en el dispositivo (SG-3: sigue abierta hasta que el usuario la cierre). */
@@ -32,6 +32,9 @@ export class ServicioSesion {
   private renovando: Observable<DatosSesion | null> | null = null;
 
   readonly datos = signal<DatosSesion | null>(leer());
+
+  /** Avisa que la sesión se cerró, para que otros servicios borren lo que guardan del usuario. */
+  readonly cerrada = new Subject<void>();
 
   iniciada(): boolean {
     return this.datos() !== null;
@@ -97,6 +100,7 @@ export class ServicioSesion {
   limpiar(): void {
     localStorage.removeItem(CLAVE_SESION);
     this.datos.set(null);
+    this.cerrada.next();
   }
 
   private guardar(d: DatosSesion): void {
