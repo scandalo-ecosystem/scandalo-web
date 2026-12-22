@@ -81,6 +81,18 @@ button,
   padding: 1.4rem;
 }
 
+.columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.2rem;
+}
+
+@media (min-width: 1360px) {
+  .con-resumen {
+    grid-template-columns: minmax(0, 1fr) 18.5rem;
+  }
+}
+
 .cabecera {
   display: flex;
   flex-wrap: wrap;
@@ -123,8 +135,8 @@ button,
 .renglon {
   display: grid;
   grid-template-columns:
-    minmax(0, 2.4fr) minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 1.2fr)
-    3rem;
+    minmax(0, 1.5fr) minmax(0, 1.15fr) minmax(0, 0.75fr) minmax(0, 1.1fr) minmax(0, 1.05fr)
+    minmax(0, 1.15fr) 2.8rem;
   align-items: center;
   gap: 0.8rem;
   padding: 0.7rem 0.8rem;
@@ -140,6 +152,17 @@ button,
   font-size: 0.8rem;
   font-weight: 600;
   text-transform: uppercase;
+}
+
+.nombre a {
+  color: inherit;
+}
+
+.variacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.7rem;
 }
 
 .nombre,
@@ -197,34 +220,6 @@ button,
 
     &:hover {
       background: #f6f3f1;
-    }
-  }
-}
-
-.pie {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.8rem;
-  margin-top: 1.2rem;
-  color: var(--texto-suave);
-
-  p {
-    margin: 0;
-  }
-
-  button {
-    min-width: 2.5rem;
-    height: 2.5rem;
-    background: none;
-    border: none;
-    border-radius: 8px;
-
-    &[aria-current] {
-      background: var(--naranja);
-      color: #fff;
-      font-weight: 600;
     }
   }
 }
@@ -305,12 +300,12 @@ button,
 
   .renglon,
   .renglon.sin-costos {
-    grid-template:
-      'nombre menu' auto 'categoria categoria' auto 'precio unidad' auto 'fecha fecha' auto / minmax(
-        0,
-        1fr
-      )
-      auto;
+    grid-template-areas:
+      'nombre menu'
+      'categoria categoria'
+      'precio unidad'
+      'variacion fecha';
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.5rem;
     background: #fff;
     border: 1px solid #ebe7e4;
@@ -323,6 +318,7 @@ button,
 
   .menu-fila {
     grid-area: menu;
+    justify-self: end;
   }
 
   .categoria {
@@ -338,8 +334,13 @@ button,
     text-align: right;
   }
 
+  .variacion {
+    grid-area: variacion;
+  }
+
   .fecha {
     grid-area: fecha;
+    text-align: right;
     font-size: 0.85rem;
   }
 }

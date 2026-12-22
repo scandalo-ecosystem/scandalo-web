@@ -15,8 +15,9 @@ import {
   PRECIO_INVALIDO,
   STOCK_INVALIDO,
 } from './errores';
-import { InsumosPage, paginasVisibles } from './insumos';
-import { Insumo } from './servicio-insumos';
+import { InsumosPage } from './insumos';
+import { paginasVisibles } from './paginado';
+import { Insumo, ResumenInsumos } from './servicio-insumos';
 
 const URL = `${environment.apiUrl}/ingredientes`;
 const QUESO: Insumo = {
@@ -29,6 +30,8 @@ const QUESO: Insumo = {
   unidadFija: true,
   stockMinimo: 2.5,
   stockDeseado: 10,
+  variacion: 12.5,
+  evolucion: [5626, 6330],
 };
 const PEREJIL: Insumo = {
   id: 'i2',
@@ -40,6 +43,16 @@ const PEREJIL: Insumo = {
   unidadFija: false,
   stockMinimo: null,
   stockDeseado: null,
+};
+const RESUMEN: ResumenInsumos = {
+  variaciones: {
+    aumentaron: { cantidad: 1, porcentaje: 50 },
+    disminuyeron: { cantidad: 0, porcentaje: 0 },
+    sinCambios: { cantidad: 0, porcentaje: 0 },
+    sinActualizar: { cantidad: 1, porcentaje: 50 },
+    total: 2,
+  },
+  mayores: [{ id: 'i1', nombre: 'Queso mozzarella', categoria: 'LACTEOS', variacion: 12.5 }],
 };
 const VACIO = { status: 204, statusText: 'No Content' };
 
@@ -78,7 +91,10 @@ describe('InsumosPage', () => {
     document.body.append(el);
   }
 
+  const resumenes = () => http.match(`${URL}/resumen`);
+
   afterEach(() => {
+    resumenes();
     http?.verify();
     el?.remove();
   });
@@ -341,5 +357,56 @@ describe('InsumosPage', () => {
     req.flush(null, VACIO);
     await responder([QUESO]);
     expect(ventana()).toBeNull();
+  });
+
+  it('muestra la variación, el resumen de 30 días y los mayores aumentos (IN-3)', async () => {
+    await abrir();
+    resumenes()[0].flush(RESUMEN);
+    await responder([QUESO, PEREJIL]);
+    const variaciones = [...el.querySelectorAll('.renglones .variacion')];
+    expect(variaciones[0].textContent?.trim()).toBe('+12,5%');
+    expect(variaciones[0].querySelector('path')).not.toBeNull();
+    expect(variaciones[1].textContent?.trim()).toBe('—');
+    expect(variaciones[1].querySelector('path')).toBeNull();
+
+    const panel = el.querySelector('app-resumen-insumos')!;
+    expect(panel.textContent?.replace(/\s+/g, ' ')).toContain('Aumentaron: 1 (50%)');
+    expect(panel.textContent).toContain('+12,5%');
+    // Solo se dibujan las partes con insumos, y juntas completan la vuelta.
+    expect(panel.querySelectorAll('circle')).toHaveLength(2);
+    expect(panel.querySelector('a')?.getAttribute('href')).toBe('/insumos/i1');
+  });
+
+  it('«Ver todos los aumentos» filtra la lista y se puede volver (IN-3)', async () => {
+    await abrir();
+    resumenes()[0].flush(RESUMEN);
+    await responder([QUESO], 20);
+    await tocar('Ver todos los aumentos');
+    const aumentos = await responder([]);
+    expect(aumentos.request.params.get('orden')).toBe('aumento');
+    expect(el.textContent).toContain('Ningún insumo aumentó en los últimos 30 días.');
+    await tocar('Ver todos los insumos');
+    const todos = await responder([QUESO]);
+    expect(todos.request.params.has('orden')).toBe(false);
+  });
+
+  it('sin aumentos lo dice, y si el resumen falla la lista sirve igual', async () => {
+    await abrir();
+    resumenes()[0].error(new ProgressEvent('error'));
+    await responder([QUESO]);
+    expect(el.querySelector('app-resumen-insumos')).toBeNull();
+    fixture.componentInstance.actualizar();
+    resumenes()[0].flush({ ...RESUMEN, mayores: [] });
+    await responder([QUESO]);
+    expect(el.querySelector('app-resumen-insumos')?.textContent).toContain(
+      'Ningún insumo aumentó en los últimos 30 días.',
+    );
+  });
+
+  it('el Cocinero no pide el resumen', async () => {
+    await abrir('COCINERO');
+    await responder([{ id: 'i1', nombre: 'Queso', categoria: 'LACTEOS', unidad: 'KG' }]);
+    expect(resumenes()).toHaveLength(0);
+    expect(el.querySelector('.renglones a')).toBeNull();
   });
 });

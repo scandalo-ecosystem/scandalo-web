@@ -16,6 +16,46 @@ export interface Insumo {
   unidadFija?: boolean;
   stockMinimo?: number | null;
   stockDeseado?: number | null;
+  /** Porcentaje de 30 días; null si está sin actualizar (IN-3). */
+  variacion?: number | null;
+  evolucion?: number[];
+}
+
+export interface PuntoPrecio {
+  fecha: string;
+  precio: number;
+}
+
+export interface RenglonHistorial extends PuntoPrecio {
+  variacion: number | null;
+  origen: 'FACTURA' | 'AJUSTE_MANUAL';
+  proveedor: string | null;
+}
+
+export interface Historial {
+  nombre: string;
+  categoria: string;
+  unidad: Unidad;
+  precio: number | null;
+  renglones: RenglonHistorial[];
+  total: number;
+  puntos: PuntoPrecio[];
+}
+
+export interface ParteResumen {
+  cantidad: number;
+  porcentaje: number;
+}
+
+export interface ResumenInsumos {
+  variaciones: {
+    aumentaron: ParteResumen;
+    disminuyeron: ParteResumen;
+    sinCambios: ParteResumen;
+    sinActualizar: ParteResumen;
+    total: number;
+  };
+  mayores: { id: string; nombre: string; categoria: string; variacion: number }[];
 }
 
 export interface PaginaInsumos {
@@ -27,6 +67,8 @@ export interface ConsultaInsumos {
   buscar: string;
   categoria: string;
   pagina: number;
+  /** «aumento»: solo los que aumentaron en 30 días, de mayor a menor. */
+  orden?: 'aumento';
 }
 
 /** Los números van como texto con punto decimal. */
@@ -86,6 +128,14 @@ export class ServicioInsumos {
       expand((p) => (p.pagina * MAXIMO < p.total ? pedir(p.pagina + 1) : EMPTY)),
       reduce((todos, p) => [...todos, ...p.insumos], [] as Insumo[]),
     );
+  }
+
+  resumen(): Observable<ResumenInsumos> {
+    return this.http.get<ResumenInsumos>(`${this.url}/resumen`);
+  }
+
+  historial(id: string, pagina: number): Observable<Historial> {
+    return this.http.get<Historial>(`${this.url}/${id}/historial`, { params: { pagina } });
   }
 
   guardar(id: string | null, datos: DatosInsumo): Observable<unknown> {

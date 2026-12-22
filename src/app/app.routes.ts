@@ -120,6 +120,11 @@ export const routes: Routes = [
             loadComponent: () => import('./insumos/insumos').then((m) => m.InsumosPage),
             title: 'Scandalo · Insumos',
           },
+          {
+            path: 'insumos/:id',
+            loadComponent: () => import('./insumos/historial').then((m) => m.HistorialPage),
+            title: 'Scandalo · Historial de precios',
+          },
           proximamente('proveedores', 'Proveedores'),
           proximamente('menu', 'Menú'),
           proximamente('facturas', 'Facturas'),

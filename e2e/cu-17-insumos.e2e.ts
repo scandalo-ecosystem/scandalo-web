@@ -37,6 +37,19 @@ async function abrir(page: Page, cantidad: number, rol = 'DUENO') {
     const req = route.request();
     const url = new URL(req.url());
     const id = url.pathname.split('/')[2];
+    if (id === 'resumen') {
+      const nada = { cantidad: 0, porcentaje: 0 };
+      return json(route, {
+        variaciones: {
+          aumentaron: nada,
+          disminuyeron: nada,
+          sinCambios: { cantidad: insumos.length, porcentaje: 100 },
+          sinActualizar: nada,
+          total: insumos.length,
+        },
+        mayores: [],
+      });
+    }
     if (req.method() === 'GET') {
       const q = url.searchParams;
       const tamano = Number(q.get('tamano'));

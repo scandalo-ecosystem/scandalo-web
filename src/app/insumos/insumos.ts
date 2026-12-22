@@ -8,7 +8,9 @@ import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { EliminarInsumo } from './eliminar-insumo';
 import { FormularioInsumo } from './formulario-insumo';
 import { precioEnMoneda } from './numeros';
+import { Paginado } from './paginado';
 import { Precios } from './precios';
+import { ResumenDeInsumos } from './resumen';
 import {
   CATEGORIAS,
   Insumo,
@@ -16,26 +18,31 @@ import {
   NOMBRE_UNIDAD,
   POR_PAGINA,
   PaginaInsumos,
+  ResumenInsumos,
   ServicioInsumos,
 } from './servicio-insumos';
+import { Evolucion, Variacion } from './variacion';
 
 type Ventana =
   | { tipo: 'formulario'; insumo: Insumo | null }
   | { tipo: 'eliminar'; insumo: Insumo }
   | { tipo: 'precios' };
 
-/** Números del paginado: el primero, el último y los vecinos del actual; null es «…». */
-export function paginasVisibles(actual: number, total: number): (number | null)[] {
-  const desde = Math.max(1, Math.min(actual - 1, total - 2));
-  const visibles = [1, desde, desde + 1, desde + 2, total].filter((n) => n >= 1 && n <= total);
-  const unicas = [...new Set(visibles)].sort((a, b) => a - b);
-  return unicas.flatMap((n, i) => (i && n - unicas[i - 1] > 1 ? [null, n] : [n]));
-}
-
 /** Insumos (Figma 08, Manual 7, CU-17). */
 @Component({
   selector: 'app-insumos',
-  imports: [DatePipe, EliminarInsumo, FormularioInsumo, Icono, Precios, RouterLink],
+  imports: [
+    DatePipe,
+    EliminarInsumo,
+    Evolucion,
+    FormularioInsumo,
+    Icono,
+    Paginado,
+    Precios,
+    ResumenDeInsumos,
+    RouterLink,
+    Variacion,
+  ],
   templateUrl: './insumos.html',
   styleUrl: './insumos.scss',
   host: {
@@ -48,6 +55,7 @@ export class InsumosPage {
   private readonly negocios = inject(ServicioNegocios);
   private readonly consultas = new Subject<void>();
   private readonly textos = new Subject<void>();
+  private readonly resumenes = new Subject<void>();
 
   readonly categorias = CATEGORIAS;
   readonly nombreCategoria = NOMBRE_CATEGORIA;
@@ -57,7 +65,11 @@ export class InsumosPage {
   readonly categoria = signal('');
   readonly pagina = signal(1);
   readonly datos = signal<PaginaInsumos | null>(null);
+  readonly resumen = signal<ResumenInsumos | null>(null);
+  /** «Ver todos los aumentos»: solo los que aumentaron, de mayor a menor (IN-3). */
+  readonly soloAumentos = signal(false);
   readonly error = signal(false);
+  readonly porPagina = POR_PAGINA;
   readonly cuadricula = signal(false);
   /** Insumo con el menú de tres puntos abierto. */
   readonly menu = signal<string | null>(null);
@@ -66,15 +78,6 @@ export class InsumosPage {
   /** El Cocinero consulta sin costos ni cambios (tabla 6.1). */
   readonly puedeGestionar = computed(() => this.negocios.activo()?.rol !== 'COCINERO');
   readonly filtrando = computed(() => !!this.buscar().trim() || !!this.categoria());
-  readonly paginas = computed(() =>
-    paginasVisibles(this.pagina(), Math.ceil((this.datos()?.total ?? 0) / POR_PAGINA)),
-  );
-  readonly rango = computed(() => {
-    const { total = 0, insumos = [] } = this.datos() ?? {};
-    const desde = (this.pagina() - 1) * POR_PAGINA + 1;
-    const cuales = total === 1 ? 'insumo' : 'insumos';
-    return `Mostrando ${desde}-${desde + insumos.length - 1} de ${total} ${cuales}`;
-  });
 
   constructor() {
     this.consultas
@@ -85,6 +88,7 @@ export class InsumosPage {
               buscar: this.buscar().trim(),
               categoria: this.categoria(),
               pagina: this.pagina(),
+              ...(this.soloAumentos() ? { orden: 'aumento' as const } : {}),
             })
             .pipe(
               catchError(() => {
@@ -96,12 +100,32 @@ export class InsumosPage {
         takeUntilDestroyed(),
       )
       .subscribe((p) => this.mostrar(p));
+    // Si el resumen falla, la lista sirve igual.
+    this.resumenes
+      .pipe(
+        switchMap(() => this.servicio.resumen().pipe(catchError(() => EMPTY))),
+        takeUntilDestroyed(),
+      )
+      .subscribe((r) => this.resumen.set(r));
     this.textos.pipe(debounceTime(300), takeUntilDestroyed()).subscribe(() => this.irA(1));
-    this.recargar();
+    this.actualizar();
   }
 
   recargar(): void {
     this.consultas.next();
+  }
+
+  /** Lista y resumen, al abrir y después de cada cambio. */
+  actualizar(): void {
+    this.recargar();
+    if (this.puedeGestionar()) this.resumenes.next();
+  }
+
+  verAumentos(solo: boolean): void {
+    this.soloAumentos.set(solo);
+    this.buscar.set('');
+    this.categoria.set('');
+    this.irA(1);
   }
 
   irA(pagina: number): void {

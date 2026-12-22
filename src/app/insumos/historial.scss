@@ -1,0 +1,119 @@
+/* Historial de un insumo: Figma no la dibuja; sigue el estilo de Insumos. */
+.volver {
+  display: inline-block;
+  padding: 0.4rem 0;
+  color: #b84300;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.4rem 0 1.5rem;
+}
+
+h1 {
+  font-size: 2.2rem;
+  margin: 0 0 0.4rem;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  font-size: 1.15rem;
+  margin: 0 0 1rem;
+}
+
+p {
+  margin: 0;
+}
+
+.suave {
+  color: var(--texto-suave);
+}
+
+.actual strong {
+  display: block;
+  font-size: 1.7rem;
+}
+
+section {
+  background: #faf9f8;
+  border-radius: 16px;
+  padding: 1.4rem;
+  margin-bottom: 1.2rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 0.8rem 0.6rem;
+  border-bottom: 1px solid #ebe7e4;
+}
+
+.numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.proveedor {
+  color: var(--texto-suave);
+  padding-left: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+th.proveedor {
+  color: inherit;
+}
+
+/* En el celular el proveedor va debajo de la fecha. */
+.chica {
+  display: none;
+}
+
+.vacio {
+  color: var(--texto-suave);
+  text-align: center;
+  padding: 2rem 1rem;
+}
+
+@media (max-width: 600px) {
+  section {
+    padding: 1rem 0.8rem;
+  }
+
+  th {
+    font-size: 0.68rem;
+  }
+
+  th,
+  td {
+    font-size: 0.85rem;
+    padding: 0.7rem 0.25rem;
+  }
+
+  .proveedor {
+    display: none;
+  }
+
+  .chica {
+    display: inline;
+  }
+
+  small.chica {
+    display: block;
+    color: var(--texto-suave);
+    overflow-wrap: anywhere;
+  }
+}
