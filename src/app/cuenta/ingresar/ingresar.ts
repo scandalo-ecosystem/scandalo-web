@@ -7,6 +7,7 @@ import { map } from 'rxjs';
 import { ServicioNegocios } from '../../negocios/servicio-negocios';
 import { ServicioSesion } from '../../sesion/sesion';
 import { DisenoCuenta } from '../diseno/diseno-cuenta';
+import { NO_AUTORIZADO } from '../../acceso/servicio-acceso';
 import { BotonGoogle } from '../google/boton-google';
 import { ERROR_GOOGLE } from '../google/servicio-google';
 import { RespuestaError } from '../servicio-cuenta';
@@ -85,7 +86,7 @@ export class IngresarPage {
         } else if (e.status === 403 && cuerpo.detalles?.includes('cuenta_sin_verificar')) {
           this.sinVerificar.set(true);
           this.error.set(cuerpo.mensaje ?? ERROR_INGRESO);
-        } else if (e.status === 401) {
+        } else if (e.status === 401 || cuerpo.detalles?.includes(NO_AUTORIZADO)) {
           this.error.set(cuerpo.mensaje ?? 'Correo o contraseña incorrectos.');
         } else {
           this.error.set(ERROR_INGRESO);

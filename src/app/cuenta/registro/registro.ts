@@ -79,7 +79,7 @@ export class RegistroPage {
           this.faltantesServidor.set(cuerpo.detalles);
         } else {
           this.error.set(
-            e.status === 409 || e.status === 400
+            [400, 403, 409].includes(e.status)
               ? (cuerpo.mensaje ?? ERROR_GENERICO)
               : ERROR_GENERICO,
           );

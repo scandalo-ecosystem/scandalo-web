@@ -1,4 +1,4 @@
-import { Page, Route, expect, test } from '@playwright/test';
+import { Page, Route, expect, test } from './base';
 import { readFile } from 'node:fs/promises';
 
 /** CU-06 y SG-7. Mi perfil y baja de la cuenta. */

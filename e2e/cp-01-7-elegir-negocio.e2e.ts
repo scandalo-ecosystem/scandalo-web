@@ -1,4 +1,4 @@
-import { Page, Route, expect, test } from '@playwright/test';
+import { Page, Route, expect, test } from './base';
 
 /** CP-01.7 y SG-5. Elegir el negocio al ingresar, cambiarlo y agregar otro. */
 const API = 'http://localhost:8080';

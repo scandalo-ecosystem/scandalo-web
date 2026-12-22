@@ -1,4 +1,4 @@
-import { Page, Route, expect, test } from '@playwright/test';
+import { Page, Route, expect, test } from './base';
 
 /** CU-04. Alta del negocio en el primer ingreso (SG-2) y menú lateral (Manual 4). */
 const API = 'http://localhost:8080';
