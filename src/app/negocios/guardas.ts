@@ -1,29 +1,36 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
-import { catchError, map, of } from 'rxjs';
+import { CanActivateFn, Router, UrlTree } from '@angular/router';
+import { Observable, catchError, map, of } from 'rxjs';
 import { ServicioSesion } from '../sesion/sesion';
-import { ServicioNegocios } from './servicio-negocios';
+import { Negocio, ServicioNegocios } from './servicio-negocios';
 
-/** Pantallas de trabajo: sin negocio, al alta (SG-2); sin sesión, al ingreso. */
-export const conNegocio: CanActivateFn = () => {
-  const router = inject(Router);
-  if (!inject(ServicioSesion).iniciada()) return router.createUrlTree(['/ingresar']);
-  return inject(ServicioNegocios)
-    .tieneNegocios()
-    .pipe(
-      map((tiene) => tiene || router.createUrlTree(['/alta-negocio'])),
+/** Carga los negocios y decide; sin sesión o si la lista no carga, al ingreso. */
+function segunNegocios(decidir: (lista: Negocio[], s: ServicioNegocios) => boolean | string) {
+  return (): boolean | UrlTree | Observable<boolean | UrlTree> => {
+    const router = inject(Router);
+    const negocios = inject(ServicioNegocios);
+    if (!inject(ServicioSesion).iniciada()) return router.createUrlTree(['/ingresar']);
+    return negocios.cargar().pipe(
+      map((lista) => {
+        const r = decidir(lista, negocios);
+        return r === true ? true : router.createUrlTree([r === false ? '/ingresar' : r]);
+      }),
       catchError(() => of(router.createUrlTree(['/ingresar']))),
     );
-};
+  };
+}
+
+/** Pantallas de trabajo: sin negocio, al alta (SG-2); con varios sin elegir, a elegir (SG-5). */
+export const conNegocio: CanActivateFn = segunNegocios((lista, s) =>
+  !lista.length ? '/alta-negocio' : s.activo() ? true : '/elegir-negocio',
+);
+
+/** Elegir y agregar negocio: hace falta tener al menos uno. */
+export const conNegocios: CanActivateFn = segunNegocios((lista) =>
+  lista.length ? true : '/alta-negocio',
+);
 
 /** Alta del negocio en el primer ingreso: si ya tiene uno, al Dashboard. */
-export const sinNegocio: CanActivateFn = () => {
-  const router = inject(Router);
-  if (!inject(ServicioSesion).iniciada()) return router.createUrlTree(['/ingresar']);
-  return inject(ServicioNegocios)
-    .tieneNegocios()
-    .pipe(
-      map((tiene) => !tiene || router.createUrlTree(['/dashboard'])),
-      catchError(() => of(router.createUrlTree(['/ingresar']))),
-    );
-};
+export const sinNegocio: CanActivateFn = segunNegocios((lista) =>
+  lista.length ? '/dashboard' : true,
+);

@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { DisenoCuenta } from '../../cuenta/diseno/diseno-cuenta';
 import { RespuestaError } from '../../cuenta/servicio-cuenta';
 import { cuitValido } from '../cuit';
@@ -52,7 +52,7 @@ export const PLANES: { valor: Plan; nombre: string; precio: string; incluye: str
   },
 ];
 
-/** Contanos de tu negocio (CU-04, SG-2; Figma 02). */
+/** Contanos de tu negocio (CU-04, SG-2; Figma 02) y Agregá un negocio. */
 @Component({
   selector: 'app-alta-negocio',
   imports: [DisenoCuenta, ReactiveFormsModule],
@@ -62,6 +62,9 @@ export const PLANES: { valor: Plan; nombre: string; precio: string; incluye: str
 export class AltaNegocioPage {
   private readonly negocios = inject(ServicioNegocios);
   private readonly router = inject(Router);
+
+  /** Agregá un negocio: el mismo formulario para quien ya tiene uno. */
+  readonly agregar = inject(ActivatedRoute).snapshot.data['agregar'] === true;
 
   readonly rubros = RUBROS;
   readonly monedas = MONEDAS;

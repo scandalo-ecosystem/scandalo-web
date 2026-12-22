@@ -7,7 +7,8 @@ import { EstadoPage } from './estado/estado';
 import { DocumentoLegalPage } from './legal/documento-legal';
 import { MarcoPage } from './marco/marco';
 import { AltaNegocioPage } from './negocios/alta/alta-negocio';
-import { conNegocio, sinNegocio } from './negocios/guardas';
+import { ElegirNegocioPage } from './negocios/elegir/elegir-negocio';
+import { conNegocio, conNegocios, sinNegocio } from './negocios/guardas';
 import { sinSesion } from './sesion/guardas';
 
 const proximamente = (path: string, titulo: string) => ({
@@ -35,6 +36,19 @@ export const routes: Routes = [
     component: AltaNegocioPage,
     canActivate: [sinNegocio],
     title: 'Scandalo · Datos del negocio',
+  },
+  {
+    path: 'elegir-negocio',
+    component: ElegirNegocioPage,
+    canActivate: [conNegocios],
+    title: 'Scandalo · Elegí el negocio',
+  },
+  {
+    path: 'agregar-negocio',
+    component: AltaNegocioPage,
+    canActivate: [conNegocios],
+    title: 'Scandalo · Agregá un negocio',
+    data: { agregar: true },
   },
   {
     path: 'terminos',

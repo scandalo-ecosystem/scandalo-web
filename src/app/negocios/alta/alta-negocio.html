@@ -1,6 +1,10 @@
 <app-diseno-cuenta>
-  <p class="paso">Paso 2 de 2 · Datos del negocio</p>
-  <h1>Contanos de tu negocio</h1>
+  @if (agregar) {
+    <h1>Agregá un negocio</h1>
+  } @else {
+    <p class="paso">Paso 2 de 2 · Datos del negocio</p>
+    <h1>Contanos de tu negocio</h1>
+  }
   <p class="subtitulo">
     Con estos datos armamos tu espacio de trabajo. Los podés cambiar después en la configuración del
     negocio.

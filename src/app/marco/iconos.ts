@@ -8,5 +8,6 @@ export const ICONOS: Record<string, string> = {
   menu: 'M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14',
   facturas: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3',
   alertas: 'M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4',
+  agregar: 'M12 5v14M5 12h14',
   salir: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
 };

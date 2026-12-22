@@ -105,3 +105,21 @@ describe('AltaNegocioPage', () => {
     expect(el.querySelector('[role=alert]')?.textContent).toContain('No pudimos crear el negocio.');
   });
 });
+
+describe('AltaNegocioPage para agregar', () => {
+  it('cambia el título y no muestra el paso', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([
+          { path: 'agregar-negocio', component: AltaNegocioPage, data: { agregar: true } },
+        ]),
+      ],
+    });
+    const harness = await RouterTestingHarness.create('/agregar-negocio');
+    const el = harness.routeNativeElement as HTMLElement;
+    expect(el.querySelector('h1')?.textContent).toContain('Agregá un negocio');
+    expect(el.textContent).not.toContain('Paso 2 de 2');
+  });
+});

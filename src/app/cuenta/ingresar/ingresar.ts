@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
+import { ServicioNegocios } from '../../negocios/servicio-negocios';
 import { ServicioSesion } from '../../sesion/sesion';
 import { DisenoCuenta } from '../diseno/diseno-cuenta';
 import { RespuestaError } from '../servicio-cuenta';
@@ -20,6 +21,7 @@ export const CORREO_REENVIADO = 'Te enviamos un correo nuevo.';
 })
 export class IngresarPage {
   private readonly sesion = inject(ServicioSesion);
+  private readonly negocios = inject(ServicioNegocios);
   private readonly router = inject(Router);
 
   readonly verificada = toSignal(
@@ -49,7 +51,10 @@ export class IngresarPage {
     this.reenviado.set(null);
     const { email, contrasena } = this.form.getRawValue();
     this.sesion.ingresar(email, contrasena).subscribe({
-      next: () => void this.router.navigateByUrl('/dashboard'),
+      next: () => {
+        this.negocios.olvidarEleccion();
+        void this.router.navigateByUrl('/dashboard');
+      },
       error: (e: HttpErrorResponse) => {
         this.enviando.set(false);
         const cuerpo = (e.error ?? {}) as RespuestaError;

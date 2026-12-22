@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, map, of, tap } from 'rxjs';
+import { Observable, of, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { ServicioSesion } from '../sesion/sesion';
 
@@ -27,6 +27,11 @@ export interface DatosNegocio {
 
 export const CLAVE_NEGOCIO = 'scandalo.negocio';
 
+export const NOMBRE_PLAN: Record<Plan, string> = {
+  BASICO: 'Plan básico',
+  AVANZADO: 'Plan avanzado',
+};
+
 export const NOMBRE_ROL: Record<Rol, string> = {
   DUENO: 'Dueño',
   ENCARGADO: 'Encargado',
@@ -46,9 +51,13 @@ export class ServicioNegocios {
   /** null mientras no se cargaron. */
   readonly lista = signal<Negocio[] | null>(null);
 
+  /**
+   * El elegido, si sigue siendo suyo; con un solo negocio, ese. Con varios y ninguno elegido es null
+   * y la guarda lleva a «Elegí el negocio» (SG-5).
+   */
   readonly activo = computed(() => {
     const lista = this.lista() ?? [];
-    return lista.find((n) => n.id === this.idActivo()) ?? lista[0] ?? null;
+    return lista.find((n) => n.id === this.idActivo()) ?? (lista.length === 1 ? lista[0] : null);
   });
 
   constructor() {
@@ -81,7 +90,19 @@ export class ServicioNegocios {
     this.idActivo.set(id);
   }
 
-  tieneNegocios(): Observable<boolean> {
-    return this.cargar().pipe(map((l) => l.length > 0));
+  /** Cambia de negocio y vuelve a pedir la lista, por si cambió el rol o el plan (SG-5, SG-8). */
+  cambiar(id: string): void {
+    this.elegir(id);
+    this.http.get<Negocio[]>(`${this.api}/me/negocios`).subscribe({
+      next: (l) => this.lista.set(l),
+      error: () => undefined,
+    });
+  }
+
+  /** Al ingresar se vuelve a preguntar con qué negocio trabajar (CU-02, S-2). */
+  olvidarEleccion(): void {
+    localStorage.removeItem(CLAVE_NEGOCIO);
+    this.idActivo.set(null);
+    this.lista.set(null);
   }
 }

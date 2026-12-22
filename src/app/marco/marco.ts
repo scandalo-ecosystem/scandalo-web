@@ -1,7 +1,7 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DomSanitizer } from '@angular/platform-browser';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { NOMBRE_ROL, ServicioNegocios } from '../negocios/servicio-negocios';
 import { ServicioSesion, Usuario } from '../sesion/sesion';
@@ -41,6 +41,10 @@ export class MarcoPage {
   protected readonly sesion = inject(ServicioSesion);
   protected readonly negocios = inject(ServicioNegocios);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly router = inject(Router);
+
+  /** Selector de negocios del celular, abierto o cerrado. */
+  readonly selectorAbierto = signal(false);
 
   readonly secciones = SECCIONES;
   readonly barra = BARRA;
@@ -52,6 +56,13 @@ export class MarcoPage {
     const activo = this.negocios.activo();
     return activo ? NOMBRE_ROL[activo.rol] : '';
   });
+
+  /** SG-5: cambia de negocio y vuelve a su Dashboard. */
+  cambiar(id: string): void {
+    this.selectorAbierto.set(false);
+    if (id !== this.negocios.activo()?.id) this.negocios.cambiar(id);
+    void this.router.navigateByUrl('/dashboard');
+  }
 
   icono(nombre: string) {
     return this.sanitizer.bypassSecurityTrustHtml(

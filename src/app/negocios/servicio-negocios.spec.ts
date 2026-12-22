@@ -2,12 +2,12 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, UrlTree, provideRouter } from '@angular/router';
-import { Observable, firstValueFrom, isObservable, of } from 'rxjs';
+import { Observable, firstValueFrom, isObservable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { interceptorSesion } from '../sesion/interceptor';
 import { CLAVE_SESION, ServicioSesion } from '../sesion/sesion';
 import { cuitValido } from './cuit';
-import { conNegocio, sinNegocio } from './guardas';
+import { conNegocio, conNegocios, sinNegocio } from './guardas';
 import { CLAVE_NEGOCIO, Negocio, ServicioNegocios } from './servicio-negocios';
 
 const API = environment.apiUrl;
@@ -60,13 +60,50 @@ describe('ServicioNegocios', () => {
     localStorage.clear();
   });
 
-  it('carga una sola vez y el activo es el primero', () => {
+  it('carga una sola vez; con un negocio, ese es el activo', () => {
     const negocios = preparar();
     negocios.cargar().subscribe();
-    http.expectOne(`${API}/me/negocios`).flush([DONATO, DELIVERY]);
+    http.expectOne(`${API}/me/negocios`).flush([DONATO]);
     negocios.cargar().subscribe();
 
     expect(negocios.activo()?.id).toBe('n1');
+  });
+
+  it('SG-5: con varios y ninguno elegido no hay activo', () => {
+    const negocios = preparar();
+    negocios.lista.set([DONATO, DELIVERY]);
+    expect(negocios.activo()).toBeNull();
+
+    negocios.elegir('n2');
+    expect(negocios.activo()?.nombre).toBe('Donato Delivery');
+  });
+
+  it('SG-5: cambiar elige y vuelve a pedir la lista', () => {
+    const negocios = preparar(true, 'n1');
+    negocios.lista.set([DONATO, DELIVERY]);
+    negocios.cambiar('n2');
+    http.expectOne(`${API}/me/negocios`).flush([DONATO, { ...DELIVERY, plan: 'BASICO' }]);
+
+    expect(negocios.activo()?.plan).toBe('BASICO');
+    expect(localStorage.getItem(CLAVE_NEGOCIO)).toBe('n2');
+  });
+
+  it('cambiar no falla si la lista no responde', () => {
+    const negocios = preparar(true, 'n1');
+    negocios.lista.set([DONATO, DELIVERY]);
+    negocios.cambiar('n2');
+    http.expectOne(`${API}/me/negocios`).flush(null, { status: 503, statusText: 'x' });
+
+    expect(negocios.activo()?.id).toBe('n2');
+  });
+
+  it('CU-02: al ingresar se olvida la elección anterior', () => {
+    const negocios = preparar(true, 'n2');
+    negocios.lista.set([DONATO, DELIVERY]);
+    negocios.olvidarEleccion();
+
+    expect(negocios.lista()).toBeNull();
+    expect(localStorage.getItem(CLAVE_NEGOCIO)).toBeNull();
   });
 
   it('recuerda el negocio elegido y descarta uno que ya no es suyo', () => {
@@ -130,34 +167,49 @@ describe('ServicioNegocios', () => {
     expect(localStorage.getItem(CLAVE_NEGOCIO)).toBeNull();
   });
 
-  it('guardas: sin negocios lleva al alta y con negocios al Dashboard', async () => {
+  it('guardas: sin negocios lleva al alta y con uno al Dashboard', async () => {
     const negocios = preparar();
     const router = TestBed.inject(Router);
+    const url = async (g: typeof conNegocio) => {
+      const r = await guarda(g);
+      return r === true ? true : router.serializeUrl(r as UrlTree);
+    };
     negocios.lista.set([]);
-    expect(router.serializeUrl((await guarda(conNegocio)) as UrlTree)).toBe('/alta-negocio');
-    expect(await guarda(sinNegocio)).toBe(true);
+    expect(await url(conNegocio)).toBe('/alta-negocio');
+    expect(await url(conNegocios)).toBe('/alta-negocio');
+    expect(await url(sinNegocio)).toBe(true);
 
     negocios.lista.set([DONATO]);
+    expect(await url(conNegocio)).toBe(true);
+    expect(await url(conNegocios)).toBe(true);
+    expect(await url(sinNegocio)).toBe('/dashboard');
+  });
+
+  it('CP-01.7: con varios sin elegir, a la lista', async () => {
+    const negocios = preparar();
+    const router = TestBed.inject(Router);
+    negocios.lista.set([DONATO, DELIVERY]);
+    expect(router.serializeUrl((await guarda(conNegocio)) as UrlTree)).toBe('/elegir-negocio');
+    expect(await guarda(conNegocios)).toBe(true);
+
+    negocios.elegir('n2');
     expect(await guarda(conNegocio)).toBe(true);
-    expect(router.serializeUrl((await guarda(sinNegocio)) as UrlTree)).toBe('/dashboard');
   });
 
   it('guardas: sin sesión, al ingreso', async () => {
     preparar(false);
     const router = TestBed.inject(Router);
-    expect(router.serializeUrl((await guarda(conNegocio)) as UrlTree)).toBe('/ingresar');
-    expect(router.serializeUrl((await guarda(sinNegocio)) as UrlTree)).toBe('/ingresar');
+    for (const g of [conNegocio, conNegocios, sinNegocio]) {
+      expect(router.serializeUrl((await guarda(g)) as UrlTree)).toBe('/ingresar');
+    }
   });
 
   it('guardas: si la lista no carga, al ingreso', async () => {
-    const negocios = preparar();
-    vi.spyOn(negocios, 'tieneNegocios').mockReturnValue(
-      new Observable((s) => s.error(new Error('caído'))),
-    );
+    preparar();
     const router = TestBed.inject(Router);
-    expect(router.serializeUrl((await guarda(conNegocio)) as UrlTree)).toBe('/ingresar');
-    vi.spyOn(negocios, 'tieneNegocios').mockReturnValue(of(true));
-    expect(await guarda(conNegocio)).toBe(true);
+    const resultado = guarda(conNegocio);
+    http.expectOne(`${API}/me/negocios`).flush(null, { status: 503, statusText: 'x' });
+    expect(router.serializeUrl((await resultado) as UrlTree)).toBe('/ingresar');
   });
 });
 

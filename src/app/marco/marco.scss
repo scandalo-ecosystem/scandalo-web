@@ -136,15 +136,56 @@ svg {
       width: auto;
     }
 
-    .negocio {
+    .selector {
       margin-left: auto;
-      background: #f6f3f1;
-      border-radius: var(--radio);
-      padding: 0.55rem 0.9rem;
-      font-weight: 600;
+      position: relative;
     }
 
-    button {
+    .negocio {
+      background: #f6f3f1;
+      border: none;
+      border-radius: var(--radio);
+      padding: 0.55rem 0.9rem;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .opciones {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 0.4rem);
+      z-index: 10;
+      min-width: 13rem;
+      list-style: none;
+      margin: 0;
+      padding: 0.4rem;
+      background: #fff;
+      border: 1px solid var(--borde);
+      border-radius: var(--radio);
+      box-shadow: 0 6px 20px rgb(0 0 0 / 0.08);
+
+      button,
+      a {
+        display: block;
+        width: 100%;
+        text-align: left;
+        background: none;
+        border: none;
+        border-radius: var(--radio);
+        padding: 0.6rem 0.8rem;
+        font: inherit;
+        color: var(--texto);
+        cursor: pointer;
+      }
+
+      .activo {
+        background: var(--durazno);
+        font-weight: 600;
+      }
+    }
+
+    > button {
       background: #f6f3f1;
       border: none;
       border-radius: 50%;

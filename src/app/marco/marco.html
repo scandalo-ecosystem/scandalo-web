@@ -7,7 +7,8 @@
       @for (n of negocios.lista() ?? []; track n.id) {
         <li>
           <a
-            routerLink="/dashboard"
+            href="/dashboard"
+            (click)="$event.preventDefault(); cambiar(n.id)"
             [class.activo]="n.id === negocios.activo()?.id"
             [attr.aria-current]="n.id === negocios.activo()?.id ? 'true' : null"
           >
@@ -16,6 +17,12 @@
           </a>
         </li>
       }
+      <li>
+        <a routerLink="/agregar-negocio" class="agregar">
+          <svg viewBox="0 0 24 24" aria-hidden="true" [innerHTML]="icono('agregar')"></svg>
+          Agregar negocio
+        </a>
+      </li>
     </ul>
 
     <p class="titulo">Administración</p>
@@ -48,7 +55,37 @@
 
   <header class="superior">
     <img src="logo-scandalo.png" alt="Scandalo" width="64" height="55" />
-    <span class="negocio">{{ negocios.activo()?.nombre }}</span>
+    <div class="selector">
+      <button
+        type="button"
+        class="negocio"
+        [attr.aria-expanded]="selectorAbierto()"
+        aria-haspopup="true"
+        (click)="selectorAbierto.set(!selectorAbierto())"
+      >
+        {{ negocios.activo()?.nombre }} ▾
+      </button>
+      @if (selectorAbierto()) {
+        <ul class="opciones">
+          @for (n of negocios.lista() ?? []; track n.id) {
+            <li>
+              <button
+                type="button"
+                [class.activo]="n.id === negocios.activo()?.id"
+                (click)="cambiar(n.id)"
+              >
+                {{ n.nombre }}
+              </button>
+            </li>
+          }
+          <li>
+            <a routerLink="/agregar-negocio" (click)="selectorAbierto.set(false)"
+              >Agregar negocio</a
+            >
+          </li>
+        </ul>
+      }
+    </div>
     <button type="button" aria-label="Cerrar sesión" title="Cerrar sesión" (click)="sesion.salir()">
       <svg viewBox="0 0 24 24" aria-hidden="true" [innerHTML]="icono('salir')"></svg>
     </button>

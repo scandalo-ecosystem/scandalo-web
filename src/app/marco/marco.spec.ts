@@ -13,6 +13,7 @@ import { MarcoPage } from './marco';
 /** Menú lateral, barra inferior y páginas provisorias (SG-9, Manual 4). */
 describe('MarcoPage', () => {
   it('muestra los negocios, las secciones, el nombre, el rol y cierra la sesión', async () => {
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -49,6 +50,7 @@ describe('MarcoPage', () => {
         rol: 'COCINERO',
       },
     ]);
+    TestBed.inject(ServicioNegocios).elegir('n1');
     const http = TestBed.inject(HttpTestingController);
     const salir = vi
       .spyOn(TestBed.inject(ServicioSesion), 'salir')
@@ -62,7 +64,7 @@ describe('MarcoPage', () => {
     const el = harness.fixture.nativeElement as HTMLElement;
 
     expect(el.querySelector('.lateral a.activo')?.textContent).toContain('Donato Resto');
-    expect(el.querySelectorAll('.lateral a')).toHaveLength(7);
+    expect(el.querySelectorAll('.lateral a')).toHaveLength(8);
     expect(el.querySelector('.pie .nombre')?.textContent).toContain('Chef Donato');
     expect(el.querySelector('.pie .rol')?.textContent).toContain('Dueño');
     expect(el.querySelectorAll('.barra a')).toHaveLength(4);
@@ -71,6 +73,20 @@ describe('MarcoPage', () => {
 
     (el.querySelector('.pie button') as HTMLButtonElement).click();
     expect(salir).toHaveBeenCalled();
+
+    // SG-5: cambiar de negocio desde el menú
+    (el.querySelectorAll('.lateral a')[1] as HTMLAnchorElement).click();
+    http.expectOne(`${environment.apiUrl}/me/negocios`).flush([]);
+    await harness.fixture.whenStable();
+    expect(localStorage.getItem('scandalo.negocio')).toBe('n2');
+
+    // Selector del celular
+    (el.querySelector('.superior .negocio') as HTMLButtonElement).click();
+    await harness.fixture.whenStable();
+    expect(el.querySelectorAll('.opciones li')).toHaveLength(1);
+    (el.querySelector('.superior .negocio') as HTMLButtonElement).click();
+    await harness.fixture.whenStable();
+    expect(el.querySelector('.opciones')).toBeNull();
 
     await harness.navigateByUrl('/insumos');
     expect(el.textContent).toContain('Esta sección todavía no está disponible.');

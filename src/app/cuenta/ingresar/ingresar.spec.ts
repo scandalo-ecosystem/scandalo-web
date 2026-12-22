@@ -67,6 +67,7 @@ describe('IngresarPage', () => {
     );
 
     expect(TestBed.inject(Router).url).toBe('/dashboard');
+    expect(localStorage.getItem('scandalo.negocio')).toBeNull();
   });
 
   it('CP-01.2: muestra «Correo o contraseña incorrectos.»', async () => {

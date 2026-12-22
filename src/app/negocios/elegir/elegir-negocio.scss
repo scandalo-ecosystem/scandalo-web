@@ -1,0 +1,44 @@
+@use '../../cuenta/formulario-cuenta';
+
+.negocios {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.negocios button {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 1rem 1.2rem;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  strong {
+    font-size: 1.1rem;
+  }
+
+  span {
+    color: var(--texto-suave);
+    font-size: 0.9rem;
+  }
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--naranja);
+    background: var(--durazno);
+  }
+}
+
+.agregar {
+  margin-top: 1.4rem;
+}
