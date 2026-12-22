@@ -15,5 +15,5 @@ export const ICONOS: Record<string, string> = {
   archivo: 'M6 3h8l4 4v14H6zM14 3v4h4',
   lista: 'M4 6h16M4 12h16M4 18h16',
   cuadricula: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
-  mas: 'M5 12h.01M12 12h.01M19 12h.01',
+  mas: 'M4 12a1 1 0 102 0 1 1 0 10-2 0M11 12a1 1 0 102 0 1 1 0 10-2 0M18 12a1 1 0 102 0 1 1 0 10-2 0',
 };

@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import {
@@ -81,6 +81,8 @@ export class FormularioInsumo implements OnInit {
 
   constructor() {
     afterNextRender(() => this.ventana().nativeElement.showModal());
+    // Al corregir, el aviso anterior deja de valer.
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.falla.set(null));
   }
 
   ngOnInit(): void {

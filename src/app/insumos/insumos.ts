@@ -27,7 +27,7 @@ type Ventana =
 /** Números del paginado: el primero, el último y los vecinos del actual; null es «…». */
 export function paginasVisibles(actual: number, total: number): (number | null)[] {
   const desde = Math.max(1, Math.min(actual - 1, total - 2));
-  const visibles = [1, desde, desde + 1, desde + 2, total].filter((n) => n <= total);
+  const visibles = [1, desde, desde + 1, desde + 2, total].filter((n) => n >= 1 && n <= total);
   const unicas = [...new Set(visibles)].sort((a, b) => a - b);
   return unicas.flatMap((n, i) => (i && n - unicas[i - 1] > 1 ? [null, n] : [n]));
 }
