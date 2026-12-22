@@ -95,3 +95,28 @@ test('pasar con un correo autorizado no sirve si la sesión abierta es de otra c
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByRole('heading', { name: 'Ingresá a tu cuenta' })).toBeVisible();
 });
+
+test('después de 10 minutos sin uso vuelve a pedir el correo y conserva la sesión', async ({
+  page,
+}) => {
+  await preparar(page);
+  await page.goto('/ingresar');
+  const usadoHace = (minutos: number) =>
+    page.evaluate((m) => {
+      localStorage.setItem('scandalo.acceso', String(Date.now() - m * 60_000));
+      localStorage.setItem(
+        'scandalo.sesion',
+        JSON.stringify({ tokenAcceso: 'a', tokenRenovacion: 'r', vence: '2099-01-01T00:00:00Z' }),
+      );
+    }, minutos);
+  await usadoHace(9);
+  await page.goto('/dashboard');
+  await expect(page).toHaveURL(/\/alta-negocio$/);
+
+  await usadoHace(11);
+  await page.goto('/dashboard');
+  await expect(page.getByRole('heading', { name: 'Acceso de desarrolladores' })).toBeVisible();
+  await page.getByLabel('Correo electrónico').fill('dev@ejemplo.com');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page).toHaveURL(/\/alta-negocio$/);
+});
