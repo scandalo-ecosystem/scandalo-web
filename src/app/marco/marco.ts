@@ -46,7 +46,16 @@ export class MarcoPage {
   /** Selector de negocios del celular, abierto o cerrado. */
   readonly selectorAbierto = signal(false);
 
-  readonly secciones = SECCIONES;
+  /** El Cocinero no usa Proveedores (tabla 6.1). */
+  readonly secciones = computed(() =>
+    SECCIONES.filter(
+      (s) => s.ruta !== '/proveedores' || this.negocios.activo()?.rol !== 'COCINERO',
+    ),
+  );
+  /** Las que no están en la barra del celular se abren desde el selector de arriba. */
+  readonly accesos = computed(() =>
+    this.secciones().filter((s) => !BARRA.some((b) => b.ruta === s.ruta)),
+  );
   readonly barra = BARRA;
   readonly usuario = this.sesion.actual;
   /** Sin negocios solo se llega al perfil: no hay secciones para mostrar. */

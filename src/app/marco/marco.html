@@ -28,7 +28,7 @@
     @if (!sinNegocios()) {
       <p class="titulo">Administración</p>
       <ul>
-        @for (s of secciones; track s.ruta) {
+        @for (s of secciones(); track s.ruta) {
           <li>
             <a [routerLink]="s.ruta" routerLinkActive="activo">
               <svg viewBox="0 0 24 24" aria-hidden="true" [innerHTML]="icono(s.icono)"></svg>
@@ -90,6 +90,18 @@
               >Agregar negocio</a
             >
           </li>
+          @if (!sinNegocios()) {
+            @for (s of accesos(); track s.ruta) {
+              <li [class.separado]="$first">
+                <a
+                  [routerLink]="s.ruta"
+                  routerLinkActive="activo"
+                  (click)="selectorAbierto.set(false)"
+                  >{{ s.texto }}</a
+                >
+              </li>
+            }
+          }
         </ul>
       }
     </div>

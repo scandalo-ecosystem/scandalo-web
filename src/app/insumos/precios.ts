@@ -13,13 +13,7 @@ import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { PRECIO_INVALIDO, fallaDe } from './errores';
 import { leerNumero, precioEnMoneda } from './numeros';
 import { Insumo, NOMBRE_UNIDAD, ServicioInsumos } from './servicio-insumos';
-
-/** Minúsculas y sin acentos, como busca el backend. */
-const plano = (t: string) =>
-  t
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300\u0301\u0308]/g, '');
+import { plano } from './texto';
 
 /** Lista para cambiar varios precios a mano y guardarlos juntos (Manual 7.2, IN-2). */
 @Component({

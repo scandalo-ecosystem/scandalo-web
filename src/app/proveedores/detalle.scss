@@ -1,0 +1,144 @@
+section {
+  background: #faf9f8;
+  border-radius: 16px;
+  padding: 1.4rem;
+}
+
+h2 {
+  font-size: 1.3rem;
+  margin: 0 0 0.6rem;
+  overflow-wrap: anywhere;
+}
+
+h3 {
+  font-size: 1.05rem;
+  margin: 1.5rem 0 0.7rem;
+}
+
+.etiqueta {
+  display: inline-block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: #e4f3e6;
+  color: #0b6b25;
+
+  &.gris {
+    background: #ebe9e8;
+    color: #55504d;
+  }
+}
+
+dl {
+  margin: 1rem 0 0;
+}
+
+dt {
+  color: var(--texto-suave);
+  font-size: 0.88rem;
+}
+
+dd {
+  margin: 0.15rem 0 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.insumos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.7rem;
+
+  li {
+    background: #fff;
+    border: 1px solid var(--borde);
+    border-radius: 999px;
+    padding: 0.35rem 0.8rem;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+.comprobantes li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  background: #fff;
+  border-radius: 8px;
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+small {
+  display: block;
+  color: var(--texto-suave);
+  margin-top: 0.2rem;
+}
+
+.suave {
+  color: var(--texto-suave);
+  font-size: 0.88rem;
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.acciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin-top: 1.5rem;
+
+  button {
+    min-height: 2.8rem;
+    background: #fff;
+    color: var(--texto);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+
+    &.rojo {
+      border-color: #eeb7b4;
+    }
+  }
+}
+
+.enlace {
+  background: none;
+  border: none;
+  padding: 0.4rem 0;
+  color: #b84300;
+  text-decoration: underline;
+  font-size: 0.9rem;
+}
+
+.acciones .rojo,
+.enlace.rojo {
+  color: var(--error);
+}
+
+.eliminar {
+  display: block;
+  margin: 0.8rem auto 0;
+}
