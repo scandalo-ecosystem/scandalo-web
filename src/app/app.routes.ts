@@ -13,6 +13,7 @@ import { EstadoPage } from './estado/estado';
 import { DocumentoLegalPage } from './legal/documento-legal';
 import { MarcoPage } from './marco/marco';
 import { AltaNegocioPage } from './negocios/alta/alta-negocio';
+import type { RevisarPage } from './facturas/revisar';
 import { ElegirNegocioPage } from './negocios/elegir/elegir-negocio';
 import {
   conGestion,
@@ -138,7 +139,32 @@ export const routes: Routes = [
             title: 'Scandalo · Proveedores',
           },
           proximamente('menu', 'Menú'),
-          proximamente('facturas', 'Facturas'),
+          {
+            path: 'facturas',
+            loadComponent: () => import('./facturas/facturas').then((m) => m.FacturasPage),
+            canActivate: [conGestion],
+            title: 'Scandalo · Facturas',
+          },
+          {
+            path: 'facturas/nueva',
+            loadComponent: () => import('./facturas/revisar').then((m) => m.RevisarPage),
+            canActivate: [conGestion],
+            canDeactivate: [(pagina: RevisarPage) => pagina.puedeSalir()],
+            title: 'Scandalo · Cargar a mano',
+          },
+          {
+            path: 'facturas/:id',
+            loadComponent: () => import('./facturas/detalle').then((m) => m.DetallePage),
+            canActivate: [conGestion],
+            title: 'Scandalo · Comprobante',
+          },
+          {
+            path: 'facturas/:id/revisar',
+            loadComponent: () => import('./facturas/revisar').then((m) => m.RevisarPage),
+            canActivate: [conGestion],
+            canDeactivate: [(pagina: RevisarPage) => pagina.puedeSalir()],
+            title: 'Scandalo · Revisar comprobante',
+          },
           proximamente('reportes', 'Reportes y alertas'),
         ],
       },

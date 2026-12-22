@@ -119,7 +119,7 @@
 
   @if (!sinNegocios()) {
     <nav class="barra" aria-label="Secciones">
-      @for (s of barra; track s.ruta) {
+      @for (s of barra(); track s.ruta) {
         <a [routerLink]="s.ruta" routerLinkActive="activo">
           <svg viewBox="0 0 24 24" aria-hidden="true" [innerHTML]="icono(s.icono)"></svg>
           {{ s.texto }}

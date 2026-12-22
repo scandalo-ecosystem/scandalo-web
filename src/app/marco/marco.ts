@@ -46,17 +46,12 @@ export class MarcoPage {
   /** Selector de negocios del celular, abierto o cerrado. */
   readonly selectorAbierto = signal(false);
 
-  /** El Cocinero no usa Proveedores (tabla 6.1). */
-  readonly secciones = computed(() =>
-    SECCIONES.filter(
-      (s) => s.ruta !== '/proveedores' || this.negocios.activo()?.rol !== 'COCINERO',
-    ),
-  );
+  readonly secciones = computed(() => this.permitidas(SECCIONES));
   /** Las que no están en la barra del celular se abren desde el selector de arriba. */
   readonly accesos = computed(() =>
     this.secciones().filter((s) => !BARRA.some((b) => b.ruta === s.ruta)),
   );
-  readonly barra = BARRA;
+  readonly barra = computed(() => this.permitidas(BARRA));
   readonly usuario = this.sesion.actual;
   /** Sin negocios solo se llega al perfil: no hay secciones para mostrar. */
   readonly sinNegocios = computed(() => !this.negocios.lista()?.length);
@@ -70,6 +65,13 @@ export class MarcoPage {
       .usuario()
       .pipe(takeUntilDestroyed())
       .subscribe({ error: () => undefined });
+  }
+
+  /** El Cocinero no usa Proveedores ni Facturas (tabla 6.1). */
+  private permitidas(secciones: Seccion[]): Seccion[] {
+    return this.negocios.activo()?.rol === 'COCINERO'
+      ? secciones.filter((s) => s.ruta !== '/proveedores' && s.ruta !== '/facturas')
+      : secciones;
   }
 
   /** SG-5: cambia de negocio y vuelve a su Dashboard. */

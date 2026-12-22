@@ -1,0 +1,131 @@
+<h2 class="grande">Subir comprobantes</h2>
+<fieldset class="tipos" [disabled]="subiendo()">
+  <legend class="oculto">Tipo de comprobante</legend>
+  @for (t of tipos; track t.valor) {
+    <label>
+      <input
+        type="radio"
+        name="tipo"
+        [value]="t.valor"
+        [checked]="tipo() === t.valor"
+        (change)="tipo.set(t.valor)"
+      />
+      <span>{{ t.texto }}</span>
+    </label>
+  }
+</fieldset>
+
+<input
+  #camara
+  type="file"
+  accept="image/*"
+  capture="environment"
+  aria-label="Foto del comprobante"
+  hidden
+  (change)="agregar(camara)"
+/>
+<input
+  #archivos
+  type="file"
+  accept=".jpg,.jpeg,.png,.pdf"
+  multiple
+  aria-label="Archivos del comprobante"
+  hidden
+  (change)="agregar(archivos)"
+/>
+
+<div class="zona" [class.con-archivos]="elegidos().length">
+  @if (!elegidos().length) {
+    <app-icono class="chico camara" nombre="camara" />
+    <app-icono class="grande nube" nombre="subir" />
+    <p class="chico lema">Sacá una foto del comprobante</p>
+    <p class="chico ayuda">Que se vea entero, derecho y sin reflejos.</p>
+    <p class="grande ayuda">JPG, PNG o PDF de hasta 10 MB. Hasta 10 por vez.</p>
+  } @else {
+    <ul class="elegidos" aria-label="Archivos elegidos">
+      @for (e of elegidos(); track e) {
+        <li [class.malo]="rechazados().includes(e.archivo.name)">
+          @if (e.imagen) {
+            <img [src]="e.imagen" alt="" width="44" height="44" />
+          } @else {
+            <span class="pdf" aria-hidden="true">PDF</span>
+          }
+          <span class="nombre">
+            {{ e.archivo.name }}
+            <small>{{ tamano(e.archivo) }}</small>
+          </span>
+          <button
+            type="button"
+            class="quitar"
+            [disabled]="subiendo()"
+            [attr.aria-label]="'Quitar ' + e.archivo.name"
+            (click)="quitar(e)"
+          >
+            ×
+          </button>
+        </li>
+      }
+    </ul>
+    <button type="button" class="principal" [disabled]="subiendo()" (click)="subir()">
+      {{ subiendo() ? 'Subiendo…' : 'Subir' }}
+    </button>
+  }
+
+  @if (avance() !== null) {
+    <div class="avance">
+      <progress max="100" [value]="avance()" aria-label="Avance de la subida"></progress>
+      <span>{{ avance() }}%</span>
+    </div>
+    <p class="ayuda">No cierres la aplicación hasta que termine.</p>
+  } @else {
+    <button
+      type="button"
+      class="chico"
+      [class.principal]="!elegidos().length"
+      [class.secundario]="elegidos().length"
+      (click)="camara.click()"
+    >
+      {{ elegidos().length ? 'Sacar otra foto' : 'Sacar foto' }}
+    </button>
+    <button type="button" class="secundario" (click)="abrirSelector()">
+      @if (elegidos().length) {
+        Agregar archivo
+      } @else {
+        <span class="chico">Elegir archivo (JPG, PNG o PDF)</span>
+        <span class="grande">Seleccionar archivo</span>
+      }
+    </button>
+  }
+</div>
+
+@if (!elegidos().length) {
+  <p class="a-mano">
+    ¿No tenés foto ni archivo?
+    <a routerLink="/facturas/nueva" [queryParams]="{ tipo: tipo() }">Cargar a mano</a>
+  </p>
+}
+
+@if (error(); as e) {
+  <div class="error" role="alert">
+    <p>{{ e }}</p>
+    @if (rechazados().length) {
+      <p class="cuales">Revisá: {{ rechazados().join(', ') }}</p>
+    }
+  </div>
+}
+<p class="listo" role="status">{{ listo() }}</p>
+
+<label class="proveedor">
+  Proveedor (opcional)
+  <select
+    #elegido
+    [value]="proveedor()"
+    [disabled]="subiendo()"
+    (change)="proveedor.set(elegido.value)"
+  >
+    <option value="">Lo detectamos al leerlo</option>
+    @for (p of proveedores(); track p.id) {
+      <option [value]="p.id">{{ p.razonSocial }}</option>
+    }
+  </select>
+</label>

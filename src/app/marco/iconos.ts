@@ -15,5 +15,12 @@ export const ICONOS: Record<string, string> = {
   archivo: 'M6 3h8l4 4v14H6zM14 3v4h4',
   lista: 'M4 6h16M4 12h16M4 18h16',
   cuadricula: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  camara: 'M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7z',
+  subir: 'M7 18a4.5 4.5 0 01-.5-9A6 6 0 0118 10a4 4 0 01-.5 8M12 20v-8M9 15l3-3 3 3',
+  imagen: 'M4 4h16v16H4zM4 16l4-4 4 4 3-3 5 5M15 7.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3z',
+  borrar: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
+  ojo: 'M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7zM12 9a3 3 0 100 6 3 3 0 000-6z',
   mas: 'M4 12a1 1 0 102 0 1 1 0 10-2 0M11 12a1 1 0 102 0 1 1 0 10-2 0M18 12a1 1 0 102 0 1 1 0 10-2 0',
+  filtro: 'M4 5h16l-6.2 7.3v5L10.2 19v-6.7z',
+  puntos: 'M12 5h.01M12 12h.01M12 19h.01',
 };

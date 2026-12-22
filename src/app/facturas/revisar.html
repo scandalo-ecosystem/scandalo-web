@@ -1,0 +1,427 @@
+<nav class="migas" aria-label="Ubicación">
+  <a routerLink="/facturas">Facturas</a> <span aria-hidden="true">›</span>
+  {{ factura() ? 'Factura' : 'Remito' }} {{ numero() || 'sin número' }}
+</nav>
+
+@if (aviso(); as a) {
+  <h1>{{ id ? 'Revisar comprobante' : 'Cargar a mano' }}</h1>
+  <p class="vacio" role="alert">{{ a }} <a routerLink="/facturas">Volver a Facturas</a></p>
+} @else if (leido(); as l) {
+  <header>
+    <div>
+      <h1>{{ aMano() ? 'Cargar' : 'Revisar' }} {{ palabra() }}</h1>
+      <p class="suave">
+        {{
+          aMano()
+            ? 'Completá los datos del comprobante y elegí el insumo de cada ítem.'
+            : 'Controlá los datos leídos y vinculá cada ítem a un insumo antes de confirmar.'
+        }}
+      </p>
+    </div>
+    @if (!aMano()) {
+      <span class="chip pendiente">Pendiente de revisión</span>
+    }
+  </header>
+
+  @if (repetido(); as r) {
+    <p class="franja mala" role="alert">
+      Este comprobante ya fue cargado el {{ r | date: 'dd/MM/yyyy' }}. No se puede confirmar de
+      nuevo: descartalo, o corregí el proveedor o el número si están mal.
+    </p>
+  }
+
+  <div class="columnas">
+    @if (id && l.origen !== 'MANUAL') {
+      <section class="panel imagen" aria-labelledby="titulo-imagen">
+        <div class="cabecera">
+          <h2 id="titulo-imagen">Imagen del comprobante</h2>
+          <span class="suave">
+            {{ l.origen === 'PDF' ? 'PDF' : 'Foto' }} · {{ l.cargado | date: 'dd/MM/yyyy' }}
+          </span>
+        </div>
+        <app-original [id]="id" [pdf]="l.origen === 'PDF'" />
+      </section>
+    }
+
+    <section class="panel datos" aria-labelledby="titulo-datos" [inert]="!id && !!trabajando()">
+      <div class="cabecera">
+        <h2 id="titulo-datos">{{ aMano() ? 'Datos del comprobante' : 'Datos leídos' }}</h2>
+        @if (items().length && !aMano()) {
+          <span class="chip" [class.bien]="sinDudas() === items().length">
+            Lectura: {{ sinDudas() }} de {{ items().length }} ítems sin dudas
+          </span>
+        }
+      </div>
+
+      <div class="campos">
+        <div class="ancho" [class.duda]="duda('proveedor')">
+          <label for="proveedor">Proveedor</label>
+          <select
+            #prov
+            id="proveedor"
+            [attr.aria-invalid]="!!error('proveedor')"
+            aria-describedby="ayuda-proveedor"
+            (change)="elegirProveedor(prov.value)"
+          >
+            <option value="" [selected]="!proveedorId()">Elegí el proveedor…</option>
+            @for (p of proveedores(); track p.id) {
+              <option [value]="p.id" [selected]="p.id === proveedorId()">
+                {{ p.razonSocial }}
+              </option>
+            }
+          </select>
+        </div>
+        <div [class.duda]="duda('cuit')">
+          <label for="cuit-proveedor">CUIT</label>
+          <input id="cuit-proveedor" readonly [value]="cuit()" />
+        </div>
+        <div class="entero" id="ayuda-proveedor">
+          @if (error('proveedor'); as e) {
+            <p class="error" role="alert">{{ e }}</p>
+          }
+          @if (!proveedorId()) {
+            <p class="nota">
+              @if (l.inactivo; as i) {
+                «{{ i.razonSocial }}» está desactivado.
+                <button type="button" class="enlace" (click)="activar(i.id)">Activarlo</button>
+              } @else {
+                @if (l.proveedorLeido) {
+                  Leímos «{{ l.proveedorLeido }}», que no está en tu lista.
+                }
+                <button type="button" class="enlace" (click)="ventana.set('proveedor')">
+                  Crear proveedor
+                </button>
+              }
+            </p>
+          }
+        </div>
+
+        <div class="tipo" [class.duda]="duda('tipo')">
+          <label for="tipo">Tipo</label>
+          <select #tip id="tipo" (change)="cambiar('tipo', tip.value)">
+            <option value="FACTURA" [selected]="factura()">Factura</option>
+            <option value="REMITO" [selected]="!factura()">Remito</option>
+          </select>
+        </div>
+        <div class="numero" [class.duda]="duda('numero')">
+          <label for="numero">Número</label>
+          <input
+            #num
+            id="numero"
+            maxlength="30"
+            autocomplete="off"
+            [value]="numero()"
+            [attr.aria-invalid]="!!error('numero')"
+            (input)="cambiar('numero', num.value)"
+          />
+          <p class="error" role="alert">{{ error('numero') }}</p>
+        </div>
+        <div [class.duda]="duda('fecha')">
+          <label for="fecha">Fecha</label>
+          <input
+            #fec
+            id="fecha"
+            type="date"
+            min="2000-01-01"
+            [max]="hoy"
+            [value]="fecha()"
+            [attr.aria-invalid]="!!error('fecha')"
+            (input)="cambiar('fecha', fec.value)"
+          />
+          <p class="error" role="alert">{{ error('fecha') }}</p>
+        </div>
+        <div [class.duda]="duda('total')">
+          <label for="total">Total{{ factura() ? '' : ' (opcional)' }}</label>
+          <input
+            #tot
+            id="total"
+            inputmode="decimal"
+            autocomplete="off"
+            [value]="total()"
+            [attr.aria-invalid]="!!error('total') || mal(total())"
+            (input)="cambiar('total', tot.value)"
+          />
+          <p class="error" role="alert">{{ error('total') }}</p>
+        </div>
+      </div>
+      @if (dudas().length) {
+        <p class="nota ambar">Lo marcado en amarillo se leyó con dudas: comparalo con la imagen.</p>
+      }
+
+      <div class="cabecera">
+        <h2 id="items" tabindex="-1">Ítems</h2>
+        <span class="suave">Vinculá cada ítem a un insumo de tu lista</span>
+      </div>
+
+      <ul class="items" aria-labelledby="items">
+        @for (i of items(); track i.clave) {
+          @let nombre = aMano() ? 'ítem ' + ($index + 1) : i.descripcion || 'ítem nuevo';
+          @let falta = problema(i);
+          <li
+            class="item"
+            [class.falta]="resaltar(i)"
+            [attr.data-falta]="marca(i)"
+            [class.dudoso]="i.dudoso"
+            [class.afuera]="i.excluido"
+          >
+            <div class="descripcion">
+              @if (aMano()) {
+                <strong>Ítem {{ $index + 1 }}</strong>
+              } @else if (i.agregado) {
+                <input
+                  #des
+                  maxlength="200"
+                  placeholder="Descripción"
+                  aria-label="Descripción del ítem nuevo"
+                  [value]="i.descripcion"
+                  (input)="cambiarItem(i.clave, { descripcion: des.value })"
+                />
+              } @else {
+                <strong>{{ i.descripcion }}</strong>
+              }
+              <small [class.bien]="!falta && !i.excluido">{{
+                i.excluido
+                  ? 'Queda afuera: no cuenta para los costos'
+                  : (falta ?? (i.sugerido ? 'Coincide con tu insumo' : 'Vinculado'))
+              }}</small>
+              @if (i.dudoso && !i.excluido) {
+                <small>Lectura dudosa: compará con la imagen</small>
+              }
+            </div>
+            <div class="insumo">
+              @if (!i.excluido) {
+                <select
+                  #ins
+                  [attr.aria-label]="'Insumo de ' + nombre"
+                  (change)="vincular(i.clave, ins.value)"
+                >
+                  <option value="" [selected]="!i.ingredienteId">Elegí un insumo…</option>
+                  @for (o of insumos(); track o.id) {
+                    <option [value]="o.id" [selected]="o.id === i.ingredienteId">
+                      {{ o.nombre }} ({{ nombreUnidad[o.unidad] }})
+                    </option>
+                  }
+                </select>
+              }
+              <div class="enlaces">
+                @if (!i.excluido && !i.ingredienteId) {
+                  <button
+                    type="button"
+                    class="enlace"
+                    [attr.aria-label]="'Crear insumo para ' + nombre"
+                    (click)="nuevoPara.set(i)"
+                  >
+                    Crear insumo
+                  </button>
+                }
+                @if (i.agregado) {
+                  <button
+                    type="button"
+                    class="enlace"
+                    [attr.aria-label]="'Quitar ' + nombre"
+                    (click)="quitar(i.clave)"
+                  >
+                    Quitar
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="enlace"
+                    [attr.aria-label]="
+                      (i.excluido ? 'Volver a incluir ' : 'Dejar afuera ') + nombre
+                    "
+                    (click)="cambiarItem(i.clave, { excluido: !i.excluido })"
+                  >
+                    {{ i.excluido ? 'Volver a incluir' : 'Dejar afuera' }}
+                  </button>
+                }
+              </div>
+            </div>
+            <div class="cantidad">
+              <span class="titulo">Cantidad</span>
+              <input
+                #can
+                inputmode="decimal"
+                autocomplete="off"
+                [attr.aria-label]="'Cantidad de ' + nombre"
+                [disabled]="i.excluido"
+                [value]="i.cantidad"
+                [attr.aria-invalid]="mal(i.cantidad)"
+                (input)="cambiarItem(i.clave, { cantidad: can.value })"
+              />
+              <select
+                #uni
+                [attr.aria-label]="'Unidad de ' + nombre"
+                [disabled]="i.excluido"
+                (change)="cambiarItem(i.clave, { unidad: $any(uni.value) })"
+              >
+                <option value="" disabled [selected]="!i.unidad">—</option>
+                @for (u of unidades; track u[0]) {
+                  <option [value]="u[0]" [selected]="u[0] === i.unidad">{{ u[1] }}</option>
+                }
+              </select>
+            </div>
+            <div class="precio">
+              <span class="titulo">Precio unit.</span>
+              <input
+                #pre
+                inputmode="decimal"
+                autocomplete="off"
+                [attr.aria-label]="'Precio unitario de ' + nombre"
+                [disabled]="i.excluido"
+                [value]="i.precio"
+                [attr.aria-invalid]="mal(i.precio)"
+                (input)="cambiarItem(i.clave, { precio: pre.value })"
+              />
+            </div>
+            <div class="subtotal">
+              <span class="titulo">Subtotal</span>
+              <strong>{{ subtotal(i) }}</strong>
+            </div>
+            @if (noCierra(i) && !i.excluido) {
+              <p class="nota ambar cierre">
+                Cantidad × precio no da el subtotal leído. Para el costo se usa el subtotal.
+                <button
+                  type="button"
+                  class="enlace"
+                  [attr.aria-label]="'Recalcular el subtotal de ' + nombre"
+                  (click)="cambiarItem(i.clave, { precio: i.precio })"
+                >
+                  Usar cantidad × precio
+                </button>
+              </p>
+            }
+          </li>
+        } @empty {
+          <li class="vacio">
+            {{
+              aMano()
+                ? 'Todavía no hay ítems.'
+                : 'No encontramos ítems en la lectura. Agregalos a mano.'
+            }}
+          </li>
+        }
+      </ul>
+      <button type="button" class="enlace agregar" (click)="agregar()">+ Agregar ítem</button>
+      <p class="error" role="alert">{{ error('items') }}</p>
+
+      @if (diferencia(); as d) {
+        <p class="franja" role="status">
+          El total no coincide con la suma de los ítems ({{ precio(d.suma) }}): hay una diferencia
+          de {{ precio(d.diferencia) }}. Controlá las cantidades y los precios; se puede confirmar
+          igual.
+          @if (puedeSerIva()) {
+            Puede ser el IVA u otros impuestos.
+          }
+        </p>
+      }
+
+      <div class="recuadro" role="status">
+        @if (!factura()) {
+          <strong>Un remito no cambia precios</strong>
+          <p>Los precios se actualizan con la factura.</p>
+        } @else if (cambios().length) {
+          <strong>
+            Al confirmar se actualiza el precio de {{ cambios().length }}
+            {{ cambios().length === 1 ? 'insumo' : 'insumos' }}
+          </strong>
+          <ul>
+            @for (c of cambios(); track c.id) {
+              <li [class.grande]="c.grande">
+                @if (c.precio) {
+                  {{ c.nombre }} pasa de {{ precio(c.precio) }} a {{ precio(c.nuevo) }} por
+                  {{ nombreUnidad[c.unidad] }} ({{ variacion(c.variacion) }})
+                } @else {
+                  {{ c.nombre }}: {{ precio(c.nuevo) }} por {{ nombreUnidad[c.unidad] }}, su primer
+                  precio
+                }
+                @if (c.grande) {
+                  <small
+                    >Cambia mucho: revisá que el insumo y la cantidad sean los correctos.</small
+                  >
+                }
+                @if (c.posterior; as p) {
+                  <small>
+                    Ya confirmaste una factura más nueva, del {{ p | date: 'dd/MM/yyyy' }}. Si
+                    seguís, queda el precio de esta.
+                  </small>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <strong>Por ahora no cambia ningún precio</strong>
+        }
+      </div>
+
+      @if (falla(); as f) {
+        @if (!f.campo) {
+          <p class="franja mala" role="alert">{{ f.texto }}</p>
+        }
+      }
+      @if (guardado()) {
+        <p class="nota bien" role="status">Borrador guardado. Podés seguir más tarde.</p>
+      }
+      <div class="acciones">
+        @if (id) {
+          <button type="button" [disabled]="trabajando()" (click)="ventana.set('descartar')">
+            Descartar
+          </button>
+        } @else {
+          <a routerLink="/facturas">Cancelar</a>
+        }
+        <button
+          id="guardar"
+          type="button"
+          class="suave-naranja"
+          [disabled]="trabajando()"
+          (click)="guardar()"
+        >
+          {{ trabajando() === 'guardar' ? 'Guardando…' : 'Guardar borrador' }}
+        </button>
+        <button
+          type="button"
+          class="principal"
+          [disabled]="trabajando() || repetido()"
+          (click)="confirmar()"
+        >
+          {{ trabajando() === 'confirmar' ? 'Confirmando…' : 'Confirmar ' + palabra() }}
+        </button>
+      </div>
+    </section>
+  </div>
+
+  @switch (ventana()) {
+    @case ('descartar') {
+      <app-descartar
+        [id]="id!"
+        [nombre]="(factura() ? 'Factura ' : 'Remito ') + (numero() || 'sin número')"
+        (hecho)="volver('Comprobante descartado.')"
+        (cerrado)="ventana.set(null)"
+      />
+    }
+    @case ('proveedor') {
+      <app-formulario-proveedor
+        [inicial]="{ razonSocial: l.proveedorLeido ?? '', cuit: l.cuitLeido ?? '' }"
+        (creado)="proveedorCreado($event)"
+        (cerrado)="ventana.set(null)"
+      />
+    }
+    @case ('salir') {
+      <app-salir
+        [seguir]="aMano() ? 'Seguir cargando' : 'Seguir revisando'"
+        (respuesta)="contestar($event)"
+      />
+    }
+  }
+  @if (nuevoPara(); as i) {
+    <app-formulario-insumo
+      [inicial]="inicialInsumo(i)"
+      (guardado)="insumoCreado($event)"
+      (cerrado)="nuevoPara.set(null)"
+    />
+  }
+} @else {
+  <h1>{{ id ? 'Revisar comprobante' : 'Cargar a mano' }}</h1>
+  <p class="vacio" role="status">Cargando…</p>
+}

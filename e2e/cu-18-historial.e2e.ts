@@ -98,6 +98,7 @@ test('CU-18: de la lista al historial, con gráfico y tabla', async ({ page, isM
 test('CU-18: resumen de 30 días y todos los aumentos', async ({ page }) => {
   await abrir(page);
   await expect(page.getByText('Aumentaron: 1 (50%)')).toBeVisible();
+  expect((await page.locator('app-rosca').boundingBox())!.width).toBeGreaterThan(100);
   await page.getByRole('button', { name: 'Ver todos los aumentos' }).click();
   await expect(page.getByRole('heading', { name: 'Insumos que aumentaron' })).toBeVisible();
   await expect(page.getByRole('row', { name: /Arroz/ })).toHaveCount(0);

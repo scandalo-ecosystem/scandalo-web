@@ -10,6 +10,7 @@ describe('números', () => {
     ['12.5', '12.5'],
     ['999.999.999.999,99', '999999999999.99'],
     ['7,', '7'],
+    ['0.125', '0.125'],
   ])('lee «%s»', (texto, esperado) => expect(leerNumero(texto)).toBe(esperado));
 
   it.each(['', 'abc', '-5', '1,2,3', '1.23.4', '1e5', ','])('rechaza «%s»', (texto) =>

@@ -82,12 +82,15 @@ describe('MarcoPage', () => {
     await harness.fixture.whenStable();
     const accesos = () => [...el.querySelectorAll('.opciones a')].map((x) => x.textContent?.trim());
     expect(accesos()).toEqual(['Agregar negocio', 'Insumos', 'Proveedores']);
-    // Tabla 6.1: el Cocinero no usa Proveedores.
+    // Tabla 6.1: el Cocinero no usa Proveedores ni Facturas.
     TestBed.inject(ServicioNegocios).elegir('n2');
     await harness.fixture.whenStable();
     expect(accesos()).toEqual(['Agregar negocio', 'Insumos']);
-    expect(el.querySelector('.lateral')?.textContent).not.toContain('Proveedores');
+    expect(el.querySelector('.lateral')?.textContent).not.toMatch(/Proveedores|Facturas/);
+    expect(el.querySelector('.barra')?.textContent).not.toContain('Facturas');
     TestBed.inject(ServicioNegocios).elegir('n1');
+    await harness.fixture.whenStable();
+    expect(el.querySelector('.barra')?.textContent).toContain('Facturas');
     selector.click();
     await harness.fixture.whenStable();
 

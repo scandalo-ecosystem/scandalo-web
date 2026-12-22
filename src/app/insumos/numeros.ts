@@ -4,11 +4,11 @@
  */
 export function leerNumero(texto: string): string | null {
   const t = texto.replace(/[\s$]/g, '');
-  if (/^\d{1,3}(\.\d{3})+(,\d*)?$/.test(t) || /^\d+(,\d*)?$/.test(t)) {
+  if (/^[1-9]\d{0,2}(\.\d{3})+(,\d*)?$/.test(t) || /^\d+(,\d*)?$/.test(t)) {
     return t.replaceAll('.', '').replace(',', '.').replace(/\.$/, '');
   }
   // «12.5»: un punto que no separa miles es un decimal.
-  return /^\d+\.\d{1,2}$/.test(t) ? t : null;
+  return /^(\d+\.\d{1,2}|0\.\d+)$/.test(t) ? t : null;
 }
 
 /** Para completar un casillero: 1234.5 → «1.234,5». */
