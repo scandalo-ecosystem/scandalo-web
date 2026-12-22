@@ -1,0 +1,37 @@
+<app-diseno-cuenta>
+  <h1>Creá una contraseña nueva</h1>
+
+  @if (vencido()) {
+    <div class="error" role="alert">
+      <p>El enlace venció o ya se usó. Pedí uno nuevo.</p>
+      <a routerLink="/recuperar">Pedir un enlace nuevo</a>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      <label for="contrasena">Contraseña nueva</label>
+      <div class="con-boton">
+        <input
+          id="contrasena"
+          [type]="mostrarContrasena() ? 'text' : 'password'"
+          formControlName="contrasena"
+          autocomplete="new-password"
+        />
+        <button type="button" class="mostrar" (click)="mostrarContrasena.set(!mostrarContrasena())">
+          {{ mostrarContrasena() ? 'Ocultar' : 'Mostrar' }}
+        </button>
+      </div>
+      <p class="ayuda">Al menos 8 caracteres, con letras y números.</p>
+      @for (f of faltantes().length ? faltantes() : faltantesServidor(); track f) {
+        <p class="error-campo faltante">{{ f }}</p>
+      }
+
+      @if (error(); as e) {
+        <p class="error" role="alert">{{ e }}</p>
+      }
+
+      <button type="submit" class="principal" [disabled]="enviando()">
+        {{ enviando() ? 'Guardando…' : 'Guardar contraseña' }}
+      </button>
+    </form>
+  }
+</app-diseno-cuenta>

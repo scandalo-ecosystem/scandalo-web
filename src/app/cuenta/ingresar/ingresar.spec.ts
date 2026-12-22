@@ -53,6 +53,11 @@ describe('IngresarPage', () => {
     expect(texto).toContain('Al ingresar aceptás los Términos y Condiciones');
   });
 
+  it('SG-4: avisa que la contraseña quedó cambiada', async () => {
+    await abrir('/ingresar?cambiada=1');
+    expect(el.textContent).toContain('Tu contraseña quedó cambiada. Ya podés ingresar.');
+  });
+
   it('SG-1.1: avisa que la cuenta quedó verificada', async () => {
     await abrir('/ingresar?verificada=1');
     expect(el.textContent).toContain('Tu cuenta quedó verificada. Ya podés ingresar.');

@@ -109,7 +109,7 @@ export class ServicioSesion {
   }
 }
 
-function sinToken(): HttpContext {
+export function sinToken(): HttpContext {
   return new HttpContext().set(SIN_TOKEN, true);
 }
 

@@ -8,6 +8,12 @@
       <p>Tu cuenta quedó verificada. Ya podés ingresar.</p>
     </div>
   }
+  @if (cambiada()) {
+    <div class="aviso exito" role="status">
+      <span class="icono" aria-hidden="true">✓</span>
+      <p>Tu contraseña quedó cambiada. Ya podés ingresar.</p>
+    </div>
+  }
 
   <form [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
     <label for="email">Correo electrónico</label>

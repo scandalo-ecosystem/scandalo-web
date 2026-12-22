@@ -24,10 +24,15 @@ export class IngresarPage {
   private readonly negocios = inject(ServicioNegocios);
   private readonly router = inject(Router);
 
-  readonly verificada = toSignal(
-    inject(ActivatedRoute).queryParamMap.pipe(map((q) => q.get('verificada') === '1')),
-    { initialValue: false },
-  );
+  private readonly consulta = inject(ActivatedRoute).queryParamMap;
+
+  readonly verificada = toSignal(this.consulta.pipe(map((q) => q.get('verificada') === '1')), {
+    initialValue: false,
+  });
+
+  readonly cambiada = toSignal(this.consulta.pipe(map((q) => q.get('cambiada') === '1')), {
+    initialValue: false,
+  });
 
   readonly form = inject(FormBuilder).nonNullable.group({
     email: ['', [Validators.required, Validators.email]],

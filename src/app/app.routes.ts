@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 import { IngresarPage } from './cuenta/ingresar/ingresar';
+import { NuevaContrasenaPage } from './cuenta/nueva-contrasena/nueva-contrasena';
+import { RecuperarPage } from './cuenta/recuperar/recuperar';
 import { RegistroPage } from './cuenta/registro/registro';
 import { DashboardPage } from './dashboard/dashboard';
 import { ProximamentePage } from './dashboard/proximamente';
@@ -24,6 +26,17 @@ export const routes: Routes = [
     component: RegistroPage,
     canActivate: [sinSesion],
     title: 'Scandalo · Creá tu cuenta',
+  },
+  {
+    path: 'recuperar',
+    component: RecuperarPage,
+    canActivate: [sinSesion],
+    title: 'Scandalo · Recuperá tu contraseña',
+  },
+  {
+    path: 'nueva-contrasena',
+    component: NuevaContrasenaPage,
+    title: 'Scandalo · Creá una contraseña nueva',
   },
   {
     path: 'ingresar',
