@@ -1,0 +1,171 @@
+<header class="encabezado" [hidden]="!doble() && ver()">
+  <div>
+    <h1>Proveedores</h1>
+    <p class="subtitulo">
+      Los datos de contacto de cada proveedor, qué le comprás y sus últimos comprobantes.
+    </p>
+  </div>
+  <button
+    type="button"
+    class="nuevo"
+    (click)="ventana.set({ tipo: 'formulario', proveedor: null })"
+  >
+    + Nuevo proveedor
+  </button>
+</header>
+
+<div class="columnas" [class.doble]="doble() && elegido()">
+  <section class="panel" aria-label="Lista de proveedores" [hidden]="!doble() && ver()">
+    <div class="filtros">
+      <input
+        #caja
+        type="search"
+        aria-label="Buscar por razón social o CUIT"
+        placeholder="Buscar por razón social o CUIT"
+        [value]="buscar()"
+        (input)="escribir(caja.value)"
+      />
+      <select #filtro aria-label="Estado" [value]="estado()" (change)="filtrar(filtro.value)">
+        <option value="ACTIVOS">Estado: Activos</option>
+        <option value="INACTIVOS">Estado: Inactivos</option>
+        <option value="">Estado: Todos</option>
+      </select>
+    </div>
+
+    @if (error()) {
+      <p class="vacio" role="alert">
+        No pudimos cargar tus proveedores.
+        <button type="button" class="enlace" (click)="recargar()">Reintentar</button>
+      </p>
+    } @else if (datos(); as d) {
+      @if (d.encontrados) {
+        <div role="table" aria-label="Proveedores">
+          <div role="rowgroup" class="titulos">
+            <div role="row" class="renglon">
+              <span role="columnheader">Proveedor</span>
+              <span role="columnheader">CUIT</span>
+              <span role="columnheader">WhatsApp</span>
+              <span role="columnheader" class="centro">Insumos</span>
+              <span role="columnheader">Últ. compra</span>
+              <span role="columnheader">Estado</span>
+            </div>
+          </div>
+          <div role="rowgroup" class="renglones">
+            @for (p of d.proveedores; track p.id) {
+              <div
+                role="row"
+                class="renglon"
+                [class.elegido]="p.id === elegido()"
+                [class.inactivo]="!p.activo"
+              >
+                <span role="cell" class="nombre">
+                  <a
+                    [routerLink]="[]"
+                    [queryParams]="{ ver: p.id }"
+                    [attr.aria-current]="p.id === elegido() ? 'true' : null"
+                    >{{ p.razonSocial }}</a
+                  >
+                  <small>{{ p.email ?? 'Sin correo' }}</small>
+                </span>
+                <span role="cell" class="cuit">{{ p.cuit }}</span>
+                <span role="cell" class="telefono">{{ telefono(p.telefono) || '—' }}</span>
+                <span role="cell" class="insumos">
+                  {{ p.insumos
+                  }}<span class="chica">{{ p.insumos === 1 ? ' insumo' : ' insumos' }}</span>
+                </span>
+                <span role="cell" class="compra">
+                  <span class="chica">Últ. compra: </span>
+                  {{ p.ultimaCompra ? (p.ultimaCompra | date: 'dd/MM/yyyy') : '—' }}
+                </span>
+                <span role="cell" class="estado">
+                  <span class="etiqueta">{{ p.activo ? 'Activo' : 'Inactivo' }}</span>
+                </span>
+              </div>
+            }
+          </div>
+        </div>
+        @if (d.encontrados > porPagina) {
+          <app-paginado
+            [pagina]="pagina()"
+            [total]="d.encontrados"
+            [porPagina]="porPagina"
+            [nombres]="['proveedor', 'proveedores']"
+            (ir)="irA($event)"
+          />
+        }
+      } @else if (d.total) {
+        <p class="vacio" role="status">No encontramos proveedores con esa búsqueda.</p>
+      } @else {
+        <p class="vacio" role="status">Todavía no tenés proveedores.</p>
+      }
+      @if (d.total) {
+        <p class="totales">
+          {{ d.total }} {{ d.total === 1 ? 'proveedor' : 'proveedores' }} · {{ d.activos }}
+          {{ d.activos === 1 ? 'activo' : 'activos' }}
+        </p>
+        @if (compras(); as c) {
+          <app-compras [compras]="c" [moneda]="moneda()" [elegido]="elegido()" />
+        }
+      }
+      <p class="nota">
+        <span class="i" aria-hidden="true">i</span>
+        No hace falta cargarlos de antemano: al confirmar una factura de un proveedor nuevo, se crea
+        con los datos leídos. Un proveedor con comprobantes no se elimina, se desactiva.
+      </p>
+    } @else {
+      <p class="vacio" role="status">Cargando…</p>
+    }
+  </section>
+
+  @if (elegido()) {
+    <div class="lado">
+      @if (!doble()) {
+        <a [routerLink]="[]" class="volver">‹ Proveedores</a>
+      }
+      @if (avisoDetalle(); as a) {
+        <p class="panel aviso" role="alert">{{ a }}</p>
+      }
+      @if (detalle(); as p) {
+        <app-detalle-proveedor
+          [proveedor]="p"
+          [moneda]="moneda()"
+          (editar)="ventana.set({ tipo: 'formulario', proveedor: p })"
+          (editarInsumos)="ventana.set({ tipo: 'insumos', proveedor: p })"
+          (desactivar)="ventana.set({ tipo: 'desactivar', proveedor: p })"
+          (activar)="activar(p)"
+          (eliminar)="ventana.set({ tipo: 'eliminar', proveedor: p })"
+        />
+      } @else if (!avisoDetalle()) {
+        <p class="panel vacio" role="status">Cargando…</p>
+      }
+    </div>
+  }
+</div>
+
+@if (ventana(); as v) {
+  @switch (v.tipo) {
+    @case ('formulario') {
+      <app-formulario-proveedor
+        [proveedor]="v.proveedor"
+        (creado)="creado($event)"
+        (modificado)="cambiado(v.proveedor!.id)"
+        (cerrado)="ventana.set(null)"
+      />
+    }
+    @case ('insumos') {
+      <app-insumos-proveedor
+        [proveedor]="v.proveedor!"
+        (guardado)="cambiado(v.proveedor!.id)"
+        (cerrado)="ventana.set(null)"
+      />
+    }
+    @default {
+      <app-confirmar-proveedor
+        [proveedor]="v.proveedor!"
+        [eliminar]="v.tipo === 'eliminar'"
+        (hecho)="v.tipo === 'eliminar' ? eliminado() : cambiado(v.proveedor!.id)"
+        (cerrado)="ventana.set(null)"
+      />
+    }
+  }
+}

@@ -43,6 +43,12 @@ jobs:
     # Playwright solo en los PR, para cuidar los minutos del plan gratuito (METODOLOGIA.md, sección 5).
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Trae los navegadores instalados. La versión es la de @playwright/test: se cambian juntas.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+    env:
+      HOME: /root
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -51,7 +57,5 @@ jobs:
           cache: npm
       - name: Instalar dependencias
         run: npm ci
-      - name: Instalar navegadores
-        run: npx playwright install --with-deps chromium firefox webkit
       - name: Pruebas punta a punta (Playwright)
         run: npm run e2e

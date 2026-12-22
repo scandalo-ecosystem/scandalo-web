@@ -1,0 +1,60 @@
+:host {
+  display: block;
+  position: relative;
+  min-width: 0;
+}
+
+svg {
+  display: block;
+  max-width: 100%;
+  touch-action: pan-y;
+
+  &:focus-visible {
+    outline: 2px solid var(--naranja);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+text {
+  font-size: 12px;
+  fill: var(--texto-suave);
+}
+
+.guia {
+  stroke: #e6e1dd;
+}
+
+.cursor {
+  stroke: #a39d98;
+}
+
+.linea {
+  fill: none;
+  stroke: var(--petroleo);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.punto {
+  fill: var(--petroleo);
+  stroke: #faf9f8;
+  stroke-width: 2;
+}
+
+.dato {
+  position: absolute;
+  top: 0;
+  margin: 0 0 0 0.6rem;
+  padding: 0.4rem 0.7rem;
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  pointer-events: none;
+
+  &.izquierda {
+    margin: 0 0.6rem 0 0;
+    transform: translateX(calc(-100% - 0.6rem));
+  }
+}

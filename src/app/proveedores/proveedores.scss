@@ -1,0 +1,267 @@
+/* Proveedores (Figma 11). */
+[hidden] {
+  display: none !important;
+}
+
+h1 {
+  font-size: 2.2rem;
+  margin: 0 0 0.4rem;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.subtitulo {
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+.nuevo {
+  min-height: 2.9rem;
+  padding: 0 1.4rem;
+  background: var(--naranja);
+  color: #fff;
+  font-weight: 600;
+  border: none;
+  border-radius: var(--radio);
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.2rem;
+  align-items: start;
+
+  &.doble {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+}
+
+.panel {
+  background: #faf9f8;
+  border-radius: 16px;
+  padding: 1.4rem;
+  margin: 0;
+}
+
+.filtros {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 0.8rem;
+  margin-bottom: 1.2rem;
+
+  input,
+  select {
+    width: 100%;
+    min-height: 2.9rem;
+    font: inherit;
+    color: inherit;
+    background: #fff;
+    padding: 0 0.9rem;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+  }
+}
+
+.renglon {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.4rem 7.4rem 4.2rem 5.8rem 5rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.8rem;
+  background: #fff;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 0.88rem;
+}
+
+.titulos .renglon {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+}
+
+.renglones .renglon {
+  margin-top: 0.6rem;
+
+  &:hover {
+    border-color: var(--borde);
+  }
+
+  &.elegido {
+    background: var(--durazno);
+    border-color: var(--naranja);
+  }
+
+  &:has(a:focus-visible) {
+    outline: 2px solid var(--naranja);
+    outline-offset: 1px;
+  }
+}
+
+.nombre {
+  overflow-wrap: anywhere;
+
+  a {
+    color: var(--texto);
+    font-weight: 600;
+    text-decoration: none;
+    outline: none;
+
+    /* Todo el renglón se puede tocar. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+  }
+
+  small {
+    display: block;
+    color: var(--texto-suave);
+    margin-top: 0.2rem;
+  }
+}
+
+.insumos,
+.centro {
+  text-align: center;
+}
+
+.chica {
+  display: none;
+}
+
+.etiqueta {
+  display: inline-block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: #e4f3e6;
+  color: #0b6b25;
+}
+
+.inactivo {
+  color: var(--texto-suave);
+
+  a {
+    color: var(--texto-suave);
+  }
+
+  .etiqueta {
+    background: #ebe9e8;
+    color: #55504d;
+  }
+}
+
+.totales {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  margin: 1.2rem 0 0;
+}
+
+.nota {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.5rem 0 0;
+  padding: 1rem 1.2rem;
+  background: var(--durazno);
+  border-radius: 12px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+
+  .i {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.8rem;
+    height: 1.8rem;
+    border-radius: 50%;
+    background: var(--naranja);
+    color: #fff;
+    font-weight: 700;
+  }
+}
+
+.vacio {
+  color: var(--texto-suave);
+  text-align: center;
+  padding: 2rem 1rem;
+}
+
+.enlace {
+  background: none;
+  border: none;
+  color: #b84300;
+  text-decoration: underline;
+}
+
+.aviso {
+  color: var(--error);
+  margin-bottom: 1rem;
+}
+
+.volver {
+  display: inline-block;
+  padding: 0.4rem 0;
+  margin-bottom: 0.6rem;
+  color: #b84300;
+}
+
+@media (max-width: 1000px) {
+  .panel {
+    padding: 1rem;
+  }
+
+  .nuevo {
+    flex: 1 1 auto;
+  }
+
+  .titulos {
+    display: none;
+  }
+
+  .renglones .renglon {
+    grid-template-areas:
+      'nombre estado'
+      'cuit insumos'
+      'telefono compra';
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem 0.8rem;
+  }
+
+  @each $area in nombre, estado, cuit, insumos, telefono, compra {
+    .renglones .#{$area} {
+      grid-area: $area;
+    }
+  }
+
+  .renglones .insumos,
+  .estado,
+  .compra {
+    text-align: right;
+  }
+
+  .chica {
+    display: inline;
+  }
+}
+
+@media (max-width: 480px) {
+  .filtros {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

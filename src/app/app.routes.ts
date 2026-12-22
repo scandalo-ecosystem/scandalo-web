@@ -14,7 +14,13 @@ import { DocumentoLegalPage } from './legal/documento-legal';
 import { MarcoPage } from './marco/marco';
 import { AltaNegocioPage } from './negocios/alta/alta-negocio';
 import { ElegirNegocioPage } from './negocios/elegir/elegir-negocio';
-import { conNegocio, conNegocios, conSesionYNegocios, sinNegocio } from './negocios/guardas';
+import {
+  conGestion,
+  conNegocio,
+  conNegocios,
+  conSesionYNegocios,
+  sinNegocio,
+} from './negocios/guardas';
 import { SinServicioPage } from './negocios/sin-servicio';
 import { PerfilPage } from './perfil/perfil';
 import { conSesion, sinSesion } from './sesion/guardas';
@@ -115,8 +121,22 @@ export const routes: Routes = [
         children: [
           { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
           { path: 'dashboard', component: DashboardPage, title: 'Scandalo · Dashboard' },
-          proximamente('insumos', 'Insumos'),
-          proximamente('proveedores', 'Proveedores'),
+          {
+            path: 'insumos',
+            loadComponent: () => import('./insumos/insumos').then((m) => m.InsumosPage),
+            title: 'Scandalo · Insumos',
+          },
+          {
+            path: 'insumos/:id',
+            loadComponent: () => import('./insumos/historial').then((m) => m.HistorialPage),
+            title: 'Scandalo · Historial de precios',
+          },
+          {
+            path: 'proveedores',
+            loadComponent: () => import('./proveedores/proveedores').then((m) => m.ProveedoresPage),
+            canActivate: [conGestion],
+            title: 'Scandalo · Proveedores',
+          },
           proximamente('menu', 'Menú'),
           proximamente('facturas', 'Facturas'),
           proximamente('reportes', 'Reportes y alertas'),

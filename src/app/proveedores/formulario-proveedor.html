@@ -1,0 +1,89 @@
+<dialog #ventana aria-labelledby="titulo-formulario" (close)="cerrado.emit()">
+  <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <h2 id="titulo-formulario">{{ proveedor() ? 'Editar proveedor' : 'Nuevo proveedor' }}</h2>
+
+    <label for="razon">Razón social</label>
+    <input
+      id="razon"
+      formControlName="razonSocial"
+      maxlength="150"
+      autocomplete="off"
+      placeholder="Lácteos del Sur S.R.L."
+      [attr.aria-invalid]="!!error('razonSocial')"
+      aria-describedby="error-razon"
+    />
+    <p class="error-campo" id="error-razon" role="alert">{{ error('razonSocial') }}</p>
+
+    <div class="fila">
+      <div>
+        <label for="cuit">CUIT</label>
+        <input
+          id="cuit"
+          formControlName="cuit"
+          maxlength="20"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="30-12345678-9"
+          [attr.aria-invalid]="!!error('cuit')"
+          aria-describedby="error-cuit"
+        />
+        <p class="error-campo" id="error-cuit" role="alert">{{ error('cuit') }}</p>
+      </div>
+      <div>
+        <label for="telefono">WhatsApp (opcional)</label>
+        <input
+          id="telefono"
+          formControlName="telefono"
+          maxlength="30"
+          inputmode="tel"
+          autocomplete="off"
+          placeholder="11 5555-1234"
+          [attr.aria-invalid]="!!error('telefono')"
+          aria-describedby="error-telefono"
+        />
+        <p class="error-campo" id="error-telefono" role="alert">{{ error('telefono') }}</p>
+      </div>
+    </div>
+
+    <label for="email">Correo para pedidos (opcional)</label>
+    <input
+      id="email"
+      type="email"
+      formControlName="email"
+      maxlength="254"
+      autocomplete="off"
+      placeholder="pedidos@correo.com"
+      [attr.aria-invalid]="!!error('email')"
+      aria-describedby="error-email"
+    />
+    <p class="error-campo" id="error-email" role="alert">{{ error('email') }}</p>
+
+    <label for="rubro">Rubro (opcional)</label>
+    <input
+      id="rubro"
+      formControlName="rubro"
+      maxlength="60"
+      autocomplete="off"
+      placeholder="Lácteos"
+    />
+
+    <label for="observaciones">Observaciones (opcional)</label>
+    <textarea
+      id="observaciones"
+      formControlName="observaciones"
+      maxlength="300"
+      rows="2"
+      placeholder="Reparte martes y jueves, antes de las 11 h."
+    ></textarea>
+
+    @if (error(null); as e) {
+      <p class="aviso" role="alert">{{ e }}</p>
+    }
+    <div class="acciones">
+      <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
+      <button type="submit" class="principal" [disabled]="guardando()">
+        {{ guardando() ? 'Guardando…' : 'Guardar' }}
+      </button>
+    </div>
+  </form>
+</dialog>

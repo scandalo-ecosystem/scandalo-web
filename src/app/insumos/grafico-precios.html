@@ -1,0 +1,42 @@
+<svg
+  role="img"
+  tabindex="0"
+  [attr.aria-label]="descripcion()"
+  [attr.width]="ancho()"
+  [attr.height]="alto"
+  (pointermove)="senalar($event)"
+  (pointerdown)="senalar($event)"
+  (pointerleave)="elegido.set(null)"
+  (blur)="elegido.set(null)"
+  (keydown.arrowright)="mover($event, 1)"
+  (keydown.arrowleft)="mover($event, -1)"
+>
+  @for (l of ejeY().lineas; track l.texto) {
+    <line
+      class="guia"
+      [attr.x1]="izquierda()"
+      [attr.x2]="final()"
+      [attr.y1]="l.y"
+      [attr.y2]="l.y"
+    />
+    <text [attr.x]="izquierda() - 8" [attr.y]="l.y + 4" text-anchor="end">{{ l.texto }}</text>
+  }
+  @for (m of marcasX(); track m.x) {
+    <text [attr.x]="m.x" [attr.y]="alto - 6" [attr.text-anchor]="m.ancla">
+      {{ m.fecha | date: 'dd/MM/yy' }}
+    </text>
+  }
+  @if (marcado(); as p) {
+    <line class="cursor" [attr.x1]="p.x" [attr.x2]="p.x" y1="16" [attr.y2]="base" />
+  }
+  <path class="linea" [attr.d]="linea()" />
+  <circle class="punto" r="5" [attr.cx]="ultimo().x" [attr.cy]="ultimo().y" />
+  @if (marcado(); as p) {
+    <circle class="punto" r="6" [attr.cx]="p.x" [attr.cy]="p.y" />
+  }
+</svg>
+@if (marcado(); as p) {
+  <p class="dato" role="status" [class.izquierda]="p.x > ancho() / 2" [style.left.px]="p.x">
+    <strong>{{ precio(p.precio) }}</strong> desde el {{ p.fecha | date: 'dd/MM/yyyy' }}
+  </p>
+}

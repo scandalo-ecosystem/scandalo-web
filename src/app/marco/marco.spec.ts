@@ -76,6 +76,21 @@ describe('MarcoPage', () => {
     (el.querySelector('.pie button') as HTMLButtonElement).click();
     expect(salir).toHaveBeenCalled();
 
+    // En el celular, Insumos y Proveedores se abren desde el selector.
+    const selector = el.querySelector<HTMLButtonElement>('.superior .negocio')!;
+    selector.click();
+    await harness.fixture.whenStable();
+    const accesos = () => [...el.querySelectorAll('.opciones a')].map((x) => x.textContent?.trim());
+    expect(accesos()).toEqual(['Agregar negocio', 'Insumos', 'Proveedores']);
+    // Tabla 6.1: el Cocinero no usa Proveedores.
+    TestBed.inject(ServicioNegocios).elegir('n2');
+    await harness.fixture.whenStable();
+    expect(accesos()).toEqual(['Agregar negocio', 'Insumos']);
+    expect(el.querySelector('.lateral')?.textContent).not.toContain('Proveedores');
+    TestBed.inject(ServicioNegocios).elegir('n1');
+    selector.click();
+    await harness.fixture.whenStable();
+
     // SG-5: cambiar de negocio desde el menú
     (el.querySelectorAll('.lateral a')[1] as HTMLAnchorElement).click();
     http.expectOne(`${environment.apiUrl}/me/negocios`).flush([]);

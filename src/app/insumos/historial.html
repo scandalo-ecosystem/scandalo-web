@@ -1,0 +1,62 @@
+<a routerLink="/insumos" class="volver">‹ Insumos</a>
+
+@if (aviso(); as a) {
+  <p class="vacio" role="alert">{{ a }}</p>
+} @else if (historial(); as h) {
+  <header>
+    <div>
+      <h1>{{ h.nombre }}</h1>
+      <p class="suave">{{ detalle() }}</p>
+    </div>
+    <p class="actual">
+      <span class="suave">Precio actual</span>
+      <strong>{{ h.precio ? precio(h.precio) : 'Sin precio' }}</strong>
+    </p>
+  </header>
+
+  @if (h.total) {
+    <section aria-labelledby="titulo-evolucion">
+      <h2 id="titulo-evolucion">Evolución del precio</h2>
+      <app-grafico-precios [puntos]="h.puntos" [moneda]="moneda()" />
+    </section>
+    <section aria-labelledby="titulo-historial">
+      <h2 id="titulo-historial">Historial de precios</h2>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Fecha<span class="chica"> y proveedor</span></th>
+            <th scope="col" class="numero">Precio</th>
+            <th scope="col" class="numero">Variación</th>
+            <th scope="col" class="proveedor">Proveedor</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of h.renglones; track $index) {
+            <tr>
+              <td>
+                {{ r.fecha | date: 'dd/MM/yyyy' }}
+                <small class="chica">{{ origen(r) }}</small>
+              </td>
+              <td class="numero">
+                <strong>{{ precio(r.precio) }}</strong>
+              </td>
+              <td class="numero"><app-variacion [valor]="r.variacion" /></td>
+              <td class="proveedor">{{ origen(r) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <app-paginado
+        [pagina]="pagina()"
+        [total]="h.total"
+        [porPagina]="porPagina"
+        [nombres]="['precio', 'precios']"
+        (ir)="irA($event)"
+      />
+    </section>
+  } @else {
+    <p class="vacio">Este insumo todavía no tiene precios.</p>
+  }
+} @else {
+  <p class="vacio" role="status">Cargando…</p>
+}

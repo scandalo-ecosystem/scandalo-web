@@ -43,6 +43,11 @@ export const conNegocio: CanActivateFn = segunNegocios((lista, s) =>
   !lista.length ? '/alta-negocio' : s.activo() ? true : '/elegir-negocio',
 );
 
+/** Secciones que el Cocinero no usa (tabla 6.1). El backend las rechaza igual (403). */
+export const conGestion: CanActivateFn = segunNegocios((_, s) =>
+  s.activo()?.rol === 'COCINERO' ? '/dashboard' : true,
+);
+
 /** Perfil: alcanza con la sesión; carga los negocios para el menú (SG-7). */
 export const conSesionYNegocios: CanActivateFn = segunNegocios(() => true);
 
