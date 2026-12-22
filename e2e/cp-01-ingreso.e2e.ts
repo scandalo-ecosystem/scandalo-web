@@ -1,4 +1,4 @@
-import { Page, Route, expect, test } from '@playwright/test';
+import { Page, Route, expect, test } from './base';
 
 /** CP-01. Ingreso con correo y contraseña (SG-3, SG-3.1, SG-3.2, SG-9). */
 const API = 'http://localhost:8080';

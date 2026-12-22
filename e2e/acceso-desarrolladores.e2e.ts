@@ -1,4 +1,4 @@
-import { Page, Route, expect, test } from '@playwright/test';
+import { Page, Route, expect, test } from './base';
 
 /** Puerta de la versión de prueba, con el backend simulado (acceso-desarrolladores). */
 const API = 'http://localhost:8080';
@@ -64,4 +64,34 @@ test('pide el correo, rechaza al ajeno y el autorizado todavía tiene que ingres
   await page.goto('/dashboard');
   await expect(page.getByRole('heading', { name: 'Acceso de desarrolladores' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveText(NO_AUTORIZADO.mensaje);
+});
+
+test('pasar con un correo autorizado no sirve si la sesión abierta es de otra cuenta', async ({
+  page,
+}) => {
+  await preparar(page);
+  await page.route(`${API}/me/negocios`, (route) =>
+    route.fulfill({
+      status: 403,
+      contentType: 'application/json',
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      body: JSON.stringify(NO_AUTORIZADO),
+    }),
+  );
+  await page.goto('/ingresar');
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'scandalo.sesion',
+      JSON.stringify({ tokenAcceso: 'a', tokenRenovacion: 'r', vence: '2099-01-01T00:00:00Z' }),
+    ),
+  );
+  await page.goto('/dashboard');
+  await page.getByLabel('Correo electrónico').fill('dev@ejemplo.com');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByRole('alert')).toHaveText(NO_AUTORIZADO.mensaje);
+  await expect(page.getByRole('button', { name: 'Continuar' })).toBeEnabled();
+
+  // Ya sin la otra sesión, el correo autorizado llega al ingreso.
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByRole('heading', { name: 'Ingresá a tu cuenta' })).toBeVisible();
 });

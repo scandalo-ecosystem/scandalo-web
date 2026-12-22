@@ -1,4 +1,4 @@
-import { Page, Route, expect, test } from '@playwright/test';
+import { Page, Route, expect, test } from './base';
 
 /** CP-02. Ingreso con Google, con Supabase y el backend simulados (SG-1.2, SG-1.4). */
 const API = 'http://localhost:8080';

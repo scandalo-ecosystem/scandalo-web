@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 
 /** Con la sesión abierta y el servidor caído, la web avisa una vez y no entra en un bucle. */
 test('si el servidor falla, avisa y al reintentar entra', async ({ page }) => {

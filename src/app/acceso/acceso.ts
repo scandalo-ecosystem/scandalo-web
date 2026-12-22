@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { DisenoCuenta } from '../cuenta/diseno/diseno-cuenta';
@@ -48,7 +48,11 @@ export class AccesoPage {
     validators: [Validators.required, Validators.email],
   });
   readonly enviando = signal(false);
-  readonly error = signal<string | null>(this.acceso.rechazado() ? ERROR_NO_AUTORIZADO : null);
+  private readonly fallo = signal<string | null>(null);
+  /** El rechazo puede llegar con la puerta ya abierta, si había otra sesión iniciada. */
+  readonly error = computed(
+    () => this.fallo() ?? (this.acceso.rechazado() ? ERROR_NO_AUTORIZADO : null),
+  );
 
   continuar(): void {
     if (this.email.invalid || this.enviando()) {
@@ -56,12 +60,16 @@ export class AccesoPage {
       return;
     }
     this.enviando.set(true);
-    this.error.set(null);
+    this.fallo.set(null);
+    this.acceso.rechazado.set(false);
     this.acceso.pasar(this.email.value).subscribe({
-      next: () => void this.router.navigateByUrl('/ingresar'),
+      next: () => {
+        this.enviando.set(false);
+        void this.router.navigateByUrl('/ingresar');
+      },
       error: (e: HttpErrorResponse) => {
         this.enviando.set(false);
-        this.error.set((e.error as RespuestaError | null)?.mensaje ?? ERROR_ACCESO);
+        this.fallo.set((e.error as RespuestaError | null)?.mensaje ?? ERROR_ACCESO);
       },
     });
   }

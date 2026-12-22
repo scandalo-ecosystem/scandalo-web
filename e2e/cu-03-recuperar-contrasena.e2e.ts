@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 
 /** CU-03 y SG-4. Recuperar la contraseña con el enlace del correo. */
 const API = 'http://localhost:8080';
