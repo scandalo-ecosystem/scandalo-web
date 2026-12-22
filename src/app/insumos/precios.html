@@ -12,6 +12,7 @@
       placeholder="Buscar insumo..."
       [value]="buscar()"
       (input)="buscar.set(caja.value)"
+      (keydown.enter)="$event.preventDefault()"
     />
 
     @if (insumos()) {

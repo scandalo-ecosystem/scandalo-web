@@ -118,6 +118,9 @@ test('CU-17: crea, edita, actualiza precios y elimina', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
   await ventana.getByLabel(/Queso cremoso/).fill('7.120,50');
+  // Enter en el buscador no guarda lo que ya se escribió.
+  await ventana.getByLabel('Buscar insumo').press('Enter');
+  await expect(ventana.getByRole('button', { name: 'Guardar 1 precio' })).toBeEnabled();
   await ventana.getByRole('button', { name: 'Guardar 1 precio' }).click();
   await expect(page.getByRole('row', { name: /Queso cremoso/ })).toContainText(/\$\s7\.120,50/);
 
