@@ -22,5 +22,6 @@ export const ICONOS: Record<string, string> = {
   ojo: 'M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7zM12 9a3 3 0 100 6 3 3 0 000-6z',
   mas: 'M4 12a1 1 0 102 0 1 1 0 10-2 0M11 12a1 1 0 102 0 1 1 0 10-2 0M18 12a1 1 0 102 0 1 1 0 10-2 0',
   filtro: 'M4 5h16l-6.2 7.3v5L10.2 19v-6.7z',
+  duplicar: 'M8 8h12v12H8zM16 8V4H4v12h4',
   puntos: 'M12 5h.01M12 12h.01M12 19h.01',
 };

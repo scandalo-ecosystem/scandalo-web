@@ -1,0 +1,223 @@
+import { Page, Route, expect, test } from './base';
+
+/** CU-21, PC-1, PC-2, PC-3, CP-07 y CP-08. Menú y escandallo, con el backend simulado. */
+const API = 'http://localhost:8080';
+const FOTO = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
+const INSUMOS = [
+  {
+    id: 'carne',
+    nombre: 'Carne vacuna para milanesa',
+    categoria: 'CARNES',
+    unidad: 'KG',
+    precio: 8400,
+  },
+  { id: 'papas', nombre: 'Papas', categoria: 'VERDURAS', unidad: 'KG', precio: 1000 },
+];
+
+interface Item {
+  ingredienteId: string;
+  cantidad: string | null;
+  unidad: string;
+  merma: string | null;
+}
+interface Datos {
+  nombre: string;
+  categoria: string;
+  activo: boolean;
+  porciones: string | null;
+  margenObjetivo: string | null;
+  items: Item[];
+}
+
+/** Imita la cuenta del backend; la de verdad se prueba en EscandalloTest. */
+function costos(d: Pick<Datos, 'porciones' | 'margenObjetivo' | 'items'>) {
+  const items = d.items.map((i) => {
+    const insumo = INSUMOS.find((x) => x.id === i.ingredienteId)!;
+    const factor = i.unidad === 'G' ? 0.001 : 1;
+    const cantidad = i.cantidad === null ? null : Number(i.cantidad);
+    const merma = Number(i.merma ?? 0);
+    return {
+      ingredienteId: insumo.id,
+      nombre: insumo.nombre,
+      unidadInsumo: insumo.unidad,
+      precio: insumo.precio,
+      cantidad,
+      unidad: i.unidad,
+      merma,
+      neta: cantidad === null ? null : cantidad * (1 - merma / 100),
+      costo: cantidad === null ? null : cantidad * factor * insumo.precio,
+      peso: null as number | null,
+    };
+  });
+  const total = items.reduce((s, i) => s + (i.costo ?? 0), 0);
+  items.forEach((i) => (i.peso = total && i.costo !== null ? (i.costo / total) * 100 : null));
+  const listo = items.length > 0 && items.every((i) => i.costo !== null) && !!d.porciones;
+  const porcion = listo ? total / Number(d.porciones) : null;
+  return {
+    costo: listo ? total : null,
+    costoPorPorcion: porcion,
+    precioSugerido:
+      porcion !== null && d.margenObjetivo !== null
+        ? Math.round((porcion / (1 - Number(d.margenObjetivo) / 100)) * 100) / 100
+        : null,
+    items,
+  };
+}
+
+const json = (route: Route, cuerpo: unknown, status = 200) =>
+  route.fulfill({ status, json: cuerpo as object });
+
+async function entrar(page: Page, rol = 'DUENO') {
+  const platos = new Map<string, Datos & { foto: string | null }>();
+  const ver = (id: string) => {
+    const p = platos.get(id)!;
+    return {
+      id,
+      nombre: p.nombre,
+      categoria: p.categoria,
+      activo: p.activo,
+      foto: p.foto,
+      porciones: Number(p.porciones),
+      margenObjetivo: Number(p.margenObjetivo),
+      costos: costos(p),
+    };
+  };
+  await page.route(`${API}/me`, (r) => json(r, { id: 'u1', email: 'a@b.com', nombre: 'Ana' }));
+  await page.route(`${API}/me/negocios`, (r) =>
+    json(r, [{ id: 'n1', nombre: 'Donato', moneda: 'ARS', plan: 'BASICO', rol }]),
+  );
+  await page.route(/:8080\/ingredientes/, (r) => {
+    const buscar = new URL(r.request().url()).searchParams.get('buscar')!.toLowerCase();
+    const insumos = INSUMOS.filter((i) => i.nombre.toLowerCase().includes(buscar));
+    return json(r, { insumos, total: insumos.length });
+  });
+  await page.route(/:8080\/platos/, (r) => {
+    const url = new URL(r.request().url());
+    const [, , id, accion] = url.pathname.split('/');
+    const metodo = r.request().method();
+    if (id === 'calculo') return json(r, costos(r.request().postDataJSON() as Datos));
+    if (accion === 'foto') {
+      platos.get(id)!.foto = `data:image/png;base64,${FOTO.toString('base64')}`;
+      return json(r, { foto: platos.get(id)!.foto });
+    }
+    if (accion === 'duplicar') {
+      const original = platos.get(id)!;
+      platos.set('copia', { ...original, nombre: `${original.nombre} (copia)`, foto: null });
+      return json(r, ver('copia'), 201);
+    }
+    if (metodo === 'POST' || metodo === 'PUT') {
+      const clave = id ?? 'p1';
+      const datos = r.request().postDataJSON() as Datos;
+      platos.set(clave, { ...datos, foto: platos.get(clave)?.foto ?? null });
+      return json(r, ver(clave), id ? 200 : 201);
+    }
+    if (metodo === 'DELETE') {
+      platos.delete(id);
+      return r.fulfill({ status: 204 });
+    }
+    if (id) return json(r, ver(id));
+    const activo = url.searchParams.get('activo');
+    const lista = [...platos.keys()]
+      .map((clave) => ({ ...ver(clave), conReceta: !!platos.get(clave)!.items.length }))
+      .filter((p) => !activo || String(p.activo) === activo)
+      .map((p) => ({ ...p, costoPorPorcion: p.costos.costoPorPorcion }));
+    return json(r, { platos: lista, total: lista.length });
+  });
+  await page.goto('/ingresar');
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'scandalo.sesion',
+      JSON.stringify({ tokenAcceso: 'a', tokenRenovacion: 'r', vence: '2099-01-01T00:00:00Z' }),
+    ),
+  );
+  await page.goto('/menu');
+}
+
+const desborde = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+async function agregar(page: Page, insumo: string, cantidad: string) {
+  await page.getByRole('button', { name: 'Agregar insumo' }).click();
+  const ventana = page.getByRole('dialog');
+  await ventana.getByRole('searchbox').fill(insumo.slice(0, 4));
+  await ventana.getByRole('button', { name: insumo }).click();
+  await expect(ventana).toBeHidden();
+  const casillero = page.getByRole('textbox', { name: `Cantidad de ${insumo}` });
+  await expect(casillero).toBeFocused();
+  await casillero.fill(cantidad);
+}
+
+test('CU-21: crea un plato con foto, ve el costo, lo duplica y lo elimina', async ({ page }) => {
+  await entrar(page);
+  await expect(page.getByText('Todavía no cargaste platos.')).toBeVisible();
+  expect(await desborde(page)).toBeLessThanOrEqual(0);
+  await page.getByRole('link', { name: 'Crear el primero' }).click();
+
+  await page.getByLabel('Nombre').fill('Milanesa napolitana');
+  await agregar(page, 'Carne vacuna para milanesa', '200');
+  await page
+    .getByRole('combobox', { name: 'Unidad de Carne vacuna para milanesa' })
+    .selectOption('g');
+  await agregar(page, 'Papas', '0,25');
+  await page.getByRole('textbox', { name: 'Merma de Papas' }).fill('20');
+  await expect(page.getByText('Cantidad neta: 0,2 kg')).toBeVisible();
+  // 200 g a $ 8.400 el kg son $ 1.680 (CP-08.5).
+  await expect(page.getByRole('row', { name: /Carne vacuna/ })).toContainText('1.680');
+  await expect(page.getByRole('region', { name: 'Costo por porción' })).toContainText('1.930');
+  await expect(page.getByRole('region', { name: 'Precio sugerido' })).toContainText('5.514,29');
+  await expect(page.getByRole('region', { name: 'Composición del costo' })).toContainText('87,0%');
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'mila.png', mimeType: 'image/png', buffer: FOTO });
+  await expect(page.getByRole('img', { name: 'Foto del plato' })).toBeVisible();
+  expect(await desborde(page)).toBeLessThanOrEqual(0);
+
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByText('Plato guardado.')).toBeVisible();
+  await expect(page).toHaveURL(/\/menu\/p1$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Milanesa napolitana');
+
+  await page.getByRole('button', { name: 'Duplicar' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Milanesa napolitana (copia)');
+  await page.getByRole('button', { name: 'Eliminar plato' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click();
+
+  await expect(page).toHaveURL(/\/menu$/);
+  await expect(page.getByRole('listitem').filter({ hasText: 'Milanesa' })).toHaveCount(1);
+  await expect(page.getByRole('listitem').filter({ hasText: 'Milanesa' })).toContainText('1.930');
+  expect(await desborde(page)).toBeLessThanOrEqual(0);
+});
+
+test('CP-07: los valores fuera de rango se marcan y no se guardan', async ({ page }) => {
+  await entrar(page);
+  await page.getByRole('link', { name: 'Nuevo plato' }).first().click();
+  await page.getByLabel('Nombre').fill('Papas fritas');
+  await agregar(page, 'Papas', '0');
+  const invalidos = {
+    'Margen objetivo (%)': ['95,01', '95'],
+    Porciones: ['0', '1'],
+    'Merma de Papas': ['100', '99'],
+    'Cantidad de Papas': ['0', '0,001'],
+  };
+  for (const [campo, [malo]] of Object.entries(invalidos)) await page.getByLabel(campo).fill(malo);
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByText('Hay datos para corregir')).toBeVisible();
+  for (const [campo, [, bueno]] of Object.entries(invalidos)) {
+    await expect(page.getByLabel(campo)).toHaveAttribute('aria-invalid', 'true');
+    await page.getByLabel(campo).fill(bueno);
+    await expect(page.getByLabel(campo)).toHaveAttribute('aria-invalid', 'false');
+  }
+  expect(await desborde(page)).toBeLessThanOrEqual(0);
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByText('Plato guardado.')).toBeVisible();
+});
+
+test('CU-21: el Cocinero no entra al escandallo', async ({ page }) => {
+  await entrar(page, 'COCINERO');
+  await expect(page.getByText('Las recetas para la cocina todavía no')).toBeVisible();
+  await page.goto('/menu/nuevo');
+  await expect(page).toHaveURL(/\/dashboard$/);
+});

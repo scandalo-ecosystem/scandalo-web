@@ -14,6 +14,7 @@ import { DocumentoLegalPage } from './legal/documento-legal';
 import { MarcoPage } from './marco/marco';
 import { AltaNegocioPage } from './negocios/alta/alta-negocio';
 import type { RevisarPage } from './facturas/revisar';
+import type { EscandalloPage } from './menu/escandallo';
 import { ElegirNegocioPage } from './negocios/elegir/elegir-negocio';
 import {
   conGestion,
@@ -31,6 +32,14 @@ const proximamente = (path: string, titulo: string) => ({
   component: ProximamentePage,
   title: `Scandalo · ${titulo}`,
   data: { titulo },
+});
+
+const escandallo = (path: string, titulo: string) => ({
+  path,
+  loadComponent: () => import('./menu/escandallo').then((m) => m.EscandalloPage),
+  canActivate: [conGestion],
+  canDeactivate: [(pagina: EscandalloPage) => pagina.puedeSalir()],
+  title: `Scandalo · ${titulo}`,
 });
 
 export const routes: Routes = [
@@ -138,7 +147,13 @@ export const routes: Routes = [
             canActivate: [conGestion],
             title: 'Scandalo · Proveedores',
           },
-          proximamente('menu', 'Menú'),
+          {
+            path: 'menu',
+            loadComponent: () => import('./menu/menu').then((m) => m.MenuPage),
+            title: 'Scandalo · Menú',
+          },
+          escandallo('menu/nuevo', 'Nuevo plato'),
+          escandallo('menu/:id', 'Escandallo'),
           {
             path: 'facturas',
             loadComponent: () => import('./facturas/facturas').then((m) => m.FacturasPage),
