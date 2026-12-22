@@ -10,4 +10,10 @@ export const ICONOS: Record<string, string> = {
   alertas: 'M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4',
   agregar: 'M12 5v14M5 12h14',
   salir: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
+  buscar: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4',
+  editar: 'M4 20l1-4L16 5l3 3L8 19zM13 20h7',
+  archivo: 'M6 3h8l4 4v14H6zM14 3v4h4',
+  lista: 'M4 6h16M4 12h16M4 18h16',
+  cuadricula: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  mas: 'M5 12h.01M12 12h.01M19 12h.01',
 };

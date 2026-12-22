@@ -1,0 +1,65 @@
+<dialog #ventana aria-labelledby="titulo-precios" (close)="cerrado.emit()">
+  <form (submit)="$event.preventDefault(); guardar()" novalidate>
+    <h2 id="titulo-precios">Actualizar precios</h2>
+    <p class="ayuda">
+      Escribí el precio nuevo de los insumos que cambiaron. Queda en el historial como ajuste
+      manual.
+    </p>
+    <input
+      #caja
+      type="search"
+      aria-label="Buscar insumo"
+      placeholder="Buscar insumo..."
+      [value]="buscar()"
+      (input)="buscar.set(caja.value)"
+    />
+
+    @if (insumos()) {
+      <ul class="precios">
+        @for (i of visibles(); track i.id) {
+          <li>
+            <label [for]="'precio-' + i.id">
+              {{ i.nombre }}
+              <span class="ayuda">{{ precio(i) || 'Sin precio' }} · {{ unidades[i.unidad] }}</span>
+            </label>
+            <input
+              #casillero
+              [id]="'precio-' + i.id"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="Nuevo precio"
+              [value]="nuevos()[i.id] ?? ''"
+              [attr.aria-invalid]="invalidos().includes(i.id)"
+              (input)="escribir(i.id, casillero.value)"
+            />
+            @if (invalidos().includes(i.id)) {
+              <p class="error-campo" role="alert">{{ precioInvalido }}</p>
+            }
+          </li>
+        } @empty {
+          <li class="ayuda">
+            {{
+              buscar() ? 'No encontramos insumos con esa búsqueda.' : 'Todavía no cargaste insumos.'
+            }}
+          </li>
+        }
+      </ul>
+    } @else if (!aviso()) {
+      <p class="ayuda" role="status">Cargando…</p>
+    }
+
+    @if (aviso(); as a) {
+      <p class="aviso" role="alert">{{ a }}</p>
+    }
+    <div class="acciones">
+      <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
+      <button type="submit" class="principal" [disabled]="guardando() || !cargados().length">
+        {{
+          guardando()
+            ? 'Guardando…'
+            : 'Guardar ' + (cargados().length === 1 ? '1 precio' : cargados().length + ' precios')
+        }}
+      </button>
+    </div>
+  </form>
+</dialog>

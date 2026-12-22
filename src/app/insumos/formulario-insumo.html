@@ -1,0 +1,107 @@
+<dialog #ventana aria-labelledby="titulo-insumo" (close)="cerrado.emit()">
+  <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <h2 id="titulo-insumo">{{ insumo() ? 'Editar insumo' : 'Nuevo insumo' }}</h2>
+
+    <label for="nombre">Nombre</label>
+    <input
+      id="nombre"
+      formControlName="nombre"
+      maxlength="120"
+      autocomplete="off"
+      placeholder="Queso mozzarella"
+      [attr.aria-invalid]="!!error('nombre')"
+      aria-describedby="error-nombre"
+    />
+    <p class="error-campo" id="error-nombre" role="alert">{{ error('nombre') }}</p>
+
+    <div class="fila">
+      <div>
+        <label for="categoria">Categoría</label>
+        <select id="categoria" formControlName="categoria">
+          @for (c of categorias; track c.valor) {
+            <option [value]="c.valor">{{ c.texto }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label for="unidad">Unidad</label>
+        <select
+          id="unidad"
+          formControlName="unidad"
+          [attr.aria-invalid]="!!error('unidad')"
+          aria-describedby="ayuda-unidad"
+        >
+          <option value="" disabled>Elegí una</option>
+          @for (u of unidades; track u.valor) {
+            <option [value]="u.valor">{{ u.texto }}</option>
+          }
+        </select>
+        <div id="ayuda-unidad">
+          @if (error('unidad'); as e) {
+            <p class="error-campo" role="alert">{{ e }}</p>
+          } @else if (insumo()?.unidadFija) {
+            <p class="ayuda">No se puede cambiar: ya tiene precios o está en una receta.</p>
+          } @else if (sugerencia(); as s) {
+            <p class="ayuda">{{ s }}</p>
+          }
+        </div>
+      </div>
+    </div>
+
+    <label for="precio">Precio{{ nombreUnidad() ? ' por ' + nombreUnidad() : '' }}</label>
+    <input
+      id="precio"
+      formControlName="precio"
+      inputmode="decimal"
+      autocomplete="off"
+      placeholder="6.330,50"
+      [attr.aria-invalid]="!!error('precio')"
+      aria-describedby="ayuda-precio"
+    />
+    <div id="ayuda-precio">
+      @if (error('precio'); as e) {
+        <p class="error-campo" role="alert">{{ e }}</p>
+      } @else if (!insumo()) {
+        <p class="ayuda">Opcional: también se completa con la primera factura.</p>
+      }
+    </div>
+
+    @if (conStock()) {
+      <div class="fila">
+        <div>
+          <label for="minimo">Stock mínimo</label>
+          <input
+            id="minimo"
+            formControlName="stockMinimo"
+            inputmode="decimal"
+            autocomplete="off"
+            aria-describedby="error-minimo"
+          />
+          <p class="error-campo" id="error-minimo" role="alert">{{ error('stockMinimo') }}</p>
+        </div>
+        <div>
+          <label for="deseado">Stock deseado</label>
+          <input
+            id="deseado"
+            formControlName="stockDeseado"
+            inputmode="decimal"
+            autocomplete="off"
+            aria-describedby="error-deseado"
+          />
+          <p class="error-campo" id="error-deseado" role="alert">{{ error('stockDeseado') }}</p>
+        </div>
+      </div>
+      <p class="ayuda">Se usan para sugerir pedidos.</p>
+    }
+
+    @if (error(null); as e) {
+      <p class="aviso" role="alert">{{ e }}</p>
+    }
+    <div class="acciones">
+      <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
+      <button type="submit" class="principal" [disabled]="guardando()">
+        {{ guardando() ? 'Guardando…' : 'Guardar' }}
+      </button>
+    </div>
+  </form>
+</dialog>

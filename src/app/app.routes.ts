@@ -115,7 +115,11 @@ export const routes: Routes = [
         children: [
           { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
           { path: 'dashboard', component: DashboardPage, title: 'Scandalo · Dashboard' },
-          proximamente('insumos', 'Insumos'),
+          {
+            path: 'insumos',
+            loadComponent: () => import('./insumos/insumos').then((m) => m.InsumosPage),
+            title: 'Scandalo · Insumos',
+          },
           proximamente('proveedores', 'Proveedores'),
           proximamente('menu', 'Menú'),
           proximamente('facturas', 'Facturas'),

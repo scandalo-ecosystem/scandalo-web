@@ -1,0 +1,236 @@
+<header class="encabezado">
+  <div>
+    <h1>Insumos</h1>
+    <p class="subtitulo">Gestioná y controlá los costos de todos tus insumos</p>
+  </div>
+  <div class="herramientas">
+    <label class="buscador">
+      <app-icono nombre="buscar" />
+      <input
+        #caja
+        type="search"
+        aria-label="Buscar insumo"
+        placeholder="Buscar insumo..."
+        [value]="buscar()"
+        (input)="escribir(caja.value)"
+      />
+    </label>
+    @if (puedeGestionar()) {
+      <button
+        type="button"
+        class="nuevo"
+        #nuevo
+        (click)="abrir({ tipo: 'formulario', insumo: null }, nuevo)"
+      >
+        <app-icono nombre="agregar" /> Nuevo insumo
+      </button>
+    }
+  </div>
+</header>
+
+<section class="panel" aria-labelledby="titulo-listado">
+  <div class="cabecera">
+    <h2 id="titulo-listado">Listado de insumos</h2>
+    <select #filtro aria-label="Categoría" [value]="categoria()" (change)="filtrar(filtro.value)">
+      <option value="">Todas las categorías</option>
+      @for (c of categorias; track c.valor) {
+        <option [value]="c.valor">{{ c.texto }}</option>
+      }
+    </select>
+    <div class="vistas">
+      <button
+        type="button"
+        aria-label="Ver como lista"
+        [attr.aria-pressed]="!cuadricula()"
+        (click)="cuadricula.set(false)"
+      >
+        <app-icono nombre="lista" />
+      </button>
+      <button
+        type="button"
+        aria-label="Ver como cuadrícula"
+        [attr.aria-pressed]="cuadricula()"
+        (click)="cuadricula.set(true)"
+      >
+        <app-icono nombre="cuadricula" />
+      </button>
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="vacio" role="alert">
+      No pudimos cargar tus insumos.
+      <button type="button" class="enlace" (click)="recargar()">Reintentar</button>
+    </p>
+  } @else if (datos(); as d) {
+    @if (!d.total) {
+      <div class="vacio" role="status">
+        @if (filtrando()) {
+          No encontramos insumos con esa búsqueda.
+        } @else {
+          <p>Todavía no cargaste insumos.</p>
+          @if (puedeGestionar()) {
+            <button
+              type="button"
+              class="suave"
+              #primero
+              (click)="abrir({ tipo: 'formulario', insumo: null }, primero)"
+            >
+              Nuevo insumo
+            </button>
+          }
+        }
+      </div>
+    } @else {
+      <!-- Una sola lista: con columnas o en tarjetas (cuadrícula y celular). -->
+      <div class="listado" [class.cuadricula]="cuadricula()" role="table" aria-label="Insumos">
+        <div role="rowgroup" class="titulos">
+          <div role="row" class="renglon" [class.sin-costos]="!puedeGestionar()">
+            <span role="columnheader">Insumo</span>
+            <span role="columnheader">Categoría</span>
+            <span role="columnheader">Unidad</span>
+            @if (puedeGestionar()) {
+              <span role="columnheader">Precio actual</span>
+              <span role="columnheader">Última act.</span>
+              <span role="columnheader" aria-label="Acciones">Acc.</span>
+            }
+          </div>
+        </div>
+        <div role="rowgroup" class="renglones">
+          @for (i of d.insumos; track i.id) {
+            <div role="row" class="renglon" [class.sin-costos]="!puedeGestionar()">
+              <strong role="cell" class="nombre">{{ i.nombre }}</strong>
+              <span role="cell" class="categoria"
+                ><span class="etiqueta">{{ nombreCategoria[i.categoria] }}</span></span
+              >
+              <span role="cell" class="unidad">{{ nombreUnidad[i.unidad] }}</span>
+              @if (puedeGestionar()) {
+                <span role="cell" class="precio" [class.sin]="!i.precio">{{ precio(i) }}</span>
+                <span role="cell" class="fecha">{{
+                  i.actualizado ? (i.actualizado | date: 'dd/MM/yyyy') : '—'
+                }}</span>
+                <span role="cell" class="menu-fila">
+                  <button
+                    #puntos
+                    type="button"
+                    class="puntos"
+                    [attr.aria-label]="'Acciones de ' + i.nombre"
+                    [attr.aria-expanded]="menu() === i.id"
+                    (click)="alternarMenu(i.id)"
+                  >
+                    <app-icono nombre="mas" />
+                  </button>
+                  @if (menu() === i.id) {
+                    <span class="opciones">
+                      <button
+                        type="button"
+                        (click)="abrir({ tipo: 'formulario', insumo: i }, puntos)"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        (click)="abrir({ tipo: 'eliminar', insumo: i }, puntos)"
+                      >
+                        Eliminar
+                      </button>
+                    </span>
+                  }
+                </span>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="pie">
+        <p role="status">{{ rango() }}</p>
+        @if (paginas().length > 1) {
+          <nav aria-label="Páginas">
+            @for (n of paginas(); track $index) {
+              @if (n) {
+                <button
+                  type="button"
+                  [attr.aria-label]="'Página ' + n"
+                  [attr.aria-current]="n === pagina() ? 'page' : null"
+                  (click)="irA(n)"
+                >
+                  {{ n }}
+                </button>
+              } @else {
+                <span>…</span>
+              }
+            }
+          </nav>
+        }
+      </div>
+    }
+  } @else {
+    <p class="vacio" role="status">Cargando…</p>
+  }
+</section>
+
+@if (puedeGestionar()) {
+  <div class="atajos">
+    <div class="atajo">
+      <span class="redondo"><app-icono nombre="editar" /></span>
+      <div>
+        <h2>Actualizar precios</h2>
+        <p>Actualizá los precios de tus insumos manualmente.</p>
+        <button
+          type="button"
+          class="suave"
+          #actualizar
+          (click)="abrir({ tipo: 'precios' }, actualizar)"
+        >
+          Actualizar
+        </button>
+      </div>
+    </div>
+    <div class="atajo">
+      <span class="redondo verde"><app-icono nombre="archivo" /></span>
+      <div>
+        <h2>Importar factura</h2>
+        <p>Subí una factura y actualizá precios automáticamente.</p>
+        <a routerLink="/facturas" class="suave verde">Importar</a>
+      </div>
+    </div>
+    <div class="atajo">
+      <span class="redondo"><app-icono nombre="agregar" /></span>
+      <div>
+        <h2>Carga manual</h2>
+        <p>Agregá un nuevo insumo a tu inventario.</p>
+        <button
+          type="button"
+          class="suave"
+          #manual
+          (click)="abrir({ tipo: 'formulario', insumo: null }, manual)"
+        >
+          Nuevo insumo
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (ventana(); as v) {
+  @switch (v.tipo) {
+    @case ('formulario') {
+      <app-formulario-insumo
+        [insumo]="v.insumo"
+        (guardado)="recargar()"
+        (cerrado)="ventana.set(null)"
+      />
+    }
+    @case ('eliminar') {
+      <app-eliminar-insumo
+        [insumo]="v.insumo"
+        (eliminado)="recargar()"
+        (cerrado)="ventana.set(null)"
+      />
+    }
+    @case ('precios') {
+      <app-precios (guardado)="recargar()" (cerrado)="ventana.set(null)" />
+    }
+  }
+}
