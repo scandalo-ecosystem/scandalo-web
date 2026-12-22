@@ -13,6 +13,7 @@ import { EstadoPage } from './estado/estado';
 import { DocumentoLegalPage } from './legal/documento-legal';
 import { MarcoPage } from './marco/marco';
 import { AltaNegocioPage } from './negocios/alta/alta-negocio';
+import type { RevisarPage } from './facturas/revisar';
 import { ElegirNegocioPage } from './negocios/elegir/elegir-negocio';
 import {
   conGestion,
@@ -143,6 +144,13 @@ export const routes: Routes = [
             loadComponent: () => import('./facturas/facturas').then((m) => m.FacturasPage),
             canActivate: [conGestion],
             title: 'Scandalo · Facturas',
+          },
+          {
+            path: 'facturas/:id/revisar',
+            loadComponent: () => import('./facturas/revisar').then((m) => m.RevisarPage),
+            canActivate: [conGestion],
+            canDeactivate: [(pagina: RevisarPage) => pagina.puedeSalir()],
+            title: 'Scandalo · Revisar comprobante',
           },
           proximamente('reportes', 'Reportes y alertas'),
         ],

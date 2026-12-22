@@ -169,6 +169,20 @@ button {
   color: #b01c1c;
 }
 
+.revisar {
+  display: inline-block;
+  padding: 0.6rem 0.7rem;
+  color: #b84300;
+  text-decoration: underline;
+}
+
+.hecho {
+  padding: 0.8rem 1rem;
+  background: #e4f3e6;
+  color: #0b6b25;
+  border-radius: 10px;
+}
+
 .accion {
   display: flex;
 }

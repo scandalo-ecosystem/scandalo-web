@@ -32,6 +32,8 @@ export class FormularioProveedor implements OnInit {
 
   /** null para uno nuevo. */
   readonly proveedor = input<DetalleProveedor | null>(null);
+  /** Datos con los que empieza uno nuevo. */
+  readonly inicial = input<{ razonSocial: string; cuit: string } | null>(null);
   readonly creado = output<string>();
   readonly modificado = output<void>();
   readonly cerrado = output<void>();
@@ -55,7 +57,10 @@ export class FormularioProveedor implements OnInit {
 
   ngOnInit(): void {
     const p = this.proveedor();
-    if (!p) return;
+    if (!p) {
+      this.form.patchValue(this.inicial() ?? {});
+      return;
+    }
     this.form.setValue({
       razonSocial: p.razonSocial,
       cuit: p.cuit,

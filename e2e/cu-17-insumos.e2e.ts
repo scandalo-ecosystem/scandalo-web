@@ -76,7 +76,10 @@ async function abrir(page: Page, cantidad: number, rol = 'DUENO') {
       const datos = { ...d, precio: d.precio === null ? null : Number(d.precio) };
       const actual = insumos.find((i) => i.id === id);
       if (actual) Object.assign(actual, datos);
-      else insumos.unshift({ ...datos, id: 'nuevo', actualizado: null, unidadFija: false });
+      else {
+        insumos.unshift({ ...datos, id: 'nuevo', actualizado: null, unidadFija: false });
+        return json(route, { id: 'nuevo' }, 201);
+      }
     }
     return route.fulfill({ status: 204 });
   });

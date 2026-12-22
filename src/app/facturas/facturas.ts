@@ -1,9 +1,8 @@
-import { DatePipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
+import { DatePipe, Location } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, debounceTime, interval, switchMap } from 'rxjs';
-import { fallaDe } from '../insumos/errores';
 import { precioEnMoneda } from '../insumos/numeros';
 import { Paginado } from '../insumos/paginado';
 import { Icono } from '../marco/icono';
@@ -31,7 +30,7 @@ const ORIGENES = {
 /** Facturas (Figma 05 y 06, Manual 6.1 y 6.2, CU-08, ID-1, ID-5). */
 @Component({
   selector: 'app-facturas',
-  imports: [Carga, DatePipe, Descartar, Icono, Paginado],
+  imports: [Carga, DatePipe, Descartar, Icono, Paginado, RouterLink],
   templateUrl: './facturas.html',
   styleUrl: './facturas.scss',
 })
@@ -57,6 +56,10 @@ export class FacturasPage {
   readonly datos = signal<PaginaComprobantes | null>(null);
   readonly error = signal(false);
   readonly aviso = signal<string | null>(null);
+  /** Lo que se acaba de confirmar o descartar en la revisión. */
+  readonly hecho = signal(
+    (inject(Location).getState() as { aviso?: string } | null)?.aviso ?? null,
+  );
   readonly porDescartar = signal<Comprobante | null>(null);
   readonly filtrando = computed(() => !!this.estado() || !!this.buscar().trim());
 
@@ -129,21 +132,9 @@ export class FacturasPage {
     return c.estado === 'POR_REVISAR' || c.estado === 'CON_ERROR';
   }
 
-  /** La pestaña se abre antes de pedir el enlace: después, el navegador la bloquearía. */
   verOriginal(c: Comprobante): void {
     this.aviso.set(null);
-    const pestana = window.open('', '_blank');
-    if (pestana) pestana.opener = null;
-    this.servicio.original(c.id).subscribe({
-      next: ({ url }) => {
-        if (pestana) pestana.location.href = url;
-        else window.location.href = url;
-      },
-      error: (e: HttpErrorResponse) => {
-        pestana?.close();
-        this.aviso.set(fallaDe(e).texto);
-      },
-    });
+    this.servicio.abrirOriginal(c.id, (texto) => this.aviso.set(texto));
   }
 
   private mostrar(p: PaginaComprobantes): void {

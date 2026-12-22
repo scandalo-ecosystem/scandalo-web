@@ -33,6 +33,13 @@ import {
   Unidad,
 } from './servicio-insumos';
 
+export interface InsumoGuardado {
+  id: string;
+  nombre: string;
+  unidad: Unidad;
+  precio: number | null;
+}
+
 /** Alta y edición de un insumo (Manual 7.1, IN-1). Avisa con `guardado` y con `cerrado`. */
 @Component({
   selector: 'app-formulario-insumo',
@@ -47,7 +54,9 @@ export class FormularioInsumo implements OnInit {
 
   /** null para uno nuevo. */
   readonly insumo = input<Insumo | null>(null);
-  readonly guardado = output<void>();
+  /** Datos con los que empieza uno nuevo. */
+  readonly inicial = input<{ nombre: string; unidad: string } | null>(null);
+  readonly guardado = output<InsumoGuardado>();
   readonly cerrado = output<void>();
 
   readonly categorias = CATEGORIAS;
@@ -87,7 +96,10 @@ export class FormularioInsumo implements OnInit {
 
   ngOnInit(): void {
     const i = this.insumo();
-    if (!i) return;
+    if (!i) {
+      this.form.patchValue(this.inicial() ?? {});
+      return;
+    }
     this.form.setValue({
       nombre: i.nombre,
       categoria: i.categoria,
@@ -115,8 +127,13 @@ export class FormularioInsumo implements OnInit {
     this.falla.set(null);
     this.guardando.set(true);
     this.servicio.guardar(this.insumo()?.id ?? null, datos).subscribe({
-      next: () => {
-        this.guardado.emit();
+      next: (r) => {
+        this.guardado.emit({
+          id: this.insumo()?.id ?? (r as { id: string }).id,
+          nombre: datos.nombre,
+          unidad: datos.unidad as Unidad,
+          precio: datos.precio === null ? null : Number(datos.precio),
+        });
         this.cerrar();
       },
       error: (e: HttpErrorResponse) => {

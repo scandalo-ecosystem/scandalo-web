@@ -9,6 +9,10 @@
   </button>
 </header>
 
+@if (hecho(); as h) {
+  <p class="hecho" role="status">{{ h }}</p>
+}
+
 <app-carga #carga class="panel carga" (cargado)="cargado()" />
 
 <section class="panel" aria-labelledby="titulo-lista">
@@ -83,6 +87,14 @@
                 <span class="etiqueta" [class]="'etiqueta ' + c.estado">{{
                   estados[c.estado]
                 }}</span>
+                @if (c.estado === 'POR_REVISAR') {
+                  <a
+                    class="revisar"
+                    [routerLink]="['/facturas', c.id, 'revisar']"
+                    [attr.aria-label]="'Revisar ' + nombre(c)"
+                    >Revisar</a
+                  >
+                }
                 @if (c.motivo) {
                   <small>{{ c.motivo }}</small>
                 }

@@ -1,0 +1,507 @@
+import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Falla, fallaDe } from '../insumos/errores';
+import { FormularioInsumo } from '../insumos/formulario-insumo';
+import { escribirNumero, leerNumero, precioEnMoneda } from '../insumos/numeros';
+import { NOMBRE_UNIDAD, Unidad } from '../insumos/servicio-insumos';
+import { textoVariacion } from '../insumos/variacion';
+import { ServicioNegocios } from '../negocios/servicio-negocios';
+import { FormularioProveedor } from '../proveedores/formulario-proveedor';
+import { ServicioProveedores } from '../proveedores/servicio-proveedores';
+import {
+  Compra,
+  compatibles,
+  diferenciaTotal,
+  importe,
+  noCierra,
+  positivo,
+  preciosNuevos,
+} from './cuentas';
+import { Descartar } from './descartar';
+import { Original } from './original';
+import { Salir } from './salir';
+import {
+  DatosRevision,
+  InsumoVinculable,
+  ItemRevision,
+  OpcionProveedor,
+  Revision,
+  ServicioComprobantes,
+  TipoComprobante,
+} from './servicio-comprobantes';
+
+export const NO_EXISTE = 'No encontramos este comprobante.';
+export const FALTA_PROVEEDOR = 'Elegí el proveedor.';
+export const FALTA_NUMERO = 'Escribí el número del comprobante.';
+export const FECHA_INVALIDA = 'Revisá la fecha: no puede faltar ni ser futura.';
+export const FALTA_TOTAL = 'Escribí el total de la factura.';
+export const SIN_ITEMS = 'Tiene que quedar al menos un ítem en el comprobante.';
+export const ITEMS_INCOMPLETOS =
+  'Hay ítems para completar: están marcados en la lista. Si uno no es un insumo, dejalo afuera.';
+export const NUMERO_MAL_ESCRITO = 'Hay un número mal escrito. Usá la coma para los decimales.';
+const UNIDAD_MAL = 'Corregí la cantidad y la unidad: ';
+
+/** A partir de este cambio, el precio nuevo se resalta. */
+const CAMBIO_GRANDE = 50;
+
+/** Renglón en pantalla: los casilleros guardan lo que se escribe. */
+interface Item {
+  clave: number;
+  descripcion: string;
+  agregado: boolean;
+  cantidad: string;
+  unidad: Unidad | '';
+  precio: string;
+  /** Con punto decimal. */
+  subtotal: string | null;
+  dudoso: boolean;
+  excluido: boolean;
+  ingredienteId: string;
+  sugerido: boolean;
+}
+
+interface CambioDePrecio extends InsumoVinculable {
+  nuevo: number;
+  variacion: number | null;
+  grande: boolean;
+  /** Fecha de una factura posterior ya confirmada. */
+  posterior: string | null;
+}
+
+/** Hoy en Argentina, como lo escribe un casillero de fecha. */
+const hoy = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format();
+
+/** null si está vacío o mal escrito. */
+const numero = (t: string) => (t.trim() ? leerNumero(t) : null);
+const mal = (t: string) => t.trim() !== '' && leerNumero(t) === null;
+
+/** «SAL FINA X 500 G» → «Sal fina». */
+export function nombreSugerido(descripcion: string): string {
+  const sinEnvase = descripcion
+    .replace(/\s*(\bx\s*)?\d+([.,]\d+)?\s*(kgs?|grs?|g|lts?|l|ml|cc|un|u)\b.*$/i, '')
+    .trim();
+  const nombre = (sinEnvase || descripcion).toLowerCase();
+  return nombre.charAt(0).toUpperCase() + nombre.slice(1);
+}
+
+/** Revisión y confirmación de un comprobante (Figma 07, Manual 6.3, CU-10, ID-3). */
+@Component({
+  selector: 'app-revisar',
+  imports: [
+    DatePipe,
+    Descartar,
+    FormularioInsumo,
+    FormularioProveedor,
+    Original,
+    RouterLink,
+    Salir,
+  ],
+  templateUrl: './revisar.html',
+  styleUrl: './revisar.scss',
+  host: { '(window:beforeunload)': 'alCerrar($event)' },
+})
+export class RevisarPage {
+  private readonly servicio = inject(ServicioComprobantes);
+  private readonly proveedoresApi = inject(ServicioProveedores);
+  private readonly negocios = inject(ServicioNegocios);
+  private readonly router = inject(Router);
+  private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly negocio = this.negocios.activo()?.id;
+  private claves = 0;
+
+  readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
+  readonly hoy = hoy();
+  readonly unidades = Object.entries(NOMBRE_UNIDAD) as [Unidad, string][];
+  readonly nombreUnidad = NOMBRE_UNIDAD;
+
+  readonly leido = signal<Revision | null>(null);
+  readonly aviso = signal<string | null>(null);
+  readonly proveedores = signal<OpcionProveedor[]>([]);
+  readonly insumos = signal<InsumoVinculable[]>([]);
+
+  readonly tipo = signal<TipoComprobante>('FACTURA');
+  readonly proveedorId = signal('');
+  readonly numero = signal('');
+  readonly fecha = signal('');
+  readonly total = signal('');
+  readonly items = signal<Item[]>([]);
+  readonly dudas = signal<string[]>([]);
+  readonly repetido = signal<string | null>(null);
+
+  readonly sucio = signal(false);
+  readonly trabajando = signal<'guardar' | 'confirmar' | null>(null);
+  readonly falla = signal<Falla | null>(null);
+  readonly guardado = signal(false);
+  readonly ventana = signal<'descartar' | 'proveedor' | 'salir' | null>(null);
+  /** Renglón para el que se está creando un insumo. */
+  readonly nuevoPara = signal<Item | null>(null);
+  private responder: ((sale: boolean) => void) | null = null;
+
+  readonly factura = computed(() => this.tipo() === 'FACTURA');
+  readonly palabra = computed(() => (this.factura() ? 'factura' : 'remito'));
+  readonly cuit = computed(
+    () =>
+      this.proveedores().find((p) => p.id === this.proveedorId())?.cuit ??
+      this.leido()?.cuitLeido ??
+      '',
+  );
+  readonly sinDudas = computed(() => this.items().filter((i) => !i.dudoso).length);
+  private readonly porId = computed(() => new Map(this.insumos().map((i) => [i.id, i])));
+
+  readonly cambios = computed<CambioDePrecio[]>(() => {
+    if (!this.factura()) return [];
+    const compras = this.items()
+      .filter((i) => !this.problema(i) && !i.excluido)
+      .map((i): Compra => ({
+        ingredienteId: i.ingredienteId,
+        cantidad: leerNumero(i.cantidad)!,
+        unidad: i.unidad as Unidad,
+        subtotal: i.subtotal!,
+      }));
+    const unidades = new Map(this.insumos().map((i) => [i.id, i.unidad]));
+    return [...preciosNuevos(compras, unidades)]
+      .map(([id, nuevo]) => {
+        const insumo = this.porId().get(id)!;
+        const variacion = insumo.precio ? (nuevo / insumo.precio - 1) * 100 : null;
+        const posterior = insumo.ultimaFactura;
+        return {
+          ...insumo,
+          nuevo,
+          variacion,
+          grande: Math.abs(variacion ?? 0) >= CAMBIO_GRANDE,
+          posterior: posterior && this.fecha() && posterior > this.fecha() ? posterior : null,
+        };
+      })
+      .filter((c) => c.nuevo !== c.precio);
+  });
+
+  readonly diferencia = computed(() =>
+    diferenciaTotal(
+      this.items().map((i) => i.subtotal),
+      this.leido()?.impuestos?.toFixed(2) ?? null,
+      numero(this.total()),
+    ),
+  );
+
+  constructor() {
+    this.cargarProveedores();
+    this.servicio.revisar(this.id).subscribe({
+      next: (r) => this.mostrar(r),
+      error: (e: HttpErrorResponse) =>
+        this.aviso.set(e.status === 404 || e.status === 400 ? NO_EXISTE : fallaDe(e).texto),
+    });
+  }
+
+  private cargarProveedores(): void {
+    this.servicio.proveedores().subscribe({
+      next: (p) => this.proveedores.set(p),
+      error: () =>
+        this.falla.set({ campo: 'proveedor', texto: 'No pudimos cargar tus proveedores.' }),
+    });
+  }
+
+  private mostrar(r: Revision): void {
+    this.leido.set(r);
+    this.insumos.set(r.insumos);
+    this.tipo.set(r.tipo);
+    this.proveedorId.set(r.proveedorId ?? '');
+    this.numero.set(r.numero ?? '');
+    this.fecha.set(r.fecha ?? '');
+    this.total.set(escribirNumero(r.total));
+    // Reconocido por el CUIT, el proveedor ya no es una duda.
+    this.dudas.set(r.dudas.filter((d) => !(r.proveedorId && (d === 'proveedor' || d === 'cuit'))));
+    this.repetido.set(r.repetido);
+    this.items.set(r.items.map((i) => this.renglon(i)));
+  }
+
+  private renglon(i: ItemRevision): Item {
+    const cantidad = escribirNumero(i.cantidad, 3);
+    const precio = escribirNumero(i.precio);
+    return {
+      clave: this.claves++,
+      descripcion: i.descripcion,
+      agregado: false,
+      cantidad,
+      unidad: i.unidad ?? '',
+      precio,
+      subtotal: i.subtotal?.toFixed(2) ?? importe(numero(cantidad), numero(precio)),
+      dudoso: i.dudoso,
+      excluido: i.excluido,
+      ingredienteId: i.ingredienteId ?? (i.excluido ? '' : (i.sugerido ?? '')),
+      sugerido: !i.ingredienteId && !i.excluido && !!i.sugerido,
+    };
+  }
+
+  precio(v: number): string {
+    return precioEnMoneda(v, this.negocios.activo()?.moneda ?? 'ARS');
+  }
+
+  subtotal(i: Item): string {
+    return i.subtotal === null ? '—' : this.precio(Number(i.subtotal));
+  }
+
+  variacion = textoVariacion;
+
+  error(campo: string): string | null {
+    const f = this.falla();
+    return f?.campo === campo ? f.texto : null;
+  }
+
+  duda(campo: string): boolean {
+    return this.dudas().includes(campo);
+  }
+
+  mal = mal;
+  noCierra = (i: Item) => noCierra(numero(i.cantidad), numero(i.precio), i.subtotal);
+
+  /** Lo que falta para poder confirmar el renglón, o null. */
+  problema(i: Item): string | null {
+    if (i.excluido) return null;
+    const insumo = this.porId().get(i.ingredienteId);
+    if (!insumo) return 'Sin vincular: revisar';
+    if (i.unidad && !compatibles(i.unidad, insumo.unidad)) {
+      return `${UNIDAD_MAL}el insumo se mide en ${NOMBRE_UNIDAD[insumo.unidad]}.`;
+    }
+    if (!i.unidad || !positivo(numero(i.cantidad))) return 'Completá la cantidad y la unidad.';
+    if (this.factura() && !positivo(i.subtotal)) return 'Completá el precio.';
+    return null;
+  }
+
+  /** Cambia un dato del encabezado; ya no es dudoso. */
+  cambiar(campo: 'tipo' | 'numero' | 'fecha' | 'total', valor: string): void {
+    if (campo === 'tipo') this.tipo.set(valor as TipoComprobante);
+    else this[campo].set(valor);
+    this.tocar(campo);
+    if (campo === 'tipo' || campo === 'numero') this.repetido.set(null);
+  }
+
+  elegirProveedor(id: string): void {
+    this.proveedorId.set(id);
+    this.tocar('proveedor', 'cuit');
+    this.repetido.set(null);
+    if (id) this.sugerir(id);
+  }
+
+  /** Completa los renglones sin vincular con lo que se le compró antes a ese proveedor. */
+  private sugerir(proveedorId: string): void {
+    this.servicio.revisar(this.id, proveedorId).subscribe({
+      next: (r) => {
+        if (this.proveedorId() !== proveedorId) return;
+        const sugeridos = new Map(r.items.map((i) => [i.descripcion, i.sugerido]));
+        this.items.update((items) =>
+          items.map((i) => {
+            const sugerido = sugeridos.get(i.descripcion);
+            return i.ingredienteId || i.excluido || !sugerido || !this.porId().has(sugerido)
+              ? i
+              : { ...i, ingredienteId: sugerido, sugerido: true };
+          }),
+        );
+      },
+      // Sin sugerencias se puede seguir: cada ítem se vincula a mano.
+      error: () => undefined,
+    });
+  }
+
+  cambiarItem(clave: number, cambio: Partial<Item>): void {
+    this.items.update((items) =>
+      items.map((i) => {
+        if (i.clave !== clave) return i;
+        const nuevo = { ...i, ...cambio };
+        if ('cantidad' in cambio || 'precio' in cambio) {
+          nuevo.subtotal = importe(numero(nuevo.cantidad), numero(nuevo.precio));
+        }
+        if ('cantidad' in cambio || 'precio' in cambio || 'unidad' in cambio) nuevo.dudoso = false;
+        return nuevo;
+      }),
+    );
+    this.tocar();
+  }
+
+  vincular(clave: number, ingredienteId: string): void {
+    this.cambiarItem(clave, { ingredienteId, sugerido: false });
+  }
+
+  agregar(): void {
+    this.items.update((items) => [
+      ...items,
+      {
+        clave: this.claves++,
+        descripcion: '',
+        agregado: true,
+        cantidad: '',
+        unidad: '',
+        precio: '',
+        subtotal: null,
+        dudoso: false,
+        excluido: false,
+        ingredienteId: '',
+        sugerido: false,
+      },
+    ]);
+    this.tocar('items');
+  }
+
+  quitar(clave: number): void {
+    this.items.update((items) => items.filter((i) => i.clave !== clave));
+    this.tocar();
+  }
+
+  insumoCreado(i: { id: string; nombre: string; unidad: Unidad; precio: number | null }): void {
+    this.insumos.update((todos) =>
+      [...todos, { ...i, ultimaFactura: null }].sort((a, b) =>
+        a.nombre.localeCompare(b.nombre, 'es'),
+      ),
+    );
+    this.vincular(this.nuevoPara()!.clave, i.id);
+  }
+
+  inicialInsumo(i: Item): { nombre: string; unidad: string } {
+    return { nombre: nombreSugerido(i.descripcion), unidad: i.unidad };
+  }
+
+  proveedorCreado(id: string): void {
+    this.cargarProveedores();
+    this.elegirProveedor(id);
+  }
+
+  activar(id: string): void {
+    this.proveedoresApi.cambiarEstado(id, true).subscribe({
+      next: () => {
+        this.leido.update((r) => r && { ...r, inactivo: null });
+        this.proveedorCreado(id);
+      },
+      error: (e: HttpErrorResponse) =>
+        this.falla.set({ campo: 'proveedor', texto: fallaDe(e).texto }),
+    });
+  }
+
+  guardar(): void {
+    if (this.trabajando()) return;
+    const falla = this.malEscrito();
+    if (falla) return this.fallar(falla);
+    this.enviar('guardar', () => {
+      this.trabajando.set(null);
+      this.guardado.set(true);
+    });
+  }
+
+  confirmar(): void {
+    if (this.trabajando() || this.repetido()) return;
+    const falla = this.malEscrito() ?? this.incompleto();
+    if (falla) return this.fallar(falla);
+    const n = this.cambios().length;
+    const hecho = `${this.factura() ? 'Factura confirmada' : 'Remito confirmado'}.`;
+    const precios =
+      n === 0
+        ? ' Ningún precio cambió.'
+        : n === 1
+          ? ' Se actualizó el precio de 1 insumo.'
+          : ` Se actualizaron los precios de ${n} insumos.`;
+    this.enviar('confirmar', () => this.volver(hecho + precios));
+  }
+
+  volver(aviso?: string): void {
+    this.sucio.set(false);
+    void this.router.navigate(['/facturas'], { state: { aviso } });
+  }
+
+  /** Para la guarda de la ruta: pregunta si hay cambios sin guardar. */
+  puedeSalir(): boolean | Promise<boolean> {
+    // Si cambió de negocio, este comprobante ya no se puede guardar.
+    if (!this.sucio() || this.negocios.activo()?.id !== this.negocio) return true;
+    this.ventana.set('salir');
+    return new Promise((r) => (this.responder = r));
+  }
+
+  contestar(sale: boolean): void {
+    this.ventana.set(null);
+    this.responder?.(sale);
+    this.responder = null;
+  }
+
+  alCerrar(e: BeforeUnloadEvent): void {
+    if (this.sucio()) e.preventDefault();
+  }
+
+  private tocar(...campos: string[]): void {
+    this.dudas.update((d) => d.filter((c) => !campos.includes(c)));
+    this.falla.set(null);
+    this.guardado.set(false);
+    this.sucio.set(true);
+  }
+
+  private malEscrito(): Falla | null {
+    if (mal(this.total())) return { campo: 'total', texto: NUMERO_MAL_ESCRITO };
+    return this.items().some((i) => mal(i.cantidad) || mal(i.precio))
+      ? { campo: 'items', texto: NUMERO_MAL_ESCRITO }
+      : null;
+  }
+
+  private incompleto(): Falla | null {
+    const fecha = this.fecha();
+    if (!this.proveedorId()) return { campo: 'proveedor', texto: FALTA_PROVEEDOR };
+    if (!this.numero().trim()) return { campo: 'numero', texto: FALTA_NUMERO };
+    if (!fecha || fecha > this.hoy) return { campo: 'fecha', texto: FECHA_INVALIDA };
+    if (this.factura() && !positivo(numero(this.total()))) {
+      return { campo: 'total', texto: FALTA_TOTAL };
+    }
+    if (this.items().every((i) => i.excluido)) return { campo: 'items', texto: SIN_ITEMS };
+    return this.items().some((i) => this.problema(i))
+      ? { campo: 'items', texto: ITEMS_INCOMPLETOS }
+      : null;
+  }
+
+  /** Lleva el foco al dato que hay que corregir. */
+  private fallar(falla: Falla): void {
+    this.falla.set(falla);
+    const buscar = (s: string) => this.elemento.nativeElement.querySelector<HTMLElement>(s);
+    const renglon =
+      falla.campo === 'items' ? buscar('.item [aria-invalid=true], .item.falta select') : null;
+    (renglon ?? buscar(`#${falla.campo}`))?.focus();
+  }
+
+  private enviar(accion: 'guardar' | 'confirmar', listo: () => void): void {
+    this.trabajando.set(accion);
+    this.falla.set(null);
+    this.guardado.set(false);
+    // Lo que se escriba mientras se guarda vuelve a marcarlo como pendiente.
+    this.sucio.set(false);
+    this.servicio[accion === 'guardar' ? 'guardarBorrador' : 'confirmar'](
+      this.id,
+      this.datos(),
+    ).subscribe({
+      next: listo,
+      error: (e: HttpErrorResponse) => {
+        this.trabajando.set(null);
+        this.sucio.set(true);
+        const campos = ['proveedor', 'numero', 'fecha', 'total', 'items'];
+        this.falla.set(fallaDe(e, campos));
+      },
+    });
+  }
+
+  private datos(): DatosRevision {
+    return {
+      tipo: this.tipo(),
+      proveedorId: this.proveedorId() || null,
+      numero: this.numero().trim() || null,
+      fecha: this.fecha() || null,
+      total: numero(this.total()),
+      dudas: this.dudas(),
+      items: this.items().map((i) => ({
+        descripcion:
+          i.descripcion.trim() || this.porId().get(i.ingredienteId)?.nombre || 'Sin descripción',
+        cantidad: numero(i.cantidad),
+        unidad: i.unidad || null,
+        precio: numero(i.precio),
+        subtotal: i.subtotal,
+        dudoso: i.dudoso,
+        excluido: i.excluido,
+        ingredienteId: i.ingredienteId || null,
+      })),
+    };
+  }
+}

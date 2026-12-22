@@ -1,7 +1,9 @@
-import { HttpClient, HttpEvent } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpEvent } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { fallaDe } from '../insumos/errores';
+import { Unidad } from '../insumos/servicio-insumos';
 
 export type TipoComprobante = 'FACTURA' | 'REMITO';
 export type EstadoComprobante =
@@ -32,6 +34,71 @@ export interface PaginaComprobantes {
 export interface OpcionProveedor {
   id: string;
   razonSocial: string;
+  cuit: string;
+}
+
+export interface InsumoVinculable {
+  id: string;
+  nombre: string;
+  unidad: Unidad;
+  precio: number | null;
+  /** Fecha de su última factura confirmada. */
+  ultimaFactura: string | null;
+}
+
+export interface ItemRevision {
+  descripcion: string;
+  cantidad: number | null;
+  unidad: Unidad | null;
+  precio: number | null;
+  subtotal: number | null;
+  dudoso: boolean;
+  excluido: boolean;
+  ingredienteId: string | null;
+  /** Insumo propuesto si todavía no está vinculado. */
+  sugerido: string | null;
+}
+
+/** Un comprobante por revisar, con todo lo que muestra la pantalla (ID-3). */
+export interface Revision {
+  tipo: TipoComprobante;
+  origen: Comprobante['origen'];
+  cargado: string;
+  proveedorId: string | null;
+  proveedorLeido: string | null;
+  cuitLeido: string | null;
+  /** Está en la lista, pero desactivado. */
+  inactivo: { id: string; razonSocial: string } | null;
+  numero: string | null;
+  fecha: string | null;
+  total: number | null;
+  impuestos: number | null;
+  /** Campos del encabezado que se leyeron con dudas. */
+  dudas: string[];
+  /** Día en que ya se había cargado el mismo comprobante (ID-3.1). */
+  repetido: string | null;
+  items: ItemRevision[];
+  insumos: InsumoVinculable[];
+}
+
+/** Los números van como texto con punto decimal. */
+export interface DatosRevision {
+  tipo: TipoComprobante;
+  proveedorId: string | null;
+  numero: string | null;
+  fecha: string | null;
+  total: string | null;
+  dudas: string[];
+  items: {
+    descripcion: string;
+    cantidad: string | null;
+    unidad: string | null;
+    precio: string | null;
+    subtotal: string | null;
+    dudoso: boolean;
+    excluido: boolean;
+    ingredienteId: string | null;
+  }[];
 }
 
 export const POR_PAGINA = 8;
@@ -83,6 +150,37 @@ export class ServicioComprobantes {
   /** Enlace al original, que vence al minuto. */
   original(id: string): Observable<{ url: string }> {
     return this.http.get<{ url: string }>(`${this.url}/${id}/archivo`);
+  }
+
+  /** La pestaña se abre antes de pedir el enlace: después, el navegador la bloquearía. */
+  abrirOriginal(id: string, avisar: (texto: string) => void): void {
+    const pestana = window.open('', '_blank');
+    if (pestana) pestana.opener = null;
+    this.original(id).subscribe({
+      next: ({ url }) => {
+        if (pestana) pestana.location.href = url;
+        else window.location.href = url;
+      },
+      error: (e: HttpErrorResponse) => {
+        pestana?.close();
+        avisar(fallaDe(e).texto);
+      },
+    });
+  }
+
+  /** Con `proveedorId`, las sugerencias son las de ese proveedor. */
+  revisar(id: string, proveedorId?: string): Observable<Revision> {
+    return this.http.get<Revision>(`${this.url}/${id}`, {
+      params: proveedorId ? { proveedorId } : {},
+    });
+  }
+
+  guardarBorrador(id: string, datos: DatosRevision): Observable<void> {
+    return this.http.put<void>(`${this.url}/${id}`, datos);
+  }
+
+  confirmar(id: string, datos: DatosRevision): Observable<void> {
+    return this.http.post<void>(`${this.url}/${id}/confirmar`, datos);
   }
 
   proveedores(): Observable<OpcionProveedor[]> {
