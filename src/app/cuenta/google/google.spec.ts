@@ -65,6 +65,7 @@ describe('Ingreso con Google', () => {
       const url = new URL(navegar.mock.calls[0][0]);
       expect(url.origin + url.pathname).toBe(`${environment.supabaseUrl}/auth/v1/authorize`);
       expect(url.searchParams.get('provider')).toBe('google');
+      expect(url.searchParams.get('prompt')).toBe('select_account');
       expect(url.searchParams.get('redirect_to')).toBe(`${location.origin}/ingreso-google`);
       expect(url.searchParams.get('code_challenge')).toMatch(/^[\w-]{43}$/);
       expect(url.search).not.toContain(sessionStorage.getItem(CLAVE_VERIFICADOR)!);

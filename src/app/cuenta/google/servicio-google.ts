@@ -36,6 +36,8 @@ export class ServicioGoogle {
       redirect_to: `${this.documento.location.origin}/ingreso-google`,
       code_challenge: base64url(new Uint8Array(resumen)),
       code_challenge_method: 's256',
+      // En una computadora compartida, Google no entra solo con la última cuenta usada.
+      prompt: 'select_account',
     });
     this.navegar(`${environment.supabaseUrl}/auth/v1/authorize?${consulta}`);
   }
