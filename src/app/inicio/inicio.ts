@@ -37,7 +37,10 @@ import { ServicioSesion, Usuario } from '../sesion/sesion';
 })
 export class InicioPage {
   protected readonly sesion = inject(ServicioSesion);
-  readonly usuario = toSignal(this.sesion.usuario().pipe(catchError(() => of(null as Usuario | null))), {
-    initialValue: null,
-  });
+  readonly usuario = toSignal(
+    this.sesion.usuario().pipe(catchError(() => of(null as Usuario | null))),
+    {
+      initialValue: null,
+    },
+  );
 }

@@ -18,7 +18,8 @@ export const interceptorSesion: HttpInterceptorFn = (req, next) => {
   }
   const sesion = inject(ServicioSesion);
   const router = inject(Router);
-  const conToken = (d: DatosSesion) => req.clone({ setHeaders: { Authorization: `Bearer ${d.tokenAcceso}` } });
+  const conToken = (d: DatosSesion) =>
+    req.clone({ setHeaders: { Authorization: `Bearer ${d.tokenAcceso}` } });
   const vencida = (): Observable<never> => {
     sesion.limpiar();
     void router.navigateByUrl('/ingresar');
@@ -29,11 +30,13 @@ export const interceptorSesion: HttpInterceptorFn = (req, next) => {
 
   const datos = sesion.datos();
   if (!datos) return next(req);
-  const inicio = Date.parse(datos.vence) - Date.now() < MARGEN_MS ? renovarYEnviar() : next(conToken(datos));
+  const inicio =
+    Date.parse(datos.vence) - Date.now() < MARGEN_MS ? renovarYEnviar() : next(conToken(datos));
   return inicio.pipe(
     catchError((e: unknown) =>
-      e instanceof HttpErrorResponse && e.status === 401 && sesion.datos() ? renovarYEnviar() : throwError(() => e),
+      e instanceof HttpErrorResponse && e.status === 401 && sesion.datos()
+        ? renovarYEnviar()
+        : throwError(() => e),
     ),
   );
 };
-

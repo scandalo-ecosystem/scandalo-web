@@ -8,8 +8,18 @@ import { conSesion, sinSesion } from './sesion/guardas';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'inicio' },
-  { path: 'registro', component: RegistroPage, canActivate: [sinSesion], title: 'Scandalo · Creá tu cuenta' },
-  { path: 'ingresar', component: IngresarPage, canActivate: [sinSesion], title: 'Scandalo · Ingresá' },
+  {
+    path: 'registro',
+    component: RegistroPage,
+    canActivate: [sinSesion],
+    title: 'Scandalo · Creá tu cuenta',
+  },
+  {
+    path: 'ingresar',
+    component: IngresarPage,
+    canActivate: [sinSesion],
+    title: 'Scandalo · Ingresá',
+  },
   { path: 'inicio', component: InicioPage, canActivate: [conSesion], title: 'Scandalo' },
   {
     path: 'terminos',

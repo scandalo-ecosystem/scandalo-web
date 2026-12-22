@@ -39,12 +39,20 @@ export class ServicioSesion {
 
   ingresar(email: string, contrasena: string): Observable<void> {
     return this.http
-      .post<DatosSesion>(`${this.api}/auth/ingresar`, { email, contrasena }, { context: sinToken() })
+      .post<DatosSesion>(
+        `${this.api}/auth/ingresar`,
+        { email, contrasena },
+        { context: sinToken() },
+      )
       .pipe(map((d) => this.guardar(d)));
   }
 
   reenviarVerificacion(email: string): Observable<void> {
-    return this.http.post<void>(`${this.api}/auth/reenviar-verificacion`, { email }, { context: sinToken() });
+    return this.http.post<void>(
+      `${this.api}/auth/reenviar-verificacion`,
+      { email },
+      { context: sinToken() },
+    );
   }
 
   /** Renueva una sola vez aunque la pidan varias solicitudes a la vez; null si la sesión ya no sirve. */

@@ -14,11 +14,15 @@ describe('InicioPage', () => {
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     const http = TestBed.inject(HttpTestingController);
-    const salir = vi.spyOn(TestBed.inject(ServicioSesion), 'salir').mockImplementation(() => undefined);
+    const salir = vi
+      .spyOn(TestBed.inject(ServicioSesion), 'salir')
+      .mockImplementation(() => undefined);
     const fixture = TestBed.createComponent(InicioPage);
     await fixture.whenStable();
 
-    http.expectOne(`${environment.apiUrl}/me`).flush({ id: '1', email: 'ana@ejemplo.com', nombre: 'Ana' });
+    http
+      .expectOne(`${environment.apiUrl}/me`)
+      .flush({ id: '1', email: 'ana@ejemplo.com', nombre: 'Ana' });
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('h1')?.textContent).toContain('Hola, Ana');

@@ -61,7 +61,10 @@ describe('IngresarPage', () => {
   it('CP-01.1: ingresa y va al inicio', async () => {
     await abrir();
     await ingresar();
-    await responder({ tokenAcceso: 'a', tokenRenovacion: 'r', vence: new Date(Date.now() + 3e6).toISOString() }, 200);
+    await responder(
+      { tokenAcceso: 'a', tokenRenovacion: 'r', vence: new Date(Date.now() + 3e6).toISOString() },
+      200,
+    );
 
     expect(TestBed.inject(Router).url).toBe('/inicio');
   });
@@ -71,14 +74,19 @@ describe('IngresarPage', () => {
     await ingresar();
     await responder({ mensaje: 'Correo o contraseña incorrectos.', detalles: [] }, 401);
 
-    expect(el.querySelector('[role=alert]')?.textContent).toContain('Correo o contraseña incorrectos.');
+    expect(el.querySelector('[role=alert]')?.textContent).toContain(
+      'Correo o contraseña incorrectos.',
+    );
   });
 
   it('CP-01.4: informa a qué hora puede volver a intentar', async () => {
     await abrir();
     await ingresar();
     const iso = '2026-12-22T00:35:00Z';
-    await responder({ mensaje: 'Por seguridad, el ingreso quedó bloqueado por 15 minutos.', detalles: [iso] }, 423);
+    await responder(
+      { mensaje: 'Por seguridad, el ingreso quedó bloqueado por 15 minutos.', detalles: [iso] },
+      423,
+    );
 
     const alerta = el.querySelector('[role=alert]')?.textContent ?? '';
     expect(alerta).toContain('Por seguridad, el ingreso quedó bloqueado por 15 minutos.');
@@ -90,7 +98,8 @@ describe('IngresarPage', () => {
     await ingresar();
     await responder(
       {
-        mensaje: 'Tu cuenta todavía no está verificada. Abrí el correo que te enviamos o pedí uno nuevo.',
+        mensaje:
+          'Tu cuenta todavía no está verificada. Abrí el correo que te enviamos o pedí uno nuevo.',
         detalles: ['cuenta_sin_verificar'],
       },
       403,
@@ -111,7 +120,9 @@ describe('IngresarPage', () => {
     await ingresar();
     await responder(null, 503);
 
-    expect(el.querySelector('[role=alert]')?.textContent).toContain('No pudimos iniciar la sesión.');
+    expect(el.querySelector('[role=alert]')?.textContent).toContain(
+      'No pudimos iniciar la sesión.',
+    );
   });
 
   it('no envía con el formulario incompleto', async () => {

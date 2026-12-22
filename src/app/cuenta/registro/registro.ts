@@ -28,7 +28,9 @@ export class RegistroPage {
     aceptaDocumentos: [false, Validators.requiredTrue],
   });
 
-  private readonly valores = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
+  private readonly valores = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
 
   readonly mostrarContrasena = signal(false);
   readonly enviando = signal(false);
@@ -62,10 +64,18 @@ export class RegistroPage {
       error: (e: HttpErrorResponse) => {
         this.enviando.set(false);
         const cuerpo = (e.error ?? {}) as RespuestaError;
-        if (e.status === 400 && cuerpo.detalles?.length && cuerpo.detalles.every((d) => REGLAS.includes(d))) {
+        if (
+          e.status === 400 &&
+          cuerpo.detalles?.length &&
+          cuerpo.detalles.every((d) => REGLAS.includes(d))
+        ) {
           this.faltantesServidor.set(cuerpo.detalles);
         } else {
-          this.error.set(e.status === 409 || e.status === 400 ? (cuerpo.mensaje ?? ERROR_GENERICO) : ERROR_GENERICO);
+          this.error.set(
+            e.status === 409 || e.status === 400
+              ? (cuerpo.mensaje ?? ERROR_GENERICO)
+              : ERROR_GENERICO,
+          );
         }
       },
     });

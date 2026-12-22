@@ -38,3 +38,20 @@ jobs:
         run: npm test -- --watch=false
       - name: Compilar para producción
         run: npm run build
+
+  punta-a-punta:
+    # Playwright solo en los PR, para cuidar los minutos del plan gratuito (METODOLOGIA.md, sección 5).
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Instalar navegadores
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Pruebas punta a punta (Playwright)
+        run: npm run e2e

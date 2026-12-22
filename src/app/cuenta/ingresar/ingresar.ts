@@ -54,7 +54,9 @@ export class IngresarPage {
         this.enviando.set(false);
         const cuerpo = (e.error ?? {}) as RespuestaError;
         if (e.status === 423 && cuerpo.detalles?.[0]) {
-          this.error.set(`${cuerpo.mensaje} Podés volver a intentar a las ${hora(cuerpo.detalles[0])}.`);
+          this.error.set(
+            `${cuerpo.mensaje} Podés volver a intentar a las ${hora(cuerpo.detalles[0])}.`,
+          );
         } else if (e.status === 403 && cuerpo.detalles?.includes('cuenta_sin_verificar')) {
           this.sinVerificar.set(true);
           this.error.set(cuerpo.mensaje ?? ERROR_INGRESO);
@@ -77,5 +79,9 @@ export class IngresarPage {
 
 /** Hora local del dispositivo, por ejemplo 21:35. */
 export function hora(iso: string): string {
-  return new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+  return new Date(iso).toLocaleTimeString('es-AR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
 }

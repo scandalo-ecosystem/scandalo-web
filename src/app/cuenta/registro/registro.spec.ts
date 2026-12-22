@@ -49,8 +49,12 @@ describe('RegistroPage', () => {
     expect(texto).toContain('Creá tu cuenta');
     expect(texto).toContain('Al menos 8 caracteres, con letras y números.');
     expect(texto).toContain('Te vamos a enviar un correo para verificar la cuenta.');
-    expect(el.querySelector('a[href="/terminos"]')?.textContent).toContain('Términos y Condiciones');
-    expect(el.querySelector('a[href="/privacidad"]')?.textContent).toContain('Política de Privacidad');
+    expect(el.querySelector('a[href="/terminos"]')?.textContent).toContain(
+      'Términos y Condiciones',
+    );
+    expect(el.querySelector('a[href="/privacidad"]')?.textContent).toContain(
+      'Política de Privacidad',
+    );
   });
 
   it('E-4: sin aceptar los documentos el botón queda deshabilitado', async () => {

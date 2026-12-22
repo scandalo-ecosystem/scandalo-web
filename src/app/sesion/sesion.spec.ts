@@ -61,7 +61,9 @@ describe('Sesión', () => {
     preparar({ ...SESION, vence: enUnaHora() });
     TestBed.inject(HttpClient).get('https://otro.sitio/datos').subscribe();
 
-    expect(http.expectOne('https://otro.sitio/datos').request.headers.has('Authorization')).toBe(false);
+    expect(http.expectOne('https://otro.sitio/datos').request.headers.has('Authorization')).toBe(
+      false,
+    );
   });
 
   it('renueva antes de vencer y usa el token nuevo', () => {
@@ -81,7 +83,9 @@ describe('Sesión', () => {
     TestBed.inject(HttpClient).get(`${API}/me`).subscribe();
 
     http.expectOne(`${API}/me`).flush(null, { status: 401, statusText: 'Unauthorized' });
-    http.expectOne(`${API}/auth/renovar`).flush({ tokenAcceso: 'nuevo', tokenRenovacion: 'r2', vence: enUnaHora() });
+    http
+      .expectOne(`${API}/auth/renovar`)
+      .flush({ tokenAcceso: 'nuevo', tokenRenovacion: 'r2', vence: enUnaHora() });
     expect(http.expectOne(`${API}/me`).request.headers.get('Authorization')).toBe('Bearer nuevo');
   });
 
@@ -132,12 +136,16 @@ describe('Sesión', () => {
 
     TestBed.inject(ServicioSesion).datos.set({ ...SESION, vence: enUnaHora() });
     expect(TestBed.runInInjectionContext(() => conSesion({} as never, {} as never))).toBe(true);
-    expect(String(TestBed.runInInjectionContext(() => sinSesion({} as never, {} as never)))).toBe('/inicio');
+    expect(String(TestBed.runInInjectionContext(() => sinSesion({} as never, {} as never)))).toBe(
+      '/inicio',
+    );
   });
 
   it('ignora una sesión guardada dañada', () => {
     localStorage.setItem(CLAVE_SESION, '{no es json');
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
     http = TestBed.inject(HttpTestingController);
     expect(TestBed.inject(ServicioSesion).iniciada()).toBe(false);
   });

@@ -11,7 +11,13 @@
 
   <form [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
     <label for="email">Correo electrónico</label>
-    <input id="email" type="email" formControlName="email" autocomplete="email" placeholder="tu@correo.com" />
+    <input
+      id="email"
+      type="email"
+      formControlName="email"
+      autocomplete="email"
+      placeholder="tu@correo.com"
+    />
 
     <label for="contrasena">Contraseña</label>
     <div class="con-boton">
@@ -31,7 +37,9 @@
       <div class="error" role="alert">
         <p>{{ e }}</p>
         @if (sinVerificar()) {
-          <button type="button" class="enlace" (click)="reenviar()">Reenviar el correo de verificación</button>
+          <button type="button" class="enlace" (click)="reenviar()">
+            Reenviar el correo de verificación
+          </button>
           @if (reenviado(); as r) {
             <p class="reenviado">{{ r }}</p>
           }
@@ -44,5 +52,7 @@
     </button>
   </form>
 
-  <p class="legal">Al ingresar aceptás los Términos y Condiciones y la Política de Privacidad de Scandalo.</p>
+  <p class="legal">
+    Al ingresar aceptás los Términos y Condiciones y la Política de Privacidad de Scandalo.
+  </p>
 </app-diseno-cuenta>
