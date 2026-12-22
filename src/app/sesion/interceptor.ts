@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, catchError, switchMap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { NO_AUTORIZADO, ServicioAcceso } from '../acceso/servicio-acceso';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { DatosSesion, SIN_TOKEN, ServicioSesion } from './sesion';
 
@@ -19,6 +20,7 @@ export const interceptorSesion: HttpInterceptorFn = (req, next) => {
   }
   const sesion = inject(ServicioSesion);
   const router = inject(Router);
+  const acceso = inject(ServicioAcceso);
   const negocio = inject(ServicioNegocios).activo()?.id;
   const conToken = (d: DatosSesion) =>
     req.clone({
@@ -45,5 +47,18 @@ export const interceptorSesion: HttpInterceptorFn = (req, next) => {
         ? renovarYEnviar()
         : throwError(() => e),
     ),
+    catchError((e: unknown) => {
+      const detalles =
+        e instanceof HttpErrorResponse && e.status === 403
+          ? (e.error as { detalles?: string[] } | null)?.detalles
+          : null;
+      // Versión de prueba: el correo no está en la lista o lo sacaron. Vuelve a la puerta.
+      if (detalles?.includes(NO_AUTORIZADO)) {
+        sesion.limpiar();
+        acceso.rechazar();
+        void router.navigateByUrl('/acceso');
+      }
+      return throwError(() => e);
+    }),
   );
 };
