@@ -1,4 +1,4 @@
-import { expect, test } from './base';
+import { expect, sinGasto, test } from './base';
 
 /** CP-04.3, CP-04.4 e ID-2.1. Motivo del error y descarte, con el backend simulado. */
 const API = 'http://localhost:8080';
@@ -43,6 +43,7 @@ test('muestra por qué no se pudo leer y lo descarta', async ({ page }) => {
     }
     return r.fulfill({ json: { comprobantes: lista, encontrados: lista.length } });
   });
+  await sinGasto(page);
   await page.goto('/ingresar');
   await page.evaluate(() =>
     localStorage.setItem(

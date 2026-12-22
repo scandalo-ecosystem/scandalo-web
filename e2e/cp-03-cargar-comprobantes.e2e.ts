@@ -1,4 +1,4 @@
-import { Page, Route, expect, test } from './base';
+import { Page, Route, expect, sinGasto, test } from './base';
 
 /** CP-03 y CU-08. Carga de comprobantes, con el backend simulado (ID-1, ID-5). */
 const API = 'http://localhost:8080';
@@ -62,6 +62,7 @@ async function abrir(page: Page, rol = 'ENCARGADO') {
     }
     return json(route, { comprobantes: lista.slice(0, 8), encontrados: lista.length });
   });
+  await sinGasto(page);
   await page.goto('/ingresar');
   await page.evaluate(() =>
     localStorage.setItem(

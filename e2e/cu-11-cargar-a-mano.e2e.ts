@@ -1,4 +1,4 @@
-import { Page, expect, test } from './base';
+import { Page, expect, sinGasto, test } from './base';
 
 /** CU-11, ID-4 y CP-04.4. Cargar a mano, sin archivo o después de una lectura fallida, con el backend simulado. */
 const API = 'http://localhost:8080';
@@ -64,6 +64,7 @@ async function entrar(page: Page) {
     if (camino === '/nuevo') return r.fulfill({ json: VACIO });
     return r.fulfill({ json: { comprobantes: [CON_ERROR], encontrados: 1 } });
   });
+  await sinGasto(page);
   await page.goto('/ingresar');
   await page.evaluate(() =>
     localStorage.setItem(

@@ -13,7 +13,10 @@
   <p class="hecho" role="status">{{ h }}</p>
 }
 
-<app-carga #carga class="panel carga" (cargado)="cargado()" />
+<div class="arriba">
+  <app-carga #carga class="panel carga" (cargado)="cargado()" />
+  <app-gasto class="grande" />
+</div>
 
 <section class="panel" aria-labelledby="titulo-lista">
   <div class="cabecera">
@@ -31,6 +34,20 @@
         (input)="escribir(caja.value)"
       />
     </label>
+    <button
+      type="button"
+      class="filtros"
+      aria-controls="filtros"
+      [attr.aria-expanded]="verFiltros()"
+      (click)="verFiltros.set(!verFiltros())"
+    >
+      <app-icono nombre="filtro" /> Filtros{{ puestos() ? ' (' + puestos() + ')' : '' }}
+    </button>
+  </div>
+  <div id="filtros">
+    @if (verFiltros()) {
+      <app-filtros [valor]="filtros()" (cambio)="acotar($event)" />
+    }
   </div>
   <div class="pestanas" role="group" aria-label="Estado">
     @for (p of pestanas; track p.valor) {
@@ -111,7 +128,15 @@
                 <app-icono [nombre]="origenes[c.origen].icono" /> {{ origenes[c.origen].texto }}
               </span>
               <span role="cell" class="accion">
-                @if (c.origen !== 'MANUAL') {
+                @if (tieneDetalle(c)) {
+                  <a
+                    title="Ver detalle"
+                    [routerLink]="['/facturas', c.id]"
+                    [attr.aria-label]="'Ver detalle de ' + nombre(c)"
+                  >
+                    <app-icono nombre="ojo" />
+                  </a>
+                } @else if (c.origen !== 'MANUAL') {
                   <button
                     type="button"
                     title="Ver original"

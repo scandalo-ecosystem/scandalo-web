@@ -1,9 +1,5 @@
-/* Panel derecho de Insumos. Tonos de Figma, más intensos para que se distingan con daltonismo. */
+/* Panel derecho de Insumos. */
 :host {
-  --sube: #c43c3c;
-  --baja: #5fbf7f;
-  --igual: #c98500;
-  --viejo: #c9c5c1;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
   gap: 1.2rem;
@@ -26,11 +22,6 @@ h2 {
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
-
-  svg {
-    width: 7.5rem;
-    flex: none;
-  }
 }
 
 ul,
@@ -55,43 +46,22 @@ ul li {
   border-radius: 50%;
 }
 
-circle.sube {
-  stroke: var(--sube);
-}
-circle.baja {
-  stroke: var(--baja);
-}
-circle.igual {
-  stroke: var(--igual);
-}
-circle.viejo {
-  stroke: var(--viejo);
-}
-.punto.sube {
-  background: var(--sube);
-}
-.punto.baja {
-  background: var(--baja);
-}
-.punto.igual {
-  background: var(--igual);
-}
-.punto.viejo {
-  background: var(--viejo);
+.rosca {
+  position: relative;
 }
 
-text {
-  text-anchor: middle;
-  fill: var(--texto);
+.centro {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  font-size: 0.65rem;
+  line-height: 1.2;
 
-  &.numero {
-    font-size: 18px;
-    font-weight: 700;
-  }
-
-  &.total {
-    font-size: 9px;
-    fill: var(--texto-suave);
+  strong {
+    font-size: 1.25rem;
+    color: var(--texto);
   }
 }
 

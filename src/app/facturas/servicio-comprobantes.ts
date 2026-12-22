@@ -103,6 +103,60 @@ export interface DatosRevision {
   }[];
 }
 
+/** Quién confirmó o anuló y cuándo. */
+export interface Autor {
+  nombre: string | null;
+  momento: string;
+}
+
+/** Precio que dejó el comprobante; `null` en los otros dos es «sin precio». */
+export interface PrecioDeCompra {
+  insumoId: string;
+  insumo: string;
+  unidad: Unidad;
+  registrado: number;
+  vigente: number | null;
+  /** El que quedaría si se anula. */
+  alAnular: number | null;
+}
+
+/** Un comprobante confirmado o anulado (ID-5). */
+export interface DetalleComprobante {
+  estado: 'CONFIRMADO' | 'ANULADO';
+  tipo: TipoComprobante;
+  origen: Comprobante['origen'];
+  cargado: string;
+  proveedor: string | null;
+  cuit: string | null;
+  numero: string | null;
+  fecha: string | null;
+  total: number | null;
+  confirmado: Autor | null;
+  anulado: Autor | null;
+  items: {
+    descripcion: string;
+    cantidad: number | null;
+    unidad: Unidad | null;
+    precio: number | null;
+    subtotal: number | null;
+    excluido: boolean;
+    insumo: string | null;
+  }[];
+  precios: PrecioDeCompra[];
+}
+
+export interface GastoDelMes {
+  total: number;
+  partes: { categoria: string; monto: number; porcentaje: number }[];
+}
+
+/** Las fechas van como «2026-01-31»; vacío no filtra. */
+export interface Filtros {
+  desde: string;
+  hasta: string;
+  proveedorId: string;
+}
+
 export const POR_PAGINA = 8;
 
 /** Nombres del Manual, 6.2. */
@@ -136,12 +190,33 @@ export class ServicioComprobantes {
     });
   }
 
-  listar(c: {
-    buscar: string;
-    estado: EstadoComprobante | '';
-    pagina: number;
-  }): Observable<PaginaComprobantes> {
-    return this.http.get<PaginaComprobantes>(this.url, { params: c });
+  listar(
+    c: { buscar: string; estado: EstadoComprobante | ''; pagina: number } & Filtros,
+  ): Observable<PaginaComprobantes> {
+    const { buscar, estado, pagina, ...filtros } = c;
+    const puestos = Object.entries(filtros).filter(([, valor]) => valor);
+    return this.http.get<PaginaComprobantes>(this.url, {
+      params: { buscar, estado, pagina, ...Object.fromEntries(puestos) },
+    });
+  }
+
+  /** Uno confirmado o anulado; 409 si todavía se revisa. */
+  detalle(id: string): Observable<DetalleComprobante> {
+    return this.http.get<DetalleComprobante>(`${this.url}/${id}/detalle`);
+  }
+
+  /** Deshace la confirmación: los insumos vuelven a su precio anterior. */
+  anular(id: string): Observable<void> {
+    return this.http.post<void>(`${this.url}/${id}/anular`, null);
+  }
+
+  gasto(): Observable<GastoDelMes> {
+    return this.http.get<GastoDelMes>(`${this.url}/gasto`);
+  }
+
+  /** Los que tienen comprobantes, también los inactivos. */
+  proveedoresConComprobantes(): Observable<{ id: string; razonSocial: string }[]> {
+    return this.http.get<{ id: string; razonSocial: string }[]>(`${this.url}/proveedores`);
   }
 
   /** Borra uno que está por revisar o con error, con su archivo. */

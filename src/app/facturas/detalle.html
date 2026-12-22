@@ -1,0 +1,138 @@
+<nav class="migas" aria-label="Ubicación">
+  <a routerLink="/facturas">Facturas</a> <span aria-hidden="true">›</span>
+  {{ nombre() || 'Comprobante' }}
+</nav>
+
+@if (aviso(); as a) {
+  <h1>Comprobante</h1>
+  <p class="suave" role="alert">
+    {{ a }} <button type="button" class="enlace" (click)="cargar()">Reintentar</button>
+  </p>
+} @else if (datos(); as d) {
+  <header>
+    <h1>{{ nombre() }}</h1>
+    <span class="chip" [class.bien]="d.estado === 'CONFIRMADO'">{{ estados[d.estado] }}</span>
+    @if (d.estado === 'CONFIRMADO') {
+      <div #menu class="menu">
+        <button
+          #boton
+          type="button"
+          class="puntos"
+          aria-label="Más opciones"
+          aria-controls="opciones"
+          [attr.aria-expanded]="abierto()"
+          (click)="abierto.set(!abierto())"
+        >
+          <app-icono nombre="puntos" />
+        </button>
+        <div id="opciones">
+          @if (abierto()) {
+            <button type="button" (click)="anular()">Anular</button>
+          }
+        </div>
+      </div>
+    }
+  </header>
+
+  @if (hecho() && d.anulado) {
+    <p class="hecho" role="status">Comprobante anulado.</p>
+  }
+
+  <div class="columnas">
+    <section class="panel" aria-labelledby="titulo-datos">
+      <h2 id="titulo-datos">Datos del comprobante</h2>
+      <dl>
+        <div class="ancho">
+          <dt>Proveedor</dt>
+          <dd>{{ d.proveedor ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt>CUIT</dt>
+          <dd>{{ d.cuit ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt>Fecha</dt>
+          <dd>{{ d.fecha ? (d.fecha | date: 'dd/MM/yyyy') : '—' }}</dd>
+        </div>
+        <div>
+          <dt>Total</dt>
+          <dd>{{ importe(d.total) }}</dd>
+        </div>
+        @if (d.confirmado; as c) {
+          <div class="ancho">
+            <dt>Confirmado</dt>
+            <dd>
+              {{ c.momento | date: 'dd/MM/yyyy HH:mm' }}{{ c.nombre ? ' por ' + c.nombre : '' }}
+            </dd>
+          </div>
+        }
+        @if (d.anulado; as a) {
+          <div class="ancho">
+            <dt>Anulado</dt>
+            <dd>
+              {{ a.momento | date: 'dd/MM/yyyy HH:mm' }}{{ a.nombre ? ' por ' + a.nombre : '' }}
+            </dd>
+          </div>
+        }
+      </dl>
+
+      <h2>Ítems</h2>
+      <ul class="items" aria-label="Ítems">
+        @for (i of d.items; track $index) {
+          <li [class.afuera]="i.excluido">
+            <span class="descripcion">
+              <strong>{{ i.insumo && !i.excluido ? i.insumo : i.descripcion }}</strong>
+              @if (i.excluido) {
+                <small>Quedó afuera: no cuenta para los costos</small>
+              } @else if (i.insumo !== i.descripcion) {
+                <small>{{ i.descripcion }}</small>
+              }
+            </span>
+            <span>
+              {{ cantidad(i.cantidad) }} {{ i.unidad ? nombreUnidad[i.unidad] : '' }}
+              @if (i.precio !== null) {
+                <small>a {{ importe(i.precio) }}</small>
+              }
+            </span>
+            <strong class="subtotal">{{ importe(i.subtotal) }}</strong>
+          </li>
+        }
+      </ul>
+
+      @if (d.precios.length) {
+        <div class="recuadro">
+          <h2>{{ d.anulado ? 'Precios que había dejado' : 'Precios que dejó' }}</h2>
+          <ul>
+            @for (p of d.precios; track p.insumoId) {
+              <li>
+                <a [routerLink]="['/insumos', p.insumoId]">{{ p.insumo }}</a>:
+                {{ importe(p.registrado) }} por {{ nombreUnidad[p.unidad] }}
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </section>
+
+    @if (d.origen !== 'MANUAL') {
+      <section class="panel" aria-labelledby="titulo-imagen">
+        <h2 id="titulo-imagen">Imagen del comprobante</h2>
+        <app-original [id]="id" [pdf]="d.origen === 'PDF'" />
+      </section>
+    }
+  </div>
+
+  @if (anulando()) {
+    <app-anular
+      [id]="id"
+      [nombre]="nombre()"
+      [precios]="d.precios"
+      [moneda]="moneda()"
+      (hecho)="anulado()"
+      (cerrado)="anulando.set(false)"
+    />
+  }
+} @else {
+  <h1>Comprobante</h1>
+  <p class="suave" role="status">Cargando…</p>
+}

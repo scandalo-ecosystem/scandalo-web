@@ -1,4 +1,4 @@
-import { Page, expect, test } from './base';
+import { Page, expect, sinGasto, test } from './base';
 
 /** CP-05 y CP-05.4. Revisar y confirmar una factura, con el backend simulado. */
 const API = 'http://localhost:8080';
@@ -83,6 +83,7 @@ async function entrar(page: Page) {
     };
     return r.fulfill({ json: { comprobantes: [c], encontrados: 1 } });
   });
+  await sinGasto(page);
   await page.goto('/ingresar');
   await page.evaluate(() =>
     localStorage.setItem(

@@ -1,0 +1,115 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  Component,
+  ElementRef,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { fallaDe } from '../insumos/errores';
+import { precioEnMoneda } from '../insumos/numeros';
+import { NOMBRE_UNIDAD } from '../insumos/servicio-insumos';
+import { PrecioDeCompra, ServicioComprobantes } from './servicio-comprobantes';
+
+/** Qué le pasa a un insumo si se anula el comprobante. */
+export function consecuencia(p: PrecioDeCompra, moneda: string): string {
+  const precio = (n: number) => precioEnMoneda(n, moneda);
+  const unidad = `por ${NOMBRE_UNIDAD[p.unidad]}`;
+  if (p.vigente === null) return `${p.insumo} sigue sin precio.`;
+  if (p.vigente === p.alAnular) {
+    const motivo = p.vigente === p.registrado ? '' : ': su precio es posterior';
+    return `${p.insumo} sigue en ${precio(p.vigente)} ${unidad}${motivo}.`;
+  }
+  return p.alAnular === null
+    ? `${p.insumo} queda sin precio: no tenía uno anterior.`
+    : `${p.insumo} vuelve de ${precio(p.vigente)} a ${precio(p.alAnular)} ${unidad}.`;
+}
+
+/** Confirmación para anular un comprobante, con los precios que cambian (ID-5, CP-06). */
+@Component({
+  selector: 'app-anular',
+  template: `
+    <dialog #ventana aria-labelledby="titulo-anular" (close)="cerrado.emit()">
+      <h2 id="titulo-anular">¿Anular «{{ nombre() }}»?</h2>
+      @if (cambios().length) {
+        <ul class="cambios">
+          @for (c of cambios(); track $index) {
+            <li>{{ c }}</li>
+          }
+        </ul>
+      } @else {
+        <p>Ningún precio cambia.</p>
+      }
+      <p class="ayuda">
+        El comprobante queda en la lista como «Anulado». No se puede deshacer; si hace falta, lo
+        podés cargar de nuevo.
+      </p>
+      @if (aviso(); as a) {
+        <p class="aviso" role="alert">{{ a }}</p>
+      }
+      <div class="acciones">
+        <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
+        <button
+          type="button"
+          class="principal rojo"
+          [disabled]="trabajando()"
+          (click)="confirmar()"
+        >
+          Anular
+        </button>
+      </div>
+    </dialog>
+  `,
+  styleUrl: '../insumos/ventana.scss',
+  styles: `
+    .cambios {
+      margin: 0.8rem 0;
+      padding-left: 1.1rem;
+      max-height: 40dvh;
+      overflow-y: auto;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+  `,
+})
+export class Anular {
+  private readonly servicio = inject(ServicioComprobantes);
+  private readonly ventana = viewChild.required<ElementRef<HTMLDialogElement>>('ventana');
+
+  readonly id = input.required<string>();
+  readonly nombre = input.required<string>();
+  readonly precios = input.required<PrecioDeCompra[]>();
+  readonly moneda = input.required<string>();
+  readonly hecho = output<void>();
+  readonly cerrado = output<void>();
+  readonly trabajando = signal(false);
+  readonly aviso = signal<string | null>(null);
+  readonly cambios = computed(() => this.precios().map((p) => consecuencia(p, this.moneda())));
+
+  constructor() {
+    afterNextRender(() => this.ventana().nativeElement.showModal());
+  }
+
+  cerrar(): void {
+    this.ventana().nativeElement.close();
+  }
+
+  confirmar(): void {
+    this.trabajando.set(true);
+    this.aviso.set(null);
+    this.servicio.anular(this.id()).subscribe({
+      next: () => {
+        this.hecho.emit();
+        this.cerrar();
+      },
+      error: (e: HttpErrorResponse) => {
+        this.trabajando.set(false);
+        this.aviso.set(fallaDe(e).texto);
+      },
+    });
+  }
+}

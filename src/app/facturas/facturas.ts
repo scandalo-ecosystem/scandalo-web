@@ -9,10 +9,13 @@ import { Icono } from '../marco/icono';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { Carga } from './carga';
 import { Descartar } from './descartar';
+import { FiltrosLista, SIN_FILTROS } from './filtros';
+import { Gasto } from './gasto';
 import {
   Comprobante,
   ESTADOS,
   EstadoComprobante,
+  Filtros,
   POR_PAGINA,
   PaginaComprobantes,
   ServicioComprobantes,
@@ -30,7 +33,7 @@ const ORIGENES = {
 /** Facturas (Figma 05 y 06, Manual 6.1 y 6.2, CU-08, ID-1, ID-5). */
 @Component({
   selector: 'app-facturas',
-  imports: [Carga, DatePipe, Descartar, Icono, Paginado, RouterLink],
+  imports: [Carga, DatePipe, Descartar, FiltrosLista, Gasto, Icono, Paginado, RouterLink],
   templateUrl: './facturas.html',
   styleUrl: './facturas.scss',
 })
@@ -61,7 +64,12 @@ export class FacturasPage {
     (inject(Location).getState() as { aviso?: string } | null)?.aviso ?? null,
   );
   readonly porDescartar = signal<Comprobante | null>(null);
-  readonly filtrando = computed(() => !!this.estado() || !!this.buscar().trim());
+  readonly filtros = signal<Filtros>(SIN_FILTROS);
+  readonly verFiltros = signal(false);
+  readonly puestos = computed(() => Object.values(this.filtros()).filter(Boolean).length);
+  readonly filtrando = computed(
+    () => !!this.estado() || !!this.buscar().trim() || this.puestos() > 0,
+  );
 
   constructor() {
     this.consultas
@@ -72,6 +80,7 @@ export class FacturasPage {
               buscar: this.buscar().trim(),
               estado: this.estado(),
               pagina: this.pagina(),
+              ...this.filtros(),
             })
             .pipe(
               catchError(() => {
@@ -112,9 +121,16 @@ export class FacturasPage {
     this.irA(1);
   }
 
+  acotar(filtros: Filtros): void {
+    this.filtros.set(filtros);
+    this.irA(1);
+  }
+
   /** Lo recién subido queda a la vista, sin filtros que lo tapen. */
   cargado(): void {
     this.buscar.set('');
+    this.filtros.set(SIN_FILTROS);
+    this.verFiltros.set(false);
     this.filtrar('');
   }
 
@@ -126,6 +142,10 @@ export class FacturasPage {
     return c.total === null
       ? '—'
       : precioEnMoneda(c.total, this.negocios.activo()?.moneda ?? 'ARS');
+  }
+
+  tieneDetalle(c: Comprobante): boolean {
+    return c.estado === 'CONFIRMADO' || c.estado === 'ANULADO';
   }
 
   seDescarta(c: Comprobante): boolean {

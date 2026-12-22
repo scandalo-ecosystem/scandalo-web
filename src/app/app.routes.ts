@@ -153,6 +153,12 @@ export const routes: Routes = [
             title: 'Scandalo · Cargar a mano',
           },
           {
+            path: 'facturas/:id',
+            loadComponent: () => import('./facturas/detalle').then((m) => m.DetallePage),
+            canActivate: [conGestion],
+            title: 'Scandalo · Comprobante',
+          },
+          {
             path: 'facturas/:id/revisar',
             loadComponent: () => import('./facturas/revisar').then((m) => m.RevisarPage),
             canActivate: [conGestion],

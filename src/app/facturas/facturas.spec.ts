@@ -6,7 +6,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../environments/environment';
 import { ARCHIVO_INVALIDO, DEMASIADOS, NO_SE_SUBIO } from './carga';
 import { ESPERA_MS, FacturasPage } from './facturas';
-import { Comprobante, PaginaComprobantes } from './servicio-comprobantes';
+import { AL_REVES } from './filtros';
+import { Comprobante, GastoDelMes, PaginaComprobantes } from './servicio-comprobantes';
 
 const URL_API = `${environment.apiUrl}/comprobantes`;
 const SIN_LEER: Comprobante = {
@@ -35,6 +36,13 @@ const LEIDA: Comprobante = {
   total: 32150,
   estado: 'POR_REVISAR',
   origen: 'PDF',
+};
+const GASTO: GastoDelMes = {
+  total: 1000,
+  partes: [
+    { categoria: 'DESPENSA', monto: 600, porcentaje: 60 },
+    { categoria: 'LACTEOS', monto: 400, porcentaje: 40 },
+  ],
 };
 const PAGINA: PaginaComprobantes = { comprobantes: [SIN_LEER, LEIDA], encontrados: 2 };
 
@@ -89,6 +97,7 @@ describe('FacturasPage', () => {
     http
       .expectOne(`${environment.apiUrl}/proveedores/activos`)
       .flush([{ id: 'p1', razonSocial: 'Mayorista Central' }]);
+    http.expectOne(`${URL_API}/gasto`).flush(GASTO);
   });
 
   afterEach(() => {
@@ -107,6 +116,60 @@ describe('FacturasPage', () => {
     expect(texto()).toMatch(/\$\s?32\.150/);
     const etiquetas = [...el.querySelectorAll('.etiqueta')].map((e) => e.textContent?.trim());
     expect(etiquetas).toEqual(['En proceso', 'Por revisar']);
+  });
+
+  it('ID-5: gasto del mes por categoría, con nombre, monto y porcentaje', async () => {
+    lista();
+    await estable();
+    const panel = el.querySelector('app-gasto')!;
+    const renglones = [...panel.querySelectorAll('li')].map((l) => l.textContent?.trim());
+    expect(renglones[0]).toMatch(/Despensa: \$\s?600 \(60%\)/);
+    expect(renglones[1]).toMatch(/Lácteos: \$\s?400 \(40%\)/);
+    expect(panel.querySelectorAll('circle')).toHaveLength(2);
+  });
+
+  it('ID-5: filtra por fecha y proveedor, y avisa si las fechas están al revés', async () => {
+    const poner = async (id: string, valor: string) => {
+      const campo = el.querySelector<HTMLInputElement | HTMLSelectElement>(`#filtro-${id}`)!;
+      campo.value = valor;
+      campo.dispatchEvent(new Event(id === 'proveedor' ? 'change' : 'input'));
+      await estable();
+    };
+    expect(lista().has('desde')).toBe(false);
+    await estable();
+    await tocar('Filtros');
+    http.expectOne(`${URL_API}/proveedores`).flush([{ id: 'p9', razonSocial: 'Viejo' }]);
+    await estable();
+    await poner('desde', '0202-01-10');
+    http.expectNone((q) => q.url === URL_API);
+    await poner('desde', '2026-01-10');
+    expect(lista().get('desde')).toBe('2026-01-10');
+    await poner('hasta', '2026-01-01');
+    expect(texto()).toContain(AL_REVES);
+    http.expectNone((q) => q.url === URL_API);
+    await poner('hasta', '2026-01-31');
+    expect(texto()).not.toContain(AL_REVES);
+    lista();
+    await poner('proveedor', 'p9');
+    const p = lista({ comprobantes: [], encontrados: 0 });
+    expect([p.get('desde'), p.get('hasta'), p.get('proveedorId')]).toEqual([
+      '2026-01-10',
+      '2026-01-31',
+      'p9',
+    ]);
+    await estable();
+    expect(boton('Filtros (3)')).toBeTruthy();
+    expect(texto()).toContain('No encontramos comprobantes con esa búsqueda.');
+    await tocar('Quitar filtros');
+    expect(lista().has('proveedorId')).toBe(false);
+  });
+
+  it('ID-5: el ojo de un confirmado o anulado abre su detalle', async () => {
+    lista({ comprobantes: [{ ...LEIDA, estado: 'CONFIRMADO' }], encontrados: 1 });
+    await estable();
+    const ojo = el.querySelector('[aria-label="Ver detalle de Factura MM-002154"]')!;
+    expect(ojo.getAttribute('href')).toBe('/facturas/c2');
+    expect(el.querySelector('[title="Ver original"]')).toBeNull();
   });
 
   it('ID-5: pestañas, buscador, vacío y reintento', async () => {
