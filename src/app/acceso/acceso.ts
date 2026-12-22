@@ -38,6 +38,13 @@ export const ERROR_ACCESO = 'No pudimos completar la acción. Intentá nuevament
     </app-diseno-cuenta>
   `,
   styleUrl: '../cuenta/registro/registro.scss',
+  // «desarrolladores» no entra en 360 px con las tipografías más anchas de algunos celulares.
+  styles: `
+    h1 {
+      font-size: clamp(1.5rem, 7vw, 2.4rem);
+      overflow-wrap: anywhere;
+    }
+  `,
 })
 export class AccesoPage {
   private readonly acceso = inject(ServicioAcceso);

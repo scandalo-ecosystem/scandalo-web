@@ -20,6 +20,8 @@ test('si el servidor falla, avisa y al reintentar entra', async ({ page }) => {
       JSON.stringify({ tokenAcceso: 'a', tokenRenovacion: 'r', vence: '2099-01-01T00:00:00Z' }),
     ),
   );
+  // Cuenta solo la carga del panel: la puerta de desarrolladores y los negocios.
+  pedidos = 0;
   await page.goto('/dashboard');
   await expect(page.getByRole('alert')).toHaveText(
     'No pudimos completar la acción. Intentá nuevamente en unos minutos.',
