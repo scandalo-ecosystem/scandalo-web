@@ -8,7 +8,7 @@ import { interceptorSesion } from '../sesion/interceptor';
 import { ServicioSesion } from '../sesion/sesion';
 import { AccesoPage, ERROR_ACCESO } from './acceso';
 import { conAcceso, sinAcceso } from './guardas';
-import { CLAVE_ACCESO, ERROR_NO_AUTORIZADO, NO_AUTORIZADO } from './servicio-acceso';
+import { CLAVE_ACCESO, ERROR_NO_AUTORIZADO, NO_AUTORIZADO, VIGENCIA_MS } from './servicio-acceso';
 
 const URL_ACCESO = `${environment.apiUrl}/acceso-desarrolladores`;
 
@@ -45,6 +45,9 @@ describe('Acceso de desarrolladores', () => {
 
   const el = () => harness.fixture.nativeElement as HTMLElement;
   const alerta = () => el().querySelector('[role=alert]')?.textContent?.trim();
+
+  const ultimoUso = () => Number(localStorage.getItem(CLAVE_ACCESO));
+  const usadoHace = (ms: number) => localStorage.setItem(CLAVE_ACCESO, String(Date.now() - ms));
 
   async function abrir(ruta: string, activo: boolean | null): Promise<void> {
     const fin = router.navigateByUrl(ruta);
@@ -89,8 +92,28 @@ describe('Acceso de desarrolladores', () => {
     req.flush(null, { status: 204, statusText: 'x' });
     await harness.fixture.whenStable();
     expect(router.url).toBe('/ingresar');
-    expect(localStorage.getItem(CLAVE_ACCESO)).toBe('1');
+    expect(ultimoUso()).toBeGreaterThan(Date.now() - 5_000);
     expect(TestBed.inject(ServicioSesion).iniciada()).toBe(false);
+  });
+
+  it('con uso en los últimos 10 minutos no lo pide, y cada uso renueva el plazo', async () => {
+    usadoHace(VIGENCIA_MS - 5_000);
+    await router.navigateByUrl('/ingresar');
+    expect(router.url).toBe('/ingresar');
+    expect(ultimoUso()).toBeGreaterThan(Date.now() - 5_000);
+
+    usadoHace(VIGENCIA_MS - 5_000);
+    document.dispatchEvent(new Event('keydown'));
+    expect(ultimoUso()).toBeGreaterThan(Date.now() - 5_000);
+  });
+
+  it('después de 10 minutos sin uso lo vuelve a pedir, aunque toque la pantalla', async () => {
+    usadoHace(VIGENCIA_MS + 1_000);
+    const antes = ultimoUso();
+    document.dispatchEvent(new Event('pointerdown'));
+    expect(ultimoUso()).toBe(antes);
+    await abrir('/ingresar', true);
+    expect(router.url).toBe('/acceso');
   });
 
   it('un correo ajeno no pasa, y avisa si el servidor falla', async () => {
@@ -110,7 +133,7 @@ describe('Acceso de desarrolladores', () => {
   });
 
   it('si lo sacan de la lista con la sesión abierta, la cierra y vuelve a la puerta', async () => {
-    localStorage.setItem(CLAVE_ACCESO, '1');
+    usadoHace(0);
     const sesion = TestBed.inject(ServicioSesion);
     sesion.iniciar({ tokenAcceso: 'a', tokenRenovacion: 'r', vence: '2099-01-01T00:00:00Z' });
     TestBed.inject(HttpClient)
