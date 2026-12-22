@@ -4,28 +4,34 @@
 </nav>
 
 @if (aviso(); as a) {
-  <h1>Revisar comprobante</h1>
+  <h1>{{ id ? 'Revisar comprobante' : 'Cargar a mano' }}</h1>
   <p class="vacio" role="alert">{{ a }} <a routerLink="/facturas">Volver a Facturas</a></p>
 } @else if (leido(); as l) {
   <header>
     <div>
-      <h1>Revisar {{ palabra() }}</h1>
+      <h1>{{ aMano() ? 'Cargar' : 'Revisar' }} {{ palabra() }}</h1>
       <p class="suave">
-        Controlá los datos leídos y vinculá cada ítem a un insumo antes de confirmar.
+        {{
+          aMano()
+            ? 'Completá los datos del comprobante y elegí el insumo de cada ítem.'
+            : 'Controlá los datos leídos y vinculá cada ítem a un insumo antes de confirmar.'
+        }}
       </p>
     </div>
-    <span class="chip pendiente">Pendiente de revisión</span>
+    @if (!aMano()) {
+      <span class="chip pendiente">Pendiente de revisión</span>
+    }
   </header>
 
   @if (repetido(); as r) {
     <p class="franja mala" role="alert">
       Este comprobante ya fue cargado el {{ r | date: 'dd/MM/yyyy' }}. No se puede confirmar de
-      nuevo: descartalo, o corregí el proveedor o el número si se leyeron mal.
+      nuevo: descartalo, o corregí el proveedor o el número si están mal.
     </p>
   }
 
   <div class="columnas">
-    @if (l.origen !== 'MANUAL') {
+    @if (id && l.origen !== 'MANUAL') {
       <section class="panel imagen" aria-labelledby="titulo-imagen">
         <div class="cabecera">
           <h2 id="titulo-imagen">Imagen del comprobante</h2>
@@ -37,10 +43,10 @@
       </section>
     }
 
-    <section class="panel datos" aria-labelledby="titulo-datos">
+    <section class="panel datos" aria-labelledby="titulo-datos" [inert]="!id && !!trabajando()">
       <div class="cabecera">
-        <h2 id="titulo-datos">Datos leídos</h2>
-        @if (items().length) {
+        <h2 id="titulo-datos">{{ aMano() ? 'Datos del comprobante' : 'Datos leídos' }}</h2>
+        @if (items().length && !aMano()) {
           <span class="chip" [class.bien]="sinDudas() === items().length">
             Lectura: {{ sinDudas() }} de {{ items().length }} ítems sin dudas
           </span>
@@ -149,16 +155,19 @@
 
       <ul class="items" aria-labelledby="items">
         @for (i of items(); track i.clave) {
-          @let nombre = i.descripcion || 'ítem nuevo';
+          @let nombre = aMano() ? 'ítem ' + ($index + 1) : i.descripcion || 'ítem nuevo';
           @let falta = problema(i);
           <li
             class="item"
-            [class.falta]="falta"
+            [class.falta]="resaltar(i)"
+            [attr.data-falta]="marca(i)"
             [class.dudoso]="i.dudoso"
             [class.afuera]="i.excluido"
           >
             <div class="descripcion">
-              @if (i.agregado) {
+              @if (aMano()) {
+                <strong>Ítem {{ $index + 1 }}</strong>
+              } @else if (i.agregado) {
                 <input
                   #des
                   maxlength="200"
@@ -284,7 +293,13 @@
             }
           </li>
         } @empty {
-          <li class="vacio">No encontramos ítems en la lectura. Agregalos a mano.</li>
+          <li class="vacio">
+            {{
+              aMano()
+                ? 'Todavía no hay ítems.'
+                : 'No encontramos ítems en la lectura. Agregalos a mano.'
+            }}
+          </li>
         }
       </ul>
       <button type="button" class="enlace agregar" (click)="agregar()">+ Agregar ítem</button>
@@ -295,6 +310,9 @@
           El total no coincide con la suma de los ítems ({{ precio(d.suma) }}): hay una diferencia
           de {{ precio(d.diferencia) }}. Controlá las cantidades y los precios; se puede confirmar
           igual.
+          @if (puedeSerIva()) {
+            Puede ser el IVA u otros impuestos.
+          }
         </p>
       }
 
@@ -345,10 +363,20 @@
         <p class="nota bien" role="status">Borrador guardado. Podés seguir más tarde.</p>
       }
       <div class="acciones">
-        <button type="button" [disabled]="trabajando()" (click)="ventana.set('descartar')">
-          Descartar
-        </button>
-        <button type="button" class="suave-naranja" [disabled]="trabajando()" (click)="guardar()">
+        @if (id) {
+          <button type="button" [disabled]="trabajando()" (click)="ventana.set('descartar')">
+            Descartar
+          </button>
+        } @else {
+          <a routerLink="/facturas">Cancelar</a>
+        }
+        <button
+          id="guardar"
+          type="button"
+          class="suave-naranja"
+          [disabled]="trabajando()"
+          (click)="guardar()"
+        >
           {{ trabajando() === 'guardar' ? 'Guardando…' : 'Guardar borrador' }}
         </button>
         <button
@@ -366,7 +394,7 @@
   @switch (ventana()) {
     @case ('descartar') {
       <app-descartar
-        [id]="id"
+        [id]="id!"
         [nombre]="(factura() ? 'Factura ' : 'Remito ') + (numero() || 'sin número')"
         (hecho)="volver('Comprobante descartado.')"
         (cerrado)="ventana.set(null)"
@@ -380,7 +408,10 @@
       />
     }
     @case ('salir') {
-      <app-salir (respuesta)="contestar($event)" />
+      <app-salir
+        [seguir]="aMano() ? 'Seguir cargando' : 'Seguir revisando'"
+        (respuesta)="contestar($event)"
+      />
     }
   }
   @if (nuevoPara(); as i) {
@@ -391,6 +422,6 @@
     />
   }
 } @else {
-  <h1>Revisar comprobante</h1>
+  <h1>{{ id ? 'Revisar comprobante' : 'Cargar a mano' }}</h1>
   <p class="vacio" role="status">Cargando…</p>
 }

@@ -317,9 +317,13 @@ select {
   padding-top: 1rem;
   border-top: 1px solid var(--borde);
 
-  button {
+  button,
+  a {
+    display: grid;
+    place-content: center;
     flex: 1 1 9rem;
     min-height: 3rem;
+    text-decoration: none;
     font: inherit;
     font-weight: 600;
     color: var(--texto);

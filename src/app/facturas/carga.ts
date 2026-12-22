@@ -9,6 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { EMPTY, catchError } from 'rxjs';
 import { RespuestaError } from '../cuenta/servicio-cuenta';
 import { Icono } from '../marco/icono';
@@ -34,7 +35,7 @@ const sirve = (f: File) =>
 /** Subir facturas y remitos (CU-08, ID-1; Figma 05 y 06). */
 @Component({
   selector: 'app-carga',
-  imports: [Icono],
+  imports: [Icono, RouterLink],
   templateUrl: './carga.html',
   styleUrl: './carga.scss',
 })

@@ -79,6 +79,8 @@ export interface Revision {
   repetido: string | null;
   items: ItemRevision[];
   insumos: InsumoVinculable[];
+  /** No hay datos leídos: los completa el usuario (ID-4). */
+  aMano: boolean;
 }
 
 /** Los números van como texto con punto decimal. */
@@ -173,6 +175,21 @@ export class ServicioComprobantes {
     return this.http.get<Revision>(`${this.url}/${id}`, {
       params: proveedorId ? { proveedorId } : {},
     });
+  }
+
+  /** Formulario vacío para cargar a mano (ID-4). */
+  nuevo(): Observable<Revision> {
+    return this.http.get<Revision>(`${this.url}/nuevo`);
+  }
+
+  /** Crea un borrador sin archivo. */
+  crear(datos: DatosRevision): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>(`${this.url}/manuales`, datos);
+  }
+
+  /** Crea y confirma; si no se puede, no queda nada. */
+  crearConfirmado(datos: DatosRevision): Observable<void> {
+    return this.http.post<void>(`${this.url}/manuales/confirmar`, datos);
   }
 
   guardarBorrador(id: string, datos: DatosRevision): Observable<void> {

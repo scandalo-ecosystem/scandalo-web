@@ -1,4 +1,4 @@
-import { Component, ElementRef, afterNextRender, output, viewChild } from '@angular/core';
+import { Component, ElementRef, afterNextRender, input, output, viewChild } from '@angular/core';
 
 /** Pregunta antes de perder lo corregido. */
 @Component({
@@ -9,7 +9,7 @@ import { Component, ElementRef, afterNextRender, output, viewChild } from '@angu
       <p class="ayuda">Se pierden los cambios que hiciste desde la última vez que guardaste.</p>
       <div class="acciones">
         <button type="button" class="secundario" (click)="cerrar(true)">Salir sin guardar</button>
-        <button type="button" class="principal" (click)="cerrar(false)">Seguir revisando</button>
+        <button type="button" class="principal" (click)="cerrar(false)">{{ seguir() }}</button>
       </div>
     </dialog>
   `,
@@ -18,6 +18,7 @@ import { Component, ElementRef, afterNextRender, output, viewChild } from '@angu
 export class Salir {
   private readonly ventana = viewChild.required<ElementRef<HTMLDialogElement>>('ventana');
 
+  readonly seguir = input('Seguir revisando');
   readonly respuesta = output<boolean>();
   protected sale = false;
 

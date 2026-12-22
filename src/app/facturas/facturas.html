@@ -95,6 +95,14 @@
                     >Revisar</a
                   >
                 }
+                @if (c.estado === 'CON_ERROR') {
+                  <a
+                    class="revisar"
+                    [routerLink]="['/facturas', c.id, 'revisar']"
+                    [attr.aria-label]="'Cargar a mano ' + nombre(c)"
+                    >Cargar a mano</a
+                  >
+                }
                 @if (c.motivo) {
                   <small>{{ c.motivo }}</small>
                 }

@@ -275,6 +275,14 @@ button {
     text-align: right;
   }
 
+  /* El enlace va debajo del estado, para que el nombre tenga lugar. */
+  .estado {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    max-width: 11rem;
+  }
+
   .accion {
     justify-self: end;
   }

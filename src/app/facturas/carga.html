@@ -98,6 +98,13 @@
   }
 </div>
 
+@if (!elegidos().length) {
+  <p class="a-mano">
+    ¿No tenés foto ni archivo?
+    <a routerLink="/facturas/nueva" [queryParams]="{ tipo: tipo() }">Cargar a mano</a>
+  </p>
+}
+
 @if (error(); as e) {
   <div class="error" role="alert">
     <p>{{ e }}</p>

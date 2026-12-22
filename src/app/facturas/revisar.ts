@@ -1,7 +1,16 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Observable } from 'rxjs';
 import { Falla, fallaDe } from '../insumos/errores';
 import { FormularioInsumo } from '../insumos/formulario-insumo';
 import { escribirNumero, leerNumero, precioEnMoneda } from '../insumos/numeros';
@@ -41,6 +50,8 @@ export const SIN_ITEMS = 'Tiene que quedar al menos un ítem en el comprobante.'
 export const ITEMS_INCOMPLETOS =
   'Hay ítems para completar: están marcados en la lista. Si uno no es un insumo, dejalo afuera.';
 export const NUMERO_MAL_ESCRITO = 'Hay un número mal escrito. Usá la coma para los decimales.';
+export const FALTAN_ITEMS = 'Agregá al menos un ítem.';
+export const A_MANO_INCOMPLETOS = 'Hay ítems para completar: están marcados en la lista.';
 const UNIDAD_MAL = 'Corregí la cantidad y la unidad: ';
 
 /** A partir de este cambio, el precio nuevo se resalta. */
@@ -78,6 +89,10 @@ const hoy = () =>
 const numero = (t: string) => (t.trim() ? leerNumero(t) : null);
 const mal = (t: string) => t.trim() !== '' && leerNumero(t) === null;
 
+/** Renglón agregado en el que no se escribió nada: no cuenta. */
+const vacio = (i: Item) =>
+  i.agregado && !(i.descripcion || i.ingredienteId || i.cantidad || i.unidad || i.precio);
+
 /** «SAL FINA X 500 G» → «Sal fina». */
 export function nombreSugerido(descripcion: string): string {
   const sinEnvase = descripcion
@@ -87,7 +102,10 @@ export function nombreSugerido(descripcion: string): string {
   return nombre.charAt(0).toUpperCase() + nombre.slice(1);
 }
 
-/** Revisión y confirmación de un comprobante (Figma 07, Manual 6.3, CU-10, ID-3). */
+/**
+ * Revisión y confirmación de un comprobante (Figma 07, Manual 6.3, CU-10, ID-3). También lo carga a mano,
+ * sin archivo o con uno que no se pudo leer (Manual 6.4, CU-11, ID-4).
+ */
 @Component({
   selector: 'app-revisar',
   imports: [
@@ -112,7 +130,13 @@ export class RevisarPage {
   private readonly negocio = this.negocios.activo()?.id;
   private claves = 0;
 
-  readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
+  private readonly ruta = inject(ActivatedRoute).snapshot;
+  private readonly inyector = inject(Injector);
+  private readonly recienCreado =
+    (inject(Location).getState() as { creado?: boolean } | null)?.creado ?? false;
+
+  /** null si se está cargando a mano y todavía no se guardó. */
+  readonly id = this.ruta.paramMap.get('id');
   readonly hoy = hoy();
   readonly unidades = Object.entries(NOMBRE_UNIDAD) as [Unidad, string][];
   readonly nombreUnidad = NOMBRE_UNIDAD;
@@ -140,6 +164,7 @@ export class RevisarPage {
   readonly nuevoPara = signal<Item | null>(null);
   private responder: ((sale: boolean) => void) | null = null;
 
+  readonly aMano = computed(() => this.leido()?.aMano ?? !this.id);
   readonly factura = computed(() => this.tipo() === 'FACTURA');
   readonly palabra = computed(() => (this.factura() ? 'factura' : 'remito'));
   readonly cuit = computed(
@@ -186,9 +211,18 @@ export class RevisarPage {
     ),
   );
 
+  /** A mano no se piden los impuestos: el total puede traerlos. */
+  readonly puedeSerIva = computed(
+    () =>
+      this.aMano() &&
+      this.factura() &&
+      Number(numero(this.total())) > (this.diferencia()?.suma ?? Infinity),
+  );
+
   constructor() {
     this.cargarProveedores();
-    this.servicio.revisar(this.id).subscribe({
+    const pedido = this.id ? this.servicio.revisar(this.id) : this.servicio.nuevo();
+    pedido.subscribe({
       next: (r) => this.mostrar(r),
       error: (e: HttpErrorResponse) =>
         this.aviso.set(e.status === 404 || e.status === 400 ? NO_EXISTE : fallaDe(e).texto),
@@ -206,7 +240,8 @@ export class RevisarPage {
   private mostrar(r: Revision): void {
     this.leido.set(r);
     this.insumos.set(r.insumos);
-    this.tipo.set(r.tipo);
+    const pedido = this.id ? null : this.ruta.queryParamMap.get('tipo');
+    this.tipo.set(pedido === 'REMITO' ? pedido : r.tipo);
     this.proveedorId.set(r.proveedorId ?? '');
     this.numero.set(r.numero ?? '');
     this.fecha.set(r.fecha ?? '');
@@ -215,6 +250,12 @@ export class RevisarPage {
     this.dudas.set(r.dudas.filter((d) => !(r.proveedorId && (d === 'proveedor' || d === 'cuit'))));
     this.repetido.set(r.repetido);
     this.items.set(r.items.map((i) => this.renglon(i)));
+    if (r.aMano && !r.items.length) this.items.set([this.enBlanco()]);
+    if (this.recienCreado) {
+      this.guardado.set(true);
+      // Sigue donde estaba: el formulario se volvió a abrir con la dirección del borrador.
+      afterNextRender(() => this.buscar('#guardar')?.focus(), { injector: this.inyector });
+    }
   }
 
   private renglon(i: ItemRevision): Item {
@@ -223,7 +264,7 @@ export class RevisarPage {
     return {
       clave: this.claves++,
       descripcion: i.descripcion,
-      agregado: false,
+      agregado: this.aMano(),
       cantidad,
       unidad: i.unidad ?? '',
       precio,
@@ -261,13 +302,18 @@ export class RevisarPage {
   problema(i: Item): string | null {
     if (i.excluido) return null;
     const insumo = this.porId().get(i.ingredienteId);
-    if (!insumo) return 'Sin vincular: revisar';
+    if (!insumo) return this.aMano() ? 'Elegí el insumo' : 'Sin vincular: revisar';
     if (i.unidad && !compatibles(i.unidad, insumo.unidad)) {
       return `${UNIDAD_MAL}el insumo se mide en ${NOMBRE_UNIDAD[insumo.unidad]}.`;
     }
     if (!i.unidad || !positivo(numero(i.cantidad))) return 'Completá la cantidad y la unidad.';
     if (this.factura() && !positivo(i.subtotal)) return 'Completá el precio.';
     return null;
+  }
+
+  /** Un renglón en blanco no se marca hasta que se intenta confirmar. */
+  resaltar(i: Item): boolean {
+    return !!this.problema(i) && (!vacio(i) || !!this.error('items'));
   }
 
   /** Cambia un dato del encabezado; ya no es dudoso. */
@@ -282,12 +328,12 @@ export class RevisarPage {
     this.proveedorId.set(id);
     this.tocar('proveedor', 'cuit');
     this.repetido.set(null);
-    if (id) this.sugerir(id);
+    if (id && !this.aMano()) this.sugerir(id);
   }
 
   /** Completa los renglones sin vincular con lo que se le compró antes a ese proveedor. */
   private sugerir(proveedorId: string): void {
-    this.servicio.revisar(this.id, proveedorId).subscribe({
+    this.servicio.revisar(this.id!, proveedorId).subscribe({
       next: (r) => {
         if (this.proveedorId() !== proveedorId) return;
         const sugeridos = new Map(r.items.map((i) => [i.descripcion, i.sugerido]));
@@ -321,27 +367,34 @@ export class RevisarPage {
   }
 
   vincular(clave: number, ingredienteId: string): void {
-    this.cambiarItem(clave, { ingredienteId, sugerido: false });
+    const unidad = this.items().find((i) => i.clave === clave)?.unidad;
+    this.cambiarItem(clave, {
+      ingredienteId,
+      sugerido: false,
+      // Lo más común es comprar en la unidad del insumo; se puede cambiar.
+      unidad: unidad || (this.porId().get(ingredienteId)?.unidad ?? ''),
+    });
   }
 
   agregar(): void {
-    this.items.update((items) => [
-      ...items,
-      {
-        clave: this.claves++,
-        descripcion: '',
-        agregado: true,
-        cantidad: '',
-        unidad: '',
-        precio: '',
-        subtotal: null,
-        dudoso: false,
-        excluido: false,
-        ingredienteId: '',
-        sugerido: false,
-      },
-    ]);
+    this.items.update((items) => [...items, this.enBlanco()]);
     this.tocar('items');
+  }
+
+  private enBlanco(): Item {
+    return {
+      clave: this.claves++,
+      descripcion: '',
+      agregado: true,
+      cantidad: '',
+      unidad: '',
+      precio: '',
+      subtotal: null,
+      dudoso: false,
+      excluido: false,
+      ingredienteId: '',
+      sugerido: false,
+    };
   }
 
   quitar(clave: number): void {
@@ -382,7 +435,14 @@ export class RevisarPage {
     if (this.trabajando()) return;
     const falla = this.malEscrito();
     if (falla) return this.fallar(falla);
-    this.enviar('guardar', () => {
+    this.enviar('guardar', (creado) => {
+      if (creado) {
+        void this.router.navigate(['/facturas', creado.id, 'revisar'], {
+          replaceUrl: true,
+          state: { creado: true },
+        });
+        return;
+      }
       this.trabajando.set(null);
       this.guardado.set(true);
     });
@@ -448,31 +508,47 @@ export class RevisarPage {
     if (this.factura() && !positivo(numero(this.total()))) {
       return { campo: 'total', texto: FALTA_TOTAL };
     }
-    if (this.items().every((i) => i.excluido)) return { campo: 'items', texto: SIN_ITEMS };
-    return this.items().some((i) => this.problema(i))
-      ? { campo: 'items', texto: ITEMS_INCOMPLETOS }
+    const items = this.items().filter((i) => !vacio(i));
+    if (items.every((i) => i.excluido)) {
+      return { campo: 'items', texto: this.aMano() ? FALTAN_ITEMS : SIN_ITEMS };
+    }
+    return items.some((i) => this.problema(i))
+      ? { campo: 'items', texto: this.aMano() ? A_MANO_INCOMPLETOS : ITEMS_INCOMPLETOS }
       : null;
   }
 
   /** Lleva el foco al dato que hay que corregir. */
   private fallar(falla: Falla): void {
     this.falla.set(falla);
-    const buscar = (s: string) => this.elemento.nativeElement.querySelector<HTMLElement>(s);
     const renglon =
-      falla.campo === 'items' ? buscar('.item [aria-invalid=true], .item.falta select') : null;
-    (renglon ?? buscar(`#${falla.campo}`))?.focus();
+      falla.campo === 'items'
+        ? (this.buscar('.item [aria-invalid=true]') ??
+          this.buscar('.item[data-falta=lleno] select') ??
+          this.buscar('.item[data-falta] select'))
+        : null;
+    (renglon ?? this.buscar(`#${falla.campo}`))?.focus();
   }
 
-  private enviar(accion: 'guardar' | 'confirmar', listo: () => void): void {
+  private buscar(selector: string): HTMLElement | null {
+    return this.elemento.nativeElement.querySelector<HTMLElement>(selector);
+  }
+
+  /** Para llevar el foco primero a los renglones empezados. */
+  marca(i: Item): string | null {
+    if (!this.problema(i)) return null;
+    return vacio(i) ? 'vacio' : 'lleno';
+  }
+
+  private enviar(
+    accion: 'guardar' | 'confirmar',
+    listo: (creado: { id: string } | void) => void,
+  ): void {
     this.trabajando.set(accion);
     this.falla.set(null);
     this.guardado.set(false);
     // Lo que se escriba mientras se guarda vuelve a marcarlo como pendiente.
     this.sucio.set(false);
-    this.servicio[accion === 'guardar' ? 'guardarBorrador' : 'confirmar'](
-      this.id,
-      this.datos(),
-    ).subscribe({
+    this.pedido(accion).subscribe({
       next: listo,
       error: (e: HttpErrorResponse) => {
         this.trabajando.set(null);
@@ -483,7 +559,20 @@ export class RevisarPage {
     });
   }
 
+  private pedido(accion: 'guardar' | 'confirmar'): Observable<{ id: string } | void> {
+    const datos = this.datos();
+    if (!this.id) {
+      return accion === 'guardar'
+        ? this.servicio.crear(datos)
+        : this.servicio.crearConfirmado(datos);
+    }
+    return accion === 'guardar'
+      ? this.servicio.guardarBorrador(this.id, datos)
+      : this.servicio.confirmar(this.id, datos);
+  }
+
   private datos(): DatosRevision {
+    const nombre = (i: Item) => this.porId().get(i.ingredienteId)?.nombre;
     return {
       tipo: this.tipo(),
       proveedorId: this.proveedorId() || null,
@@ -491,17 +580,20 @@ export class RevisarPage {
       fecha: this.fecha() || null,
       total: numero(this.total()),
       dudas: this.dudas(),
-      items: this.items().map((i) => ({
-        descripcion:
-          i.descripcion.trim() || this.porId().get(i.ingredienteId)?.nombre || 'Sin descripción',
-        cantidad: numero(i.cantidad),
-        unidad: i.unidad || null,
-        precio: numero(i.precio),
-        subtotal: i.subtotal,
-        dudoso: i.dudoso,
-        excluido: i.excluido,
-        ingredienteId: i.ingredienteId || null,
-      })),
+      items: this.items()
+        .filter((i) => !vacio(i))
+        .map((i) => ({
+          // A mano, el renglón se llama como su insumo.
+          descripcion:
+            (this.aMano() && nombre(i)) || i.descripcion.trim() || nombre(i) || 'Sin descripción',
+          cantidad: numero(i.cantidad),
+          unidad: i.unidad || null,
+          precio: numero(i.precio),
+          subtotal: i.subtotal,
+          dudoso: i.dudoso,
+          excluido: i.excluido,
+          ingredienteId: i.ingredienteId || null,
+        })),
     };
   }
 }

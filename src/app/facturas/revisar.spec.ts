@@ -7,6 +7,8 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../environments/environment';
 import {
+  A_MANO_INCOMPLETOS,
+  FALTAN_ITEMS,
   FALTA_PROVEEDOR,
   FECHA_INVALIDA,
   ITEMS_INCOMPLETOS,
@@ -65,6 +67,7 @@ const FACTURA: Revision = {
     { ...item('ARROZ LARGO FINO 1 KG', 2, 'KG', 1320, 'arroz'), dudoso: true },
     item('SAL FINA 500 G', 0.5, 'KG', 1780, null),
   ],
+  aMano: false,
   insumos: [
     insumo('aceite', 'Aceite de oliva', 'L', null),
     insumo('arroz', 'Arroz', 'KG', 1320),
@@ -129,6 +132,11 @@ describe('RevisarPage', () => {
         provideHttpClientTesting(),
         provideRouter([
           { path: 'facturas', component: Lista },
+          {
+            path: 'facturas/nueva',
+            component: RevisarPage,
+            canDeactivate: [(p: RevisarPage) => p.puedeSalir()],
+          },
           {
             path: 'facturas/:id/revisar',
             component: RevisarPage,
@@ -376,6 +384,134 @@ describe('RevisarPage', () => {
     });
     boton('Salir sin guardar').click();
     expect(await irse).toBe(true);
+  });
+
+  describe('carga a mano (CU-11, ID-4)', () => {
+    const VACIO: Revision = {
+      ...FACTURA,
+      origen: 'MANUAL',
+      proveedorId: null,
+      proveedorLeido: null,
+      cuitLeido: null,
+      numero: null,
+      fecha: null,
+      total: null,
+      dudas: [],
+      items: [],
+      aMano: true,
+    };
+
+    async function nueva(consulta = ''): Promise<void> {
+      harness = await RouterTestingHarness.create('/facturas/nueva' + consulta);
+      el = harness.routeNativeElement!;
+      proveedores();
+      http.expectOne(`${API}/comprobantes/nuevo`).flush(VACIO);
+      await estable();
+    }
+
+    async function completar(): Promise<void> {
+      await poner('#proveedor', 'p1');
+      await poner('#numero', 'A-0001');
+      await poner('#fecha', '2026-01-10');
+      await poner('#total', '29.645');
+      await poner(deItem('Insumo', 'ítem 1'), 'harina');
+      await poner(deItem('Cantidad', 'ítem 1'), '25');
+      await poner(deItem('Precio unitario', 'ítem 1'), '980');
+    }
+
+    it('confirma en un solo paso, con la unidad del insumo ya puesta', async () => {
+      await nueva();
+      expect(el.querySelector('h1')!.textContent).toBe('Cargar factura');
+      expect(texto()).not.toMatch(/leíd|Lectura|Pendiente de revisión|Descartar/);
+      expect(el.querySelector('app-original')).toBeNull();
+      expect(el.querySelector('.item.falta')).toBeNull();
+
+      await completar();
+      expect(campo(deItem('Unidad', 'ítem 1')).value).toBe('KG');
+      expect(recuadro()).toContain('Harina 000 pasa de');
+      // ID-3.2: 24.500 más 21% de IVA.
+      expect(texto()).toMatch(/de \$\s5\.145\..*Puede ser el IVA u otros impuestos\./);
+      await tocar('+ Agregar ítem');
+      await tocar('Confirmar factura');
+      const r = http.expectOne(`${API}/comprobantes/manuales/confirmar`);
+      expect(r.request.body).toMatchObject({ numero: 'A-0001', total: '29645' });
+      // El renglón en blanco no se manda.
+      expect((r.request.body as DatosRevision).items).toEqual([
+        expect.objectContaining({ descripcion: 'Harina 000', subtotal: '24500.00', unidad: 'KG' }),
+      ]);
+      r.flush(null);
+      await estable();
+      expect(TestBed.inject(Router).url).toBe('/facturas');
+      expect(aviso()).toBe('Factura confirmada. Se actualizó el precio de 1 insumo.');
+    });
+
+    it('abre como remito si se eligió antes, y no habla de IVA', async () => {
+      await nueva('?tipo=REMITO');
+      expect(el.querySelector('h1')!.textContent).toBe('Cargar remito');
+      await completar();
+      expect(texto()).toContain('El total no coincide');
+      expect(texto()).not.toContain('IVA');
+    });
+
+    it('dice qué falta y lleva el foco', async () => {
+      await nueva();
+      await poner('#proveedor', 'p1');
+      await poner('#numero', '1');
+      await poner('#fecha', '2026-01-10');
+      await poner('#total', '100');
+      await tocar('Confirmar factura');
+      expect(texto()).toContain(FALTAN_ITEMS);
+      expect(document.activeElement!.getAttribute('aria-label')).toBe('Insumo de ítem 1');
+      expect(el.querySelector('.item.falta')).not.toBeNull();
+      await tocar('+ Agregar ítem');
+      await poner(deItem('Cantidad', 'ítem 2'), '3');
+      await tocar('Confirmar factura');
+      expect(texto()).toContain(A_MANO_INCOMPLETOS);
+      expect(document.activeElement!.getAttribute('aria-label')).toBe('Insumo de ítem 2');
+    });
+
+    it('el borrador sigue en su propia dirección y no se duplica', async () => {
+      await nueva();
+      await poner('#proveedor', 'p1');
+      await tocar('Guardar borrador');
+      http.expectOne(`${API}/comprobantes/manuales`).flush({ id: 'c1' });
+      await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/facturas/c1/revisar'));
+      el = harness.routeNativeElement!;
+      proveedores();
+      http.expectOne(UNO).flush({ ...VACIO, proveedorId: 'p1' });
+      await estable();
+      expect(el.querySelector('h1')!.textContent).toBe('Cargar factura');
+      expect(texto()).toContain('Borrador guardado');
+      expect(document.activeElement!.id).toBe('guardar');
+      await tocar('Guardar borrador');
+      const r = http.expectOne(UNO);
+      expect(r.request.method).toBe('PUT');
+      r.flush(null);
+    });
+
+    it('si no se pudo crear, conserva lo escrito', async () => {
+      await nueva();
+      await completar();
+      await tocar('Confirmar factura');
+      http
+        .expectOne(`${API}/comprobantes/manuales/confirmar`)
+        .flush(
+          { mensaje: 'Este comprobante ya fue cargado el 01/02/2026', detalles: ['numero'] },
+          { status: 409, statusText: 'x' },
+        );
+      await estable();
+      expect(texto()).toContain('Este comprobante ya fue cargado el 01/02/2026');
+      expect(campo('#numero').value).toBe('A-0001');
+    });
+
+    it('CP-04.4: uno con error se completa mirando su archivo', async () => {
+      await abrir({ ...VACIO, origen: 'IMAGEN' });
+      expect(el.querySelector('h1')!.textContent).toBe('Cargar factura');
+      expect(el.querySelector('img')!.src).toBe('https://storage/a.jpg');
+      await completar();
+      await tocar('Confirmar factura');
+      http.expectOne(`${UNO}/confirmar`).flush(null);
+    });
   });
 
   it('dice por qué no se puede revisar', async () => {
