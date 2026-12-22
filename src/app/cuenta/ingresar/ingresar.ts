@@ -34,6 +34,10 @@ export class IngresarPage {
     initialValue: false,
   });
 
+  readonly eliminada = toSignal(this.consulta.pipe(map((q) => q.get('eliminada') === '1')), {
+    initialValue: false,
+  });
+
   readonly form = inject(FormBuilder).nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     contrasena: ['', Validators.required],

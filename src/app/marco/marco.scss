@@ -75,8 +75,15 @@ svg {
     align-items: center;
     justify-content: space-between;
 
-    p {
-      margin: 0;
+    .perfil {
+      display: block;
+      min-width: 0;
+      padding: 0.3rem 0.5rem;
+      overflow-wrap: anywhere;
+
+      span {
+        display: block;
+      }
     }
 
     .nombre {
@@ -149,6 +156,23 @@ svg {
       font: inherit;
       font-weight: 600;
       cursor: pointer;
+      max-width: 9rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .avatar {
+      flex: none;
+      width: 2.6rem;
+      height: 2.6rem;
+      border-radius: 50%;
+      background: var(--petroleo);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 0.95rem;
+      text-decoration: none;
     }
 
     .opciones {
@@ -186,6 +210,7 @@ svg {
     }
 
     > button {
+      flex: none;
       background: #f6f3f1;
       border: none;
       border-radius: 50%;

@@ -25,23 +25,25 @@
       </li>
     </ul>
 
-    <p class="titulo">Administración</p>
-    <ul>
-      @for (s of secciones; track s.ruta) {
-        <li>
-          <a [routerLink]="s.ruta" routerLinkActive="activo">
-            <svg viewBox="0 0 24 24" aria-hidden="true" [innerHTML]="icono(s.icono)"></svg>
-            {{ s.texto }}
-          </a>
-        </li>
-      }
-    </ul>
+    @if (!sinNegocios()) {
+      <p class="titulo">Administración</p>
+      <ul>
+        @for (s of secciones; track s.ruta) {
+          <li>
+            <a [routerLink]="s.ruta" routerLinkActive="activo">
+              <svg viewBox="0 0 24 24" aria-hidden="true" [innerHTML]="icono(s.icono)"></svg>
+              {{ s.texto }}
+            </a>
+          </li>
+        }
+      </ul>
+    }
 
     <div class="pie">
-      <div>
-        <p class="nombre">{{ usuario()?.nombre }}</p>
-        <p class="rol">{{ rol() }}</p>
-      </div>
+      <a routerLink="/perfil" class="perfil" title="Mi perfil">
+        <span class="nombre">{{ usuario()?.nombre }}</span>
+        <span class="rol">{{ rol() }}</span>
+      </a>
       <button
         type="button"
         aria-label="Cerrar sesión"
@@ -63,7 +65,7 @@
         aria-haspopup="true"
         (click)="selectorAbierto.set(!selectorAbierto())"
       >
-        {{ negocios.activo()?.nombre }} ▾
+        {{ negocios.activo()?.nombre ?? 'Tus negocios' }} ▾
       </button>
       @if (selectorAbierto()) {
         <ul class="opciones">
@@ -86,6 +88,7 @@
         </ul>
       }
     </div>
+    <a routerLink="/perfil" class="avatar" aria-label="Mi perfil">{{ iniciales() }}</a>
     <button type="button" aria-label="Cerrar sesión" title="Cerrar sesión" (click)="sesion.salir()">
       <svg viewBox="0 0 24 24" aria-hidden="true" [innerHTML]="icono('salir')"></svg>
     </button>
@@ -95,12 +98,14 @@
     <router-outlet />
   </main>
 
-  <nav class="barra" aria-label="Secciones">
-    @for (s of barra; track s.ruta) {
-      <a [routerLink]="s.ruta" routerLinkActive="activo">
-        <svg viewBox="0 0 24 24" aria-hidden="true" [innerHTML]="icono(s.icono)"></svg>
-        {{ s.texto }}
-      </a>
-    }
-  </nav>
+  @if (!sinNegocios()) {
+    <nav class="barra" aria-label="Secciones">
+      @for (s of barra; track s.ruta) {
+        <a [routerLink]="s.ruta" routerLinkActive="activo">
+          <svg viewBox="0 0 24 24" aria-hidden="true" [innerHTML]="icono(s.icono)"></svg>
+          {{ s.texto }}
+        </a>
+      }
+    </nav>
+  }
 </div>

@@ -25,6 +25,9 @@ export const conNegocio: CanActivateFn = segunNegocios((lista, s) =>
   !lista.length ? '/alta-negocio' : s.activo() ? true : '/elegir-negocio',
 );
 
+/** Perfil: alcanza con la sesión; carga los negocios para el menú (SG-7). */
+export const conSesionYNegocios: CanActivateFn = segunNegocios(() => true);
+
 /** Elegir y agregar negocio: hace falta tener al menos uno. */
 export const conNegocios: CanActivateFn = segunNegocios((lista) =>
   lista.length ? true : '/alta-negocio',

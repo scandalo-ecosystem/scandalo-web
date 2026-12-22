@@ -64,7 +64,9 @@ describe('MarcoPage', () => {
     const el = harness.fixture.nativeElement as HTMLElement;
 
     expect(el.querySelector('.lateral a.activo')?.textContent).toContain('Donato Resto');
-    expect(el.querySelectorAll('.lateral a')).toHaveLength(8);
+    expect(el.querySelectorAll('.lateral a')).toHaveLength(9);
+    expect(el.querySelector('.pie .perfil')?.getAttribute('href')).toBe('/perfil');
+    expect(el.querySelector('.superior .avatar')?.textContent).toBe('CD');
     expect(el.querySelector('.pie .nombre')?.textContent).toContain('Chef Donato');
     expect(el.querySelector('.pie .rol')?.textContent).toContain('Dueño');
     expect(el.querySelectorAll('.barra a')).toHaveLength(4);

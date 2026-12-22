@@ -33,6 +33,9 @@ export class ServicioSesion {
 
   readonly datos = signal<DatosSesion | null>(leer());
 
+  /** Usuario de la sesión, para el menú; el perfil lo actualiza al cambiar el nombre. */
+  readonly actual = signal<Usuario | null>(null);
+
   /** Avisa que la sesión se cerró, para que otros servicios borren lo que guardan del usuario. */
   readonly cerrada = new Subject<void>();
 
@@ -81,7 +84,7 @@ export class ServicioSesion {
   }
 
   usuario(): Observable<Usuario> {
-    return this.http.get<Usuario>(`${this.api}/me`);
+    return this.http.get<Usuario>(`${this.api}/me`).pipe(tap((u) => this.actual.set(u)));
   }
 
   /** SG-9: revoca la sesión en Supabase, la borra del dispositivo y vuelve al ingreso. */
@@ -100,6 +103,7 @@ export class ServicioSesion {
   limpiar(): void {
     localStorage.removeItem(CLAVE_SESION);
     this.datos.set(null);
+    this.actual.set(null);
     this.cerrada.next();
   }
 

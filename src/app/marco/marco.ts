@@ -1,10 +1,10 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DomSanitizer } from '@angular/platform-browser';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { catchError, of } from 'rxjs';
 import { NOMBRE_ROL, ServicioNegocios } from '../negocios/servicio-negocios';
-import { ServicioSesion, Usuario } from '../sesion/sesion';
+import { iniciales } from '../perfil/iniciales';
+import { ServicioSesion } from '../sesion/sesion';
 import { ICONOS } from './iconos';
 
 interface Seccion {
@@ -48,14 +48,21 @@ export class MarcoPage {
 
   readonly secciones = SECCIONES;
   readonly barra = BARRA;
-  readonly usuario = toSignal(
-    this.sesion.usuario().pipe(catchError(() => of(null as Usuario | null))),
-    { initialValue: null },
-  );
+  readonly usuario = this.sesion.actual;
+  readonly iniciales = computed(() => iniciales(this.usuario()?.nombre));
+  /** Sin negocios solo se llega al perfil: no hay secciones para mostrar. */
+  readonly sinNegocios = computed(() => !this.negocios.lista()?.length);
   readonly rol = computed(() => {
     const activo = this.negocios.activo();
     return activo ? NOMBRE_ROL[activo.rol] : '';
   });
+
+  constructor() {
+    this.sesion
+      .usuario()
+      .pipe(takeUntilDestroyed())
+      .subscribe({ error: () => undefined });
+  }
 
   /** SG-5: cambia de negocio y vuelve a su Dashboard. */
   cambiar(id: string): void {

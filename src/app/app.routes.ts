@@ -10,7 +10,8 @@ import { DocumentoLegalPage } from './legal/documento-legal';
 import { MarcoPage } from './marco/marco';
 import { AltaNegocioPage } from './negocios/alta/alta-negocio';
 import { ElegirNegocioPage } from './negocios/elegir/elegir-negocio';
-import { conNegocio, conNegocios, sinNegocio } from './negocios/guardas';
+import { conNegocio, conNegocios, conSesionYNegocios, sinNegocio } from './negocios/guardas';
+import { PerfilPage } from './perfil/perfil';
 import { sinSesion } from './sesion/guardas';
 
 const proximamente = (path: string, titulo: string) => ({
@@ -74,6 +75,12 @@ export const routes: Routes = [
     component: DocumentoLegalPage,
     title: 'Scandalo · Política de Privacidad',
     data: { titulo: 'Política de Privacidad' },
+  },
+  {
+    path: 'perfil',
+    component: MarcoPage,
+    canActivate: [conSesionYNegocios],
+    children: [{ path: '', component: PerfilPage, title: 'Scandalo · Mi perfil' }],
   },
   { path: 'estado', component: EstadoPage, title: 'Scandalo · Estado' },
   {

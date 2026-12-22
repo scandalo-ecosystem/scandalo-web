@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DisenoCuenta } from '../../cuenta/diseno/diseno-cuenta';
 import { RespuestaError } from '../../cuenta/servicio-cuenta';
 import { cuitValido } from '../cuit';
@@ -55,7 +55,7 @@ export const PLANES: { valor: Plan; nombre: string; precio: string; incluye: str
 /** Contanos de tu negocio (CU-04, SG-2; Figma 02) y Agregá un negocio. */
 @Component({
   selector: 'app-alta-negocio',
-  imports: [DisenoCuenta, ReactiveFormsModule],
+  imports: [DisenoCuenta, ReactiveFormsModule, RouterLink],
   templateUrl: './alta-negocio.html',
   styleUrl: './alta-negocio.scss',
 })

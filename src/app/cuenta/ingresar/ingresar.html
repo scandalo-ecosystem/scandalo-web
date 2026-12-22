@@ -8,6 +8,12 @@
       <p>Tu cuenta quedó verificada. Ya podés ingresar.</p>
     </div>
   }
+  @if (eliminada()) {
+    <div class="aviso exito" role="status">
+      <span class="icono" aria-hidden="true">✓</span>
+      <p>Tu cuenta quedó eliminada.</p>
+    </div>
+  }
   @if (cambiada()) {
     <div class="aviso exito" role="status">
       <span class="icono" aria-hidden="true">✓</span>
