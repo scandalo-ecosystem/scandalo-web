@@ -60,11 +60,15 @@ export class ServicioNegocios {
     return lista.find((n) => n.id === this.idActivo()) ?? (lista.length === 1 ? lista[0] : null);
   });
 
+  /** Nombre del negocio al que se le acaba de quitar el acceso, hasta que la persona lo lee (CU-05). */
+  readonly sinAcceso = signal<string | null>(null);
+
   constructor() {
     inject(ServicioSesion).cerrada.subscribe(() => {
       localStorage.removeItem(CLAVE_NEGOCIO);
       this.idActivo.set(null);
       this.lista.set(null);
+      this.sinAcceso.set(null);
     });
   }
 
@@ -88,6 +92,7 @@ export class ServicioNegocios {
   elegir(id: string): void {
     localStorage.setItem(CLAVE_NEGOCIO, id);
     this.idActivo.set(id);
+    this.sinAcceso.set(null);
   }
 
   /** Cambia de negocio y vuelve a pedir la lista, por si cambió el rol o el plan (SG-5, SG-8). */

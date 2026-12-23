@@ -222,4 +222,22 @@ test('S-2: a quien le quitan el acceso mientras trabaja, pasa a su otro negocio'
   await page.getByRole('link', { name: 'Menú', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByText('Resumen financiero de Donato Bar')).toBeVisible();
+  const aviso = page.getByRole('alert');
+  await expect(aviso).toContainText('Ya no tenés acceso a Donato Resto.');
+  await page.getByRole('button', { name: 'Entendido' }).click();
+  await expect(aviso).toHaveCount(0);
+});
+
+test('S-2: si era su único negocio, el alta explica por qué llegó ahí', async ({ page }) => {
+  const negocios: object[] = [{ ...NEGOCIO, rol: 'ENCARGADO' }];
+  await conSesion(page, negocios);
+  await page.goto('/dashboard');
+  await expect(page.getByText('Resumen financiero de Donato Resto')).toBeVisible();
+  negocios.pop();
+  await page.route(`${API}/platos**`, (r) =>
+    json(r, { mensaje: 'No tenés acceso a este negocio.', detalles: ['sin_acceso'] }, 403),
+  );
+  await page.getByRole('link', { name: 'Menú', exact: true }).click();
+  await expect(page).toHaveURL(/\/alta-negocio$/);
+  await expect(page.getByRole('alert')).toContainText('Ya no tenés acceso a Donato Resto.');
 });
