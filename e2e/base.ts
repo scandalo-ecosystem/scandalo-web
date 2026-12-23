@@ -6,7 +6,7 @@ export type { Page, Route } from '@playwright/test';
 /** Gasto y proveedores de Facturas, para las pruebas que no los miran. Va después de la ruta general. */
 export async function sinGasto(page: Page): Promise<void> {
   await page.route(/:8080\/comprobantes\/gasto$/, (r) =>
-    r.fulfill({ json: { total: 0, partes: [] } }),
+    r.fulfill({ json: { total: 0, partes: [], otrosConceptos: 0, porcentajeOtrosConceptos: 0 } }),
   );
   await page.route(/:8080\/comprobantes\/proveedores$/, (r) => r.fulfill({ json: [] }));
 }

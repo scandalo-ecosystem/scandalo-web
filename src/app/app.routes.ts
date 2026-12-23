@@ -67,6 +67,13 @@ export const routes: Routes = [
     title: 'Scandalo · Política de Privacidad',
     data: { titulo: 'Política de Privacidad' },
   },
+  {
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () => import('./inicio/inicio').then((m) => m.InicioPage),
+    canActivate: [sinSesion],
+    title: 'Scandalo · Costos y márgenes de tus platos',
+  },
   { path: 'estado', component: EstadoPage, title: 'Scandalo · Estado' },
   {
     path: 'acceso',

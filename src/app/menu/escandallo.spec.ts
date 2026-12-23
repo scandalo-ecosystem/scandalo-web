@@ -353,6 +353,7 @@ describe('EscandalloPage', () => {
     insumos().flush({ insumos: [], total: 0 });
     await estable();
     await tocar('Crear un insumo nuevo');
+    http.expectOne(`${API}/ingredientes/categorias`).flush([]);
     expect(el.querySelector('app-formulario-insumo')).not.toBeNull();
     await poner('dialog #nombre', 'Sal');
     await poner('dialog #unidad', 'KG');

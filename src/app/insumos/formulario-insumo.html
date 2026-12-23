@@ -18,10 +18,24 @@
       <div>
         <label for="categoria">Categoría</label>
         <select id="categoria" formControlName="categoria">
-          @for (c of categorias; track c.valor) {
+          @for (c of categorias(); track c.valor) {
             <option [value]="c.valor">{{ c.texto }}</option>
           }
+          <option [value]="nueva">Nueva categoría…</option>
         </select>
+        @if (form.controls.categoria.value === nueva) {
+          <label for="nueva-categoria">Nombre de la categoría</label>
+          <input
+            id="nueva-categoria"
+            formControlName="nuevaCategoria"
+            maxlength="40"
+            autocomplete="off"
+            placeholder="Frutos secos"
+            [attr.aria-invalid]="!!error('categoria')"
+            aria-describedby="error-categoria"
+          />
+        }
+        <p class="error-campo" id="error-categoria" role="alert">{{ error('categoria') }}</p>
       </div>
       <div>
         <label for="unidad">Unidad</label>

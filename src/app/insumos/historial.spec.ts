@@ -67,7 +67,7 @@ describe('HistorialPage', () => {
   it('muestra el precio actual, la tabla con proveedor y pagina', async () => {
     http.expectOne(`${DIRECCION}?pagina=1`).flush(HARINA);
     await fixture.whenStable();
-    expect(texto()).toContain('Despensa · por kg');
+    expect(texto()).toContain('Almacén · por kg');
     const filas = [...el.querySelectorAll('tbody tr')].map((f) =>
       [...f.querySelectorAll('td')].map((c) => c.textContent?.replace(/\s+/g, ' ').trim()),
     );

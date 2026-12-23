@@ -41,8 +41,8 @@
       }
       <select #filtro aria-label="Categoría" [value]="categoria()" (change)="filtrar(filtro.value)">
         <option value="">Todas las categorías</option>
-        @for (c of categorias; track c.valor) {
-          <option [value]="c.valor">{{ c.texto }}</option>
+        @for (c of categorias(); track c.valor) {
+          <option [value]="c.valor" [selected]="c.valor === categoria()">{{ c.texto }}</option>
         }
       </select>
       <div class="vistas">
@@ -118,7 +118,7 @@
                   }
                 </strong>
                 <span role="cell" class="categoria"
-                  ><span class="etiqueta">{{ nombreCategoria[i.categoria] }}</span></span
+                  ><span class="etiqueta">{{ nombreCategoria(i.categoria) }}</span></span
                 >
                 <span role="cell" class="unidad">{{ nombreUnidad[i.unidad] }}</span>
                 @if (puedeGestionar()) {

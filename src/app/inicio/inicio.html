@@ -1,0 +1,115 @@
+<header class="superior">
+  <a routerLink="/" class="marca" aria-label="Scandalo, inicio">
+    <img src="logo-scandalo.png" alt="Scandalo" width="71" height="60" />
+  </a>
+  <nav aria-label="Secciones de la página">
+    <a href="#funciones">Funciones</a>
+    <a href="#como-funciona">Cómo funciona</a>
+    <a href="#precios">Precios</a>
+    <a href="#preguntas">Preguntas</a>
+  </nav>
+  <div class="accesos">
+    <app-boton-tema />
+    <a routerLink="/ingresar" class="ingresar">Iniciar sesión</a>
+    <a routerLink="/registro" class="boton">Registrarse</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <h1>Costos y márgenes de tus platos, siempre al día.</h1>
+      <p>
+        Sacale una foto a la factura y Scandalo actualiza el costo de tus insumos, calcula cuánto te
+        cuesta cada plato y te sugiere el precio.
+      </p>
+      <div class="acciones">
+        <a routerLink="/registro" class="boton grande">Crear mi cuenta</a>
+        <a href="#como-funciona" class="secundario">Ver cómo funciona</a>
+      </div>
+    </div>
+    <figure class="ejemplo">
+      <figcaption>Ejemplo de un plato</figcaption>
+      <p class="plato">Milanesa napolitana</p>
+      <dl>
+        <div>
+          <dt>Costo por porción</dt>
+          <dd>$ 4.200</dd>
+        </div>
+        <div>
+          <dt>Margen buscado</dt>
+          <dd>65%</dd>
+        </div>
+        <div class="destacado">
+          <dt>Precio sugerido</dt>
+          <dd>$ 12.000</dd>
+        </div>
+      </dl>
+    </figure>
+  </section>
+
+  <section id="funciones">
+    <h2>Todo lo que mueve tu costo, en un solo lugar</h2>
+    <ul class="funciones">
+      @for (f of funciones; track f.titulo) {
+        <li>
+          <span class="icono"><app-icono [nombre]="f.icono" /></span>
+          <h3>{{ f.titulo }}</h3>
+          <p>{{ f.texto }}</p>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section id="como-funciona">
+    <h2>Cómo funciona</h2>
+    <ol class="pasos">
+      @for (p of pasos; track p.titulo) {
+        <li>
+          <span class="numero" aria-hidden="true">{{ $index + 1 }}</span>
+          <h3>{{ p.titulo }}</h3>
+          <p>{{ p.texto }}</p>
+        </li>
+      }
+    </ol>
+  </section>
+
+  <section id="precios">
+    <h2>Precios</h2>
+    <p class="bajada">Por mes y por local.</p>
+    <div class="planes">
+      @for (p of planes; track p.valor) {
+        <article>
+          <h3>{{ p.nombre }}</h3>
+          <p class="precio">{{ p.precio }}</p>
+          <ul>
+            @for (i of p.incluye; track i) {
+              <li>{{ i }}</li>
+            }
+          </ul>
+          <a routerLink="/registro" class="boton">Empezar</a>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section id="preguntas">
+    <h2>Preguntas frecuentes</h2>
+    <div class="preguntas">
+      @for (p of preguntas; track p.pregunta) {
+        <details>
+          <summary>{{ p.pregunta }}</summary>
+          <p>{{ p.respuesta }}</p>
+        </details>
+      }
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Scandalo · Gestión de costos para gastronomía</p>
+  <nav aria-label="Información legal">
+    <a routerLink="/terminos">Términos y Condiciones</a>
+    <a routerLink="/privacidad">Política de Privacidad</a>
+  </nav>
+</footer>

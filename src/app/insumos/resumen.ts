@@ -1,7 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Rosca } from '../marco/rosca';
-import { NOMBRE_CATEGORIA, ResumenInsumos } from './servicio-insumos';
+import { ResumenInsumos, nombreCategoria } from './servicio-insumos';
 import { Variacion } from './variacion';
 
 /** Panel derecho de Insumos: variación de 30 días y mayores aumentos (Figma 08, IN-3). */
@@ -37,7 +37,7 @@ import { Variacion } from './variacion';
             <li>
               <span>
                 <a [routerLink]="['/insumos', i.id]">{{ i.nombre }}</a>
-                <small>{{ nombreCategoria[i.categoria] }}</small>
+                <small>{{ nombreCategoria(i.categoria) }}</small>
               </span>
               <app-variacion [valor]="i.variacion" />
             </li>
@@ -54,26 +54,26 @@ import { Variacion } from './variacion';
 export class ResumenDeInsumos {
   readonly datos = input.required<ResumenInsumos>();
   readonly verAumentos = output<void>();
-  readonly nombreCategoria = NOMBRE_CATEGORIA;
+  readonly nombreCategoria = nombreCategoria;
 
-  /** Tonos de Figma, más intensos para que se distingan con daltonismo. */
+  /** Naranja y petróleo de la marca; validados para daltonismo. */
   readonly partes = computed(() => {
     const v = this.datos().variaciones;
     return [
       {
-        color: 'var(--grafico-rojo)',
+        color: 'var(--serie-1)',
         nombre: 'Aumentaron',
         valor: v.aumentaron.cantidad,
         ...v.aumentaron,
       },
       {
-        color: 'var(--grafico-verde)',
+        color: 'var(--serie-2)',
         nombre: 'Disminuyeron',
         valor: v.disminuyeron.cantidad,
         ...v.disminuyeron,
       },
       {
-        color: 'var(--grafico-ambar)',
+        color: 'var(--serie-3)',
         nombre: 'Sin cambios',
         valor: v.sinCambios.cantidad,
         ...v.sinCambios,

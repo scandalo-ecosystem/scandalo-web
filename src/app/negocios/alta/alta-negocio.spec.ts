@@ -1,9 +1,11 @@
+import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
+import { ServicioSesion } from '../../sesion/sesion';
 import { AltaNegocioPage, CUIT_INVALIDO, FALTA_NOMBRE, NOMBRE_LARGO } from './alta-negocio';
 
 const API = environment.apiUrl;
@@ -49,6 +51,15 @@ describe('AltaNegocioPage', () => {
     expect(el.querySelectorAll('.ficha')).toHaveLength(7);
     expect(el.querySelectorAll('.plan')).toHaveLength(2);
     expect((el.querySelector('#moneda') as HTMLSelectElement).value).toBe('ARS');
+  });
+
+  it('sin el panel de presentación, y «Cerrar sesión» vuelve al ingreso', async () => {
+    expect(el.querySelector('.panel')).toBeNull();
+    const salir = vi.spyOn(TestBed.inject(ServicioSesion), 'salir').mockReturnValue();
+    const boton = el.querySelector<HTMLButtonElement>('.atras')!;
+    expect(boton.textContent).toContain('Cerrar sesión');
+    boton.click();
+    expect(salir).toHaveBeenCalled();
   });
 
   it('SG-2: sin nombre no envía y lo pide', async () => {
@@ -114,6 +125,7 @@ describe('AltaNegocioPage para agregar', () => {
         provideHttpClientTesting(),
         provideRouter([
           { path: 'agregar-negocio', component: AltaNegocioPage, data: { agregar: true } },
+          { path: 'dashboard', children: [] },
         ]),
       ],
     });
@@ -121,5 +133,17 @@ describe('AltaNegocioPage para agregar', () => {
     const el = harness.routeNativeElement as HTMLElement;
     expect(el.querySelector('h1')?.textContent).toContain('Agregá un negocio');
     expect(el.textContent).not.toContain('Paso 2 de 2');
+
+    // Sin una pantalla anterior, «Volver» va al Dashboard; si la hay, vuelve a ella.
+    const historia = TestBed.inject(Location);
+    const atras = vi.spyOn(historia, 'back').mockReturnValue();
+    const boton = el.querySelector<HTMLButtonElement>('.atras')!;
+    const estado = vi.spyOn(historia, 'getState').mockReturnValue({ navigationId: 4 });
+    boton.click();
+    expect(atras).toHaveBeenCalled();
+    estado.mockReturnValue(null);
+    boton.click();
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/dashboard');
   });
 });

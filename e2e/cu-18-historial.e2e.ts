@@ -39,6 +39,7 @@ async function abrir(page: Page) {
         mayores: [{ id: 'i1', nombre: 'Harina 000', categoria: 'DESPENSA', variacion: 20 }],
       });
     }
+    if (url.pathname.endsWith('/categorias')) return json(route, []);
     if (url.pathname.endsWith('/historial')) {
       const precios = [1200, 1100, 1000];
       const dias = [1, 20, 40];

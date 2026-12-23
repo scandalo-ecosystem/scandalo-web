@@ -1,4 +1,7 @@
-<app-diseno-cuenta>
+<app-diseno-cuenta [conPanel]="false">
+  <button type="button" class="atras" (click)="volver()">
+    <span aria-hidden="true">←</span> {{ agregar ? 'Volver' : 'Cerrar sesión' }}
+  </button>
   @if (agregar) {
     <h1>Agregá un negocio</h1>
   } @else {

@@ -25,13 +25,17 @@ import {
 } from './errores';
 import { escribirNumero, leerNumero } from './numeros';
 import {
-  CATEGORIAS,
   DatosInsumo,
   Insumo,
   NOMBRE_UNIDAD,
   ServicioInsumos,
   Unidad,
+  conPropias,
 } from './servicio-insumos';
+
+/** Opción «Nueva categoría…» de la lista. */
+const NUEVA = '+';
+export const FALTA_CATEGORIA = 'Escribí el nombre de la categoría.';
 
 export interface InsumoGuardado {
   id: string;
@@ -59,13 +63,23 @@ export class FormularioInsumo implements OnInit {
   readonly guardado = output<InsumoGuardado>();
   readonly cerrado = output<void>();
 
-  readonly categorias = CATEGORIAS;
+  private readonly propias = signal<string[]>([]);
+  /** La del insumo está siempre, aunque la lista de propias todavía no haya llegado. */
+  readonly categorias = computed(() => {
+    const todas = conPropias(this.propias());
+    const actual = this.insumo()?.categoria;
+    return !actual || todas.some((c) => c.valor === actual)
+      ? todas
+      : conPropias([...this.propias(), actual]);
+  });
+  readonly nueva = NUEVA;
   readonly unidades = Object.entries(NOMBRE_UNIDAD).map(([valor, texto]) => ({ valor, texto }));
   readonly conStock = computed(() => this.negocios.activo()?.plan === 'AVANZADO');
 
   readonly form = inject(FormBuilder).nonNullable.group({
     nombre: '',
     categoria: 'OTROS',
+    nuevaCategoria: '',
     unidad: '',
     precio: '',
     stockMinimo: '',
@@ -95,6 +109,11 @@ export class FormularioInsumo implements OnInit {
   }
 
   ngOnInit(): void {
+    this.servicio.categoriasPropias().subscribe({
+      next: (propias) => this.propias.set(propias),
+      // Sin las propias se puede guardar igual.
+      error: () => undefined,
+    });
     const i = this.insumo();
     if (!i) {
       this.form.patchValue(this.inicial() ?? {});
@@ -103,6 +122,7 @@ export class FormularioInsumo implements OnInit {
     this.form.setValue({
       nombre: i.nombre,
       categoria: i.categoria,
+      nuevaCategoria: '',
       unidad: i.unidad,
       precio: escribirNumero(i.precio ?? null),
       stockMinimo: escribirNumero(i.stockMinimo ?? null, 3),
@@ -153,6 +173,8 @@ export class FormularioInsumo implements OnInit {
     const numero = (texto: string) => (texto.trim() ? leerNumero(texto) : null);
 
     if (!v.nombre.trim()) return fallar('nombre', FALTA_NOMBRE);
+    const crear = v.categoria === NUEVA;
+    if (crear && !v.nuevaCategoria.trim()) return fallar('categoria', FALTA_CATEGORIA);
     if (!v.unidad) return fallar('unidad', FALTA_UNIDAD);
     const precio = numero(v.precio);
     const debeTenerPrecio = v.precio.trim() !== '' || (this.insumo()?.precio ?? null) !== null;
@@ -166,7 +188,7 @@ export class FormularioInsumo implements OnInit {
     }
     return {
       nombre: v.nombre.trim(),
-      categoria: v.categoria,
+      categoria: crear ? v.nuevaCategoria.trim() : v.categoria,
       unidad: v.unidad,
       precio,
       stockMinimo: minimo,

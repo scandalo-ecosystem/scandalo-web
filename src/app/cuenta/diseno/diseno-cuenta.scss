@@ -82,6 +82,18 @@
   max-width: 440px;
 }
 
+.centrada {
+  grid-template-columns: minmax(0, 1fr);
+
+  .contenido {
+    padding-top: 4.5rem;
+  }
+
+  .formulario {
+    max-width: 560px;
+  }
+}
+
 @media (max-width: 860px) {
   .pantalla {
     grid-template-columns: 1fr;
@@ -109,7 +121,7 @@
     display: none;
   }
 
-  .contenido {
+  .pantalla:not(.centrada) .contenido {
     padding-top: 2rem;
   }
 }

@@ -84,21 +84,36 @@ export interface DatosInsumo {
 export const POR_PAGINA = 8;
 const MAXIMO = 200;
 
+/** Categorías de base, con los nombres que usa el backend. Cada negocio puede sumar las suyas. */
 export const CATEGORIAS: { valor: string; texto: string }[] = [
   { valor: 'CARNES', texto: 'Carnes' },
-  { valor: 'PESCADOS', texto: 'Pescados' },
+  { valor: 'PESCADOS', texto: 'Pescados y mariscos' },
+  { valor: 'FIAMBRES', texto: 'Fiambres' },
   { valor: 'LACTEOS', texto: 'Lácteos' },
-  { valor: 'VERDURAS', texto: 'Verduras' },
   { valor: 'HUEVOS', texto: 'Huevos' },
+  { valor: 'VERDURAS', texto: 'Frutas y verduras' },
+  { valor: 'HARINAS', texto: 'Harinas y pastas' },
+  { valor: 'ESPECIAS', texto: 'Especias y condimentos' },
   { valor: 'ACEITES', texto: 'Aceites' },
-  { valor: 'DESPENSA', texto: 'Despensa' },
+  { valor: 'DESPENSA', texto: 'Almacén' },
   { valor: 'BEBIDAS', texto: 'Bebidas' },
   { valor: 'OTROS', texto: 'Otros' },
 ];
 
-export const NOMBRE_CATEGORIA: Record<string, string> = Object.fromEntries(
-  CATEGORIAS.map((c) => [c.valor, c.texto]),
-);
+/** Las propias del negocio llegan con el nombre que les pusieron. */
+export function nombreCategoria(categoria: string): string {
+  return CATEGORIAS.find((c) => c.valor === categoria)?.texto ?? categoria;
+}
+
+/** Las de base y las propias, con «Otros» al final. */
+export function conPropias(propias: string[]): { valor: string; texto: string }[] {
+  const otros = CATEGORIAS.at(-1)!;
+  return [
+    ...CATEGORIAS.slice(0, -1),
+    ...propias.map((nombre) => ({ valor: nombre, texto: nombre })),
+    otros,
+  ];
+}
 
 export const NOMBRE_UNIDAD: Record<Unidad, string> = {
   KG: 'kg',
@@ -128,6 +143,11 @@ export class ServicioInsumos {
       expand((p) => (p.pagina * MAXIMO < p.total ? pedir(p.pagina + 1) : EMPTY)),
       reduce((todos, p) => [...todos, ...p.insumos], [] as Insumo[]),
     );
+  }
+
+  /** Categorías que creó el negocio. */
+  categoriasPropias(): Observable<string[]> {
+    return this.http.get<string[]>(`${this.url}/categorias`);
   }
 
   resumen(): Observable<ResumenInsumos> {
