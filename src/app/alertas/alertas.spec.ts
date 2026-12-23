@@ -78,6 +78,10 @@ describe('AlertasPage', () => {
     fixture = TestBed.createComponent(AlertasPage);
     el = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
+    const configuracion = http.match(`${URL}/configuracion`);
+    // Solo el Dueño configura (AN-4).
+    expect(configuracion.length).toBe(rol === 'DUENO' ? 1 : 0);
+    configuracion.forEach((r) => r.flush({ umbral: 5, precio: true, margen: true }));
   }
 
   afterEach(() => http.verify());

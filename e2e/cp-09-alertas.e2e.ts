@@ -54,6 +54,7 @@ async function entrar(page: Page, rol = 'DUENO') {
       fecha: '2026-06-10T12:00:00Z',
     },
   ].filter((a) => rol === 'DUENO' || a.tipo !== 'MARGEN_EN_RIESGO');
+  let configuracion = { umbral: 5, precio: true, margen: true };
   await page.route(`${API}/me`, (r) =>
     r.fulfill({ json: { id: 'u1', email: 'a@b.com', nombre: 'Ana' } }),
   );
@@ -86,6 +87,11 @@ async function entrar(page: Page, rol = 'DUENO') {
     const url = new URL(r.request().url());
     const abiertas = alertas.filter((a) => !a.resuelta);
     const sinLeer = abiertas.filter((a) => !a.leida).length;
+    if (url.pathname === '/alertas/configuracion') {
+      if (r.request().method() === 'GET') return r.fulfill({ json: configuracion });
+      configuracion = r.request().postDataJSON();
+      return r.fulfill({ status: 204 });
+    }
     if (url.pathname === '/alertas/sin-leer') return r.fulfill({ json: { cantidad: sinLeer } });
     if (url.pathname === '/alertas/leidas') {
       abiertas.forEach((a) => (a.leida = true));
@@ -194,4 +200,30 @@ test('CP-11.4: el Encargado no ve las de margen y el Cocinero no tiene alertas',
   await expect(page.getByRole('link', { name: /lertas/ })).toHaveCount(0);
   await page.goto('/reportes');
   await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`AN-4: el Dueño configura las alertas (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await entrar(page);
+    await page.goto('/reportes');
+    const panel = page.getByRole('region', { name: 'Configurar alertas' });
+    await panel.getByLabel('Avisar desde un aumento del').fill('10,5');
+    await panel.getByRole('button', { name: 'Guardar' }).click();
+    await expect(panel).toContainText('10,5% o más');
+    await panel.getByRole('switch', { name: 'Margen debajo del objetivo' }).click();
+    await expect(panel.getByRole('status')).toContainText('Guardado');
+
+    await page.reload();
+    await expect(panel.getByRole('switch', { name: 'Margen' })).not.toBeChecked();
+    await expect(panel.getByLabel('Avisar desde un aumento del')).toHaveValue('10,5');
+    expect(await sinDesborde(page)).toBe(true);
+  });
+}
+
+test('AN-4: el Encargado no ve la configuración', async ({ page }) => {
+  await entrar(page, 'ENCARGADO');
+  await page.goto('/reportes');
+  await expect(page.getByRole('heading', { name: /Aceite de girasol/ })).toBeVisible();
+  await expect(page.getByText('Configurar alertas')).toHaveCount(0);
 });

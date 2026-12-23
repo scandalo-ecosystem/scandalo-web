@@ -46,6 +46,13 @@ export interface ConsultaAlertas {
   pagina: number;
 }
 
+/** Qué avisos recibe el negocio y desde qué aumento, en porcentaje (AN-4). */
+export interface Configuracion {
+  umbral: number;
+  precio: boolean;
+  margen: boolean;
+}
+
 export const POR_PAGINA = 20;
 
 /** Bandeja de alertas del negocio activo y cuántas quedan sin leer (CU-27, AN-2). */
@@ -97,6 +104,14 @@ export class ServicioAlertas {
     return this.http
       .patch<void>(`${this.url}/${id}`, { resuelta })
       .pipe(tap(() => this.actualizar()));
+  }
+
+  configuracion(): Observable<Configuracion> {
+    return this.http.get<Configuracion>(`${this.url}/configuracion`);
+  }
+
+  configurar(c: Configuracion): Observable<void> {
+    return this.http.put<void>(`${this.url}/configuracion`, c);
   }
 
   marcarLeidas(): Observable<void> {

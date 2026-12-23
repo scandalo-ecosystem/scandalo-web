@@ -5,6 +5,7 @@ import { EMPTY, Observable, Subject, catchError, switchMap } from 'rxjs';
 import { Paginado } from '../insumos/paginado';
 import { Icono } from '../marco/icono';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
+import { ConfigurarAlertas } from './configurar';
 import {
   Alerta,
   Bandeja,
@@ -53,7 +54,7 @@ export const sinCortar = (mensaje: string) => mensaje.replaceAll('$ ', '$\u00a0'
 /** Reportes y alertas: la bandeja (Figma 13, Manual 10.1, CU-27, AN-2, AN-5). */
 @Component({
   selector: 'app-alertas',
-  imports: [Icono, Paginado, RouterLink],
+  imports: [ConfigurarAlertas, Icono, Paginado, RouterLink],
   templateUrl: './alertas.html',
   styleUrl: './alertas.scss',
 })
@@ -62,11 +63,9 @@ export class AlertasPage {
   private readonly consultas = new Subject<void>();
 
   readonly vistas = VISTAS;
-  /** El Encargado no recibe las de margen. */
-  readonly tipos =
-    inject(ServicioNegocios).activo()?.rol === 'DUENO'
-      ? TIPOS
-      : TIPOS.filter((t) => t.valor !== 'MARGEN_EN_RIESGO');
+  /** El Encargado no recibe las de margen ni configura (AN-4, AN-5). */
+  readonly esDueno = inject(ServicioNegocios).activo()?.rol === 'DUENO';
+  readonly tipos = this.esDueno ? TIPOS : TIPOS.filter((t) => t.valor !== 'MARGEN_EN_RIESGO');
   readonly porPagina = POR_PAGINA;
   readonly iconos: Record<TipoAlerta, string> = {
     AUMENTO_PRECIO: 'sube',

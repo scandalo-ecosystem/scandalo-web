@@ -254,44 +254,6 @@ label.tarjeta {
   margin: 0;
 }
 
-/* Interruptor sobre una casilla real, para que ande con teclado y lector de pantalla. */
-[role='switch'] {
-  appearance: none;
-  flex: none;
-  width: 2.9rem;
-  height: 1.6rem;
-  margin: 0;
-  border-radius: 999px;
-  background: var(--interruptor);
-  position: relative;
-  cursor: pointer;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0.2rem;
-    left: 0.2rem;
-    width: 1.2rem;
-    height: 1.2rem;
-    border-radius: 50%;
-    background: #fff;
-    transition: transform 0.15s;
-  }
-
-  &:checked {
-    background: var(--naranja);
-  }
-
-  &:checked::before {
-    transform: translateX(1.3rem);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--naranja);
-    outline-offset: 2px;
-  }
-}
-
 dialog {
   width: min(30rem, calc(100vw - 2rem));
   border: 1px solid var(--borde-dialogo);
