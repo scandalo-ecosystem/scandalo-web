@@ -4,7 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../environments/environment';
-import { ARCHIVO_INVALIDO, DEMASIADOS, NO_SE_SUBIO } from './carga';
+import { Rol, ServicioNegocios } from '../negocios/servicio-negocios';
+import { ARCHIVO_INVALIDO, DEMASIADOS, NO_SE_SUBIO, UNA_CARTA } from './carga';
 import { ESPERA_MS, FacturasPage } from './facturas';
 import { AL_REVES } from './filtros';
 import { Comprobante, GastoDelMes, PaginaComprobantes } from './servicio-comprobantes';
@@ -81,7 +82,8 @@ describe('FacturasPage', () => {
   const elegidos = () => el.querySelectorAll('.elegidos li').length;
   const subida = () => http.expectOne((q) => q.url === URL_API && q.method === 'POST');
 
-  beforeEach(async () => {
+  const abrir = async (rol: Rol = 'ENCARGADO') => {
+    localStorage.clear();
     URL.createObjectURL = vi.fn(() => 'blob:vista');
     URL.revokeObjectURL = vi.fn();
     TestBed.configureTestingModule({
@@ -91,6 +93,9 @@ describe('FacturasPage', () => {
         provideRouter([{ path: '', component: FacturasPage }]),
       ],
     });
+    TestBed.inject(ServicioNegocios).lista.set([
+      { id: 'n1', nombre: 'Donato', rubro: 'BAR', cuit: null, moneda: 'ARS', plan: 'BASICO', rol },
+    ]);
     http = TestBed.inject(HttpTestingController);
     harness = await RouterTestingHarness.create('/');
     el = harness.routeNativeElement!;
@@ -98,7 +103,9 @@ describe('FacturasPage', () => {
       .expectOne(`${environment.apiUrl}/proveedores/activos`)
       .flush([{ id: 'p1', razonSocial: 'Mayorista Central' }]);
     http.expectOne(`${URL_API}/gasto`).flush(GASTO);
-  });
+  };
+
+  beforeEach(() => abrir());
 
   afterEach(() => {
     http.verify();
@@ -327,5 +334,53 @@ describe('FacturasPage', () => {
     await estable();
     expect(pestana.close).toHaveBeenCalled();
     expect(texto()).toContain('No pudimos abrir el archivo.');
+  });
+
+  it('PC-6: el Encargado no puede elegir «Menú»', () => {
+    lista();
+    expect(el.querySelectorAll('input[type=radio]').length).toBe(2);
+  });
+
+  describe('Dueño', () => {
+    beforeEach(async () => {
+      lista();
+      TestBed.resetTestingModule();
+      await abrir('DUENO');
+      lista();
+    });
+
+    const elegirMenu = async () => {
+      el.querySelectorAll<HTMLInputElement>('input[type=radio]')[2].click();
+      await estable();
+    };
+    const carta = () => http.expectOne(`${environment.apiUrl}/cartas/importar`);
+
+    it('PC-6: con «Menú» sube la carta, de a un archivo', async () => {
+      await elegir(...fotos(2));
+      await elegirMenu();
+      await tocar('Subir');
+      expect(texto()).toContain(UNA_CARTA);
+      el.querySelector<HTMLButtonElement>('[aria-label="Quitar f0.jpg"]')!.click();
+      await estable();
+      await tocar('Subir');
+      const r = carta();
+      expect(((r.request.body as FormData).get('archivo') as File).name).toBe('f1.jpg');
+      r.flush({ id: 'c' }, { status: 202, statusText: 'Accepted' });
+      await estable();
+      lista();
+      expect(texto()).toContain('Te avisamos en Menú cuando esté para revisar.');
+      expect(el.querySelector('a[href="/menu/importar"]')).not.toBeNull();
+    });
+
+    it('PC-6: con otra carta en curso ofrece ir a ella', async () => {
+      await elegir(...fotos(1));
+      await elegirMenu();
+      await tocar('Subir');
+      const mensaje = 'Ya tenés una carta en curso. Confirmala o descartala antes de subir otra.';
+      carta().flush({ mensaje, detalles: [] }, { status: 409, statusText: 'Conflict' });
+      await estable();
+      expect(texto()).toContain(mensaje);
+      expect(el.querySelector('a[href="/menu/importar"]')).not.toBeNull();
+    });
   });
 });

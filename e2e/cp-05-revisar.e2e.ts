@@ -50,6 +50,9 @@ async function entrar(page: Page) {
   await page.route(`${API}/me`, (r) =>
     r.fulfill({ json: { id: 'u1', email: 'a@b.com', nombre: 'Ana' } }),
   );
+  await page.route(`${API}/platos/afectados`, (r) =>
+    r.fulfill({ json: { total: 2, nombres: ['Milanesa napolitana', 'Pizza mozzarella'] } }),
+  );
   await page.route(`${API}/me/negocios`, (r) =>
     r.fulfill({
       json: [{ id: 'n1', nombre: 'Donato', moneda: 'ARS', plan: 'BASICO', rol: 'ENCARGADO' }],
@@ -105,6 +108,9 @@ test('CP-05.4 y CP-05.1: vincula el ítem que falta y confirma', async ({ page }
   await expect(page.getByRole('img', { name: 'Foto del comprobante' })).toBeVisible();
   expect(await sinDesborde(page)).toBe(true);
   await expect(page.getByText('Harina 000 pasa de')).toContainText('(+2,1%)');
+  await expect(
+    page.getByText('Se recalculan 2 platos: Milanesa napolitana y Pizza mozzarella.'),
+  ).toBeVisible();
 
   await page.getByRole('button', { name: 'Confirmar factura' }).click();
   await expect(page.getByText('Hay ítems para completar')).toBeVisible();

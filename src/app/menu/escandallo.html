@@ -1,0 +1,373 @@
+<p class="migas"><a routerLink="/menu">Menú</a><span aria-hidden="true">›</span>{{ titulo() }}</p>
+
+@if (aviso(); as a) {
+  <h1>Escandallo</h1>
+  <p class="vacio" role="alert">{{ a }}</p>
+} @else if (!cargado()) {
+  <p class="vacio" role="status">Cargando…</p>
+} @else {
+  <header>
+    <div class="foto">
+      @if (foto(); as f) {
+        <img [src]="f" alt="Foto del plato" (error)="fotoCaida()" />
+      } @else {
+        <app-icono nombre="imagen" />
+      }
+    </div>
+    <div class="presentacion">
+      <h1>{{ titulo() }}</h1>
+      <p class="suave">Escandallo del plato: costo por porción, precio sugerido y margen real.</p>
+      <div class="enlaces">
+        <button type="button" class="enlace" (click)="archivo.click()">
+          {{ foto() ? 'Cambiar foto' : 'Agregar foto' }}
+        </button>
+        @if (foto()) {
+          <button type="button" class="enlace" (click)="quitarFoto()">Quitar foto</button>
+        }
+        <input
+          #archivo
+          type="file"
+          hidden
+          accept="image/jpeg,image/png"
+          aria-label="Foto del plato"
+          (change)="elegirFoto(archivo)"
+        />
+      </div>
+      @if (errorFoto(); as e) {
+        <p class="error" role="alert">{{ e }}</p>
+      }
+    </div>
+    <div class="botones">
+      @if (id()) {
+        <button type="button" class="boton" [disabled]="trabajando()" (click)="duplicar()">
+          {{ trabajando() === 'duplicar' ? 'Duplicando…' : 'Duplicar' }}
+        </button>
+      }
+      <button type="button" class="boton principal" [disabled]="trabajando()" (click)="guardar()">
+        {{ trabajando() === 'guardar' ? 'Guardando…' : id() ? 'Guardar cambios' : 'Guardar' }}
+      </button>
+    </div>
+  </header>
+
+  @if (falla(); as f) {
+    <p class="franja mala" role="alert">{{ f }}</p>
+  }
+  <p class="franja buena" role="status">{{ mensaje() }}</p>
+
+  <div class="tarjetas" [class.viejo]="calculando()">
+    <section aria-labelledby="t-costo">
+      <h2 id="t-costo">Costo por porción</h2>
+      <strong>{{ importe(costos()?.costoPorPorcion) }}</strong>
+      <small>
+        @if (variacion(); as v) {
+          <app-variacion [valor]="v" /> vs. hace 30 días
+        } @else if (variacion() === 0) {
+          Sin cambios en 30 días
+        } @else {
+          Con los precios vigentes de tus insumos
+        }
+      </small>
+    </section>
+    @if (id()) {
+      <section aria-labelledby="t-precio">
+        <h2 id="t-precio">Precio de carta</h2>
+        <strong>{{ precioCarta() === null ? 'Sin precio' : precio(precioCarta()!) }}</strong>
+        <small>
+          @if (precioDesde(); as d) {
+            Actualizado {{ fecha(d) }}
+          } @else if (!esDueno) {
+            Lo define el Dueño.
+          }
+        </small>
+      </section>
+      <section aria-labelledby="t-margen">
+        <h2 id="t-margen">Margen real</h2>
+        @if (costos()?.margen; as m) {
+          <strong><app-margen [margen]="m" /></strong>
+          @if (m.nivel) {
+            <small>Objetivo {{ margen().replace('%', '') }}%: {{ comparacion[m.nivel] }}</small>
+          }
+        } @else {
+          <strong>—</strong>
+          <small>{{
+            precioCarta() === null ? 'Falta el precio de carta' : 'Falta el costo del plato'
+          }}</small>
+        }
+      </section>
+    }
+    <section aria-labelledby="t-sugerido">
+      <h2 id="t-sugerido">Precio sugerido</h2>
+      <strong>{{
+        costos()?.precioSugerido === null || !costos() ? '—' : precio(costos()!.precioSugerido!)
+      }}</strong>
+      <small>{{
+        margen() && !error('margen') ? 'Con margen objetivo ' + margen().replace('%', '') + '%' : ''
+      }}</small>
+    </section>
+  </div>
+
+  <div class="columnas">
+    <section class="panel" aria-labelledby="t-receta">
+      <div class="campos">
+        <div class="ancho">
+          <label for="nombre">Nombre</label>
+          <input
+            #n
+            id="nombre"
+            type="text"
+            maxlength="120"
+            autocomplete="off"
+            [value]="nombre()"
+            [attr.aria-invalid]="!!error('nombre')"
+            aria-describedby="e-nombre"
+            (input)="cambiar('nombre', n.value)"
+          />
+          <p id="e-nombre" class="error">{{ error('nombre') }}</p>
+        </div>
+        <div>
+          <label for="categoria">Categoría</label>
+          <select #c id="categoria" (change)="cambiar('categoria', c.value)">
+            @for (o of categorias; track o.valor) {
+              <option [value]="o.valor" [selected]="o.valor === categoria()">{{ o.texto }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label for="porciones">Porciones</label>
+          <input
+            #p
+            id="porciones"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [value]="porciones()"
+            [attr.aria-invalid]="!!error('porciones')"
+            aria-describedby="e-porciones"
+            (input)="cambiar('porciones', p.value)"
+          />
+          <p id="e-porciones" class="error">{{ error('porciones') }}</p>
+        </div>
+        <div>
+          <label for="margen">Margen objetivo (%)</label>
+          <input
+            #m
+            id="margen"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            [value]="margen()"
+            [readOnly]="!esDueno"
+            [attr.aria-invalid]="!!error('margen')"
+            aria-describedby="e-margen"
+            (input)="cambiar('margen', m.value)"
+          />
+          <p id="e-margen" [class.error]="esDueno" [class.nota]="!esDueno">
+            {{ esDueno ? error('margen') : 'Lo define el Dueño.' }}
+          </p>
+        </div>
+        <label class="activo">
+          <input #a type="checkbox" [checked]="activo()" (change)="cambiarEstado(a.checked)" />
+          Activo en la carta
+        </label>
+      </div>
+
+      <div class="cabecera">
+        <h2 id="t-receta">
+          {{ variasPorciones() ? 'Ingredientes de la receta' : 'Ingredientes por porción' }}
+        </h2>
+        <button type="button" id="agregar" class="agregar" (click)="ventana.set('insumo')">
+          <app-icono nombre="agregar" /> Agregar insumo
+        </button>
+      </div>
+
+      @if (renglones().length) {
+        <div class="receta" role="table" aria-labelledby="t-receta">
+          <div role="rowgroup" class="titulos">
+            <div role="row" class="renglon">
+              <span role="columnheader">Insumo</span>
+              <span role="columnheader">Cantidad</span>
+              <span role="columnheader">Unidad</span>
+              <span role="columnheader">Merma %</span>
+              <span role="columnheader">Costo unit.</span>
+              <span role="columnheader">% del costo</span>
+              <span role="columnheader" class="derecha">Costo</span>
+              <span role="columnheader" aria-label="Quitar"></span>
+            </div>
+          </div>
+          <div role="rowgroup" [class.viejo]="calculando()">
+            @for (r of renglones(); track r.clave) {
+              @let costo = porRenglon().get(r.clave);
+              <div role="row" class="renglon" [class.falta]="r.precio === null">
+                <strong role="cell" class="insumo">{{ r.nombre }}</strong>
+                <span role="cell" class="cantidad" data-titulo="Cantidad">
+                  <input
+                    #cant
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    [id]="'cantidad-' + r.clave"
+                    [value]="r.cantidad"
+                    [attr.aria-label]="'Cantidad de ' + r.nombre"
+                    [attr.aria-invalid]="!!errorCantidad(r)"
+                    (input)="editar(r.clave, 'cantidad', cant.value)"
+                  />
+                </span>
+                <span role="cell" class="unidad" data-titulo="Unidad">
+                  <select
+                    #uni
+                    [attr.aria-label]="'Unidad de ' + r.nombre"
+                    (change)="editar(r.clave, 'unidad', uni.value)"
+                  >
+                    @for (u of unidades(r); track u[0]) {
+                      <option [value]="u[0]" [selected]="u[0] === r.unidad">{{ u[1] }}</option>
+                    }
+                  </select>
+                </span>
+                <span role="cell" class="merma" data-titulo="Merma %">
+                  <input
+                    #mer
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    placeholder="0"
+                    [value]="r.merma"
+                    [attr.aria-label]="'Merma de ' + r.nombre + ', en porcentaje'"
+                    [attr.aria-invalid]="!!errorMerma(r)"
+                    (input)="editar(r.clave, 'merma', mer.value)"
+                  />
+                </span>
+                <span role="cell" class="unitario" data-titulo="Costo unit.">
+                  {{
+                    r.precio === null
+                      ? 'Sin precio'
+                      : precio(r.precio) + ' / ' + nombreUnidad[r.unidadInsumo]
+                  }}
+                </span>
+                <span role="cell" class="peso" data-titulo="% del costo">
+                  @if (costo && costo.peso !== null) {
+                    <span class="barra" aria-hidden="true"
+                      ><span [style.width.%]="costo.peso"></span
+                    ></span>
+                    {{ porcentaje(costo.peso) }}
+                  } @else {
+                    —
+                  }
+                </span>
+                <strong role="cell" class="costo" data-titulo="Costo">
+                  {{ costo && costo.costo !== null ? precio(costo.costo) : '—' }}
+                </strong>
+                <span role="cell" class="quitar">
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Quitar ' + r.nombre"
+                    (click)="quitar(r.clave)"
+                  >
+                    <app-icono nombre="borrar" />
+                  </button>
+                </span>
+                @if (errorCantidad(r) || errorMerma(r); as e) {
+                  <span role="cell" class="pie error">{{ e }}</span>
+                } @else if (r.merma.trim() && costo && costo.neta !== null) {
+                  <span role="cell" class="pie nota"
+                    >Cantidad neta:
+                    {{ costo.neta.toLocaleString('es-AR', { maximumFractionDigits: 3 }) }}
+                    {{ nombreUnidad[r.unidad] }}</span
+                  >
+                }
+              </div>
+            }
+          </div>
+        </div>
+        @if (sinPrecio().length) {
+          <p class="franja">
+            Costo incompleto: falta el precio de {{ sinPrecio().join(', ') }}. Cargalo en
+            <a routerLink="/insumos">Insumos</a> para ver el costo del plato y el precio sugerido.
+          </p>
+        }
+        @if (sinCalculo()) {
+          <p class="franja mala" role="alert">
+            No pudimos calcular el costo. Se actualiza cuando cambies un dato o guardes.
+          </p>
+        }
+        <div class="totales" [class.viejo]="calculando()">
+          @if (variasPorciones()) {
+            <p>
+              <span>Costo de la receta</span><strong>{{ importe(costos()?.costo) }}</strong>
+            </p>
+          }
+          <p class="total">
+            <span>Costo total por porción</span
+            ><strong>{{ importe(costos()?.costoPorPorcion) }}</strong>
+          </p>
+        </div>
+        <p class="nota">
+          Los costos unitarios salen del último precio de cada insumo. La merma es informativa: el
+          costo se calcula sobre la cantidad que comprás.
+        </p>
+      } @else {
+        <p class="vacio">
+          Todavía no agregaste insumos. Podés guardar el plato así y completar la receta después.
+        </p>
+      }
+
+      @if (id()) {
+        <button type="button" class="enlace eliminar" (click)="ventana.set('eliminar')">
+          Eliminar plato
+        </button>
+      }
+    </section>
+
+    @if (costos()?.costo || (esDueno && id())) {
+      <div class="lado">
+        @if (costos()?.costo) {
+          <section class="panel" aria-labelledby="t-composicion" [class.viejo]="calculando()">
+            <h2 id="t-composicion">Composición del costo</h2>
+            <app-composicion [items]="costos()!.items" />
+          </section>
+        }
+        @if (esDueno && id(); as plato) {
+          <section class="panel" aria-labelledby="t-simular">
+            <app-simulador
+              [id]="plato"
+              [cuenta]="costos()"
+              [calculando]="calculando()"
+              [sucio]="sucio()"
+              (probar)="probarPrecio($event)"
+              (aplicado)="precioAplicado($event)"
+            />
+          </section>
+        }
+      </div>
+    }
+  </div>
+}
+
+@switch (ventana()) {
+  @case ('insumo') {
+    <app-buscar-insumo
+      [moneda]="moneda"
+      (elegido)="agregar($event)"
+      (nuevo)="crearInsumo($event)"
+      (cerrado)="ventana.set(null)"
+    />
+  }
+  @case ('eliminar') {
+    <app-eliminar-plato
+      [id]="id()!"
+      [nombre]="titulo()"
+      (eliminado)="eliminado()"
+      (cerrado)="ventana.set(null)"
+    />
+  }
+  @case ('salir') {
+    <app-salir seguir="Seguir editando" (respuesta)="contestar($event)" />
+  }
+}
+
+@if (insumoNuevo(); as nombreInsumo) {
+  <app-formulario-insumo
+    [inicial]="{ nombre: nombreInsumo.trim(), unidad: '' }"
+    (guardado)="agregar($event)"
+    (cerrado)="insumoNuevo.set(null)"
+  />
+}

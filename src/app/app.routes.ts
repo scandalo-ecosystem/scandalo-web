@@ -1,4 +1,4 @@
-import { Routes } from '@angular/router';
+import { CanActivateFn, Routes } from '@angular/router';
 import { AccesoPage } from './acceso/acceso';
 import { conAcceso, sinAcceso } from './acceso/guardas';
 import { AceptarDocumentosPage } from './cuenta/aceptar/aceptar-documentos';
@@ -14,11 +14,16 @@ import { DocumentoLegalPage } from './legal/documento-legal';
 import { MarcoPage } from './marco/marco';
 import { AltaNegocioPage } from './negocios/alta/alta-negocio';
 import type { RevisarPage } from './facturas/revisar';
+import type { EscandalloPage } from './menu/escandallo';
+import type { ImportarPage } from './menu/importar';
 import { ElegirNegocioPage } from './negocios/elegir/elegir-negocio';
 import {
+  conDueno,
+  conEscandallo,
   conGestion,
   conNegocio,
   conNegocios,
+  conReceta,
   conSesionYNegocios,
   sinNegocio,
 } from './negocios/guardas';
@@ -31,6 +36,14 @@ const proximamente = (path: string, titulo: string) => ({
   component: ProximamentePage,
   title: `Scandalo · ${titulo}`,
   data: { titulo },
+});
+
+const escandallo = (path: string, titulo: string, guarda: CanActivateFn) => ({
+  path,
+  loadComponent: () => import('./menu/escandallo').then((m) => m.EscandalloPage),
+  canActivate: [guarda],
+  canDeactivate: [(pagina: EscandalloPage) => pagina.puedeSalir()],
+  title: `Scandalo · ${titulo}`,
 });
 
 export const routes: Routes = [
@@ -138,7 +151,26 @@ export const routes: Routes = [
             canActivate: [conGestion],
             title: 'Scandalo · Proveedores',
           },
-          proximamente('menu', 'Menú'),
+          {
+            path: 'menu',
+            loadComponent: () => import('./menu/menu').then((m) => m.MenuPage),
+            title: 'Scandalo · Menú',
+          },
+          escandallo('menu/nuevo', 'Nuevo plato', conGestion),
+          {
+            path: 'menu/importar',
+            loadComponent: () => import('./menu/importar').then((m) => m.ImportarPage),
+            canActivate: [conDueno],
+            canDeactivate: [(pagina: ImportarPage) => pagina.puedeSalir()],
+            title: 'Scandalo · Importar carta',
+          },
+          escandallo('menu/:id', 'Escandallo', conEscandallo),
+          {
+            path: 'menu/:id/receta',
+            loadComponent: () => import('./menu/receta').then((m) => m.RecetaPage),
+            canActivate: [conReceta],
+            title: 'Scandalo · Receta',
+          },
           {
             path: 'facturas',
             loadComponent: () => import('./facturas/facturas').then((m) => m.FacturasPage),

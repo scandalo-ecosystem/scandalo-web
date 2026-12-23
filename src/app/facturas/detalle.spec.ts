@@ -8,6 +8,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../environments/environment';
 import { consecuencia } from './anular';
 import { DetallePage } from './detalle';
+import { textoAfectados } from './platos-afectados';
 import { DetalleComprobante, PrecioDeCompra } from './servicio-comprobantes';
 
 const URL_API = `${environment.apiUrl}/comprobantes/c1`;
@@ -109,6 +110,11 @@ describe('DetallePage', () => {
     await tocar('Anular');
     const ventana = el.querySelector('dialog')!;
     expect(limpio(ventana.textContent!)).toMatch(/Harina 000 vuelve de \$ ?980 a \$ ?960 por kg\./);
+    const platos = http.expectOne(`${environment.apiUrl}/platos/afectados`);
+    expect(platos.request.body).toEqual({ insumos: ['h'] });
+    platos.flush({ total: 1, nombres: ['Pizza'] });
+    await estable();
+    expect(limpio(ventana.textContent!)).toContain('Se recalcula 1 plato: Pizza.');
     await tocar('Anular', ventana);
     http
       .expectOne(`${URL_API}/anular`)
@@ -163,6 +169,18 @@ describe('DetallePage', () => {
     await tocar('Más opciones');
     await tocar('Anular');
     expect(texto()).toContain('Ningún precio cambia.');
+  });
+});
+
+describe('textoAfectados', () => {
+  it('PC-4: nombra hasta cinco y cuenta el resto', () => {
+    expect(textoAfectados({ total: 0, nombres: [] })).toBeNull();
+    expect(textoAfectados({ total: 3, nombres: ['A', 'B', 'C'] })).toBe(
+      'Se recalculan 3 platos: A, B y C.',
+    );
+    expect(textoAfectados({ total: 9, nombres: ['A', 'B', 'C', 'D', 'E'] })).toBe(
+      'Se recalculan 9 platos: A, B, C, D, E y 4 más.',
+    );
   });
 });
 

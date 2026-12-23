@@ -39,6 +39,9 @@ async function entrar(page: Page) {
   await page.route(`${API}/me`, (r) =>
     r.fulfill({ json: { id: 'u1', email: 'a@b.com', nombre: 'Ana' } }),
   );
+  await page.route(`${API}/platos/afectados`, (r) =>
+    r.fulfill({ json: { total: 2, nombres: ['Milanesa napolitana', 'Pizza mozzarella'] } }),
+  );
   await page.route(`${API}/me/negocios`, (r) =>
     r.fulfill({
       json: [{ id: 'n1', nombre: 'Donato', moneda: 'ARS', plan: 'BASICO', rol: 'ENCARGADO' }],
@@ -127,6 +130,7 @@ test('CP-06.1: desde la lista, avisa los precios, anula y queda «Anulado»', as
   await expect(ventana.getByText(/Harina 000 vuelve de \$\s?980 a \$\s?960 por kg/)).toBeVisible();
   await expect(ventana.getByText(/Arroz sigue en \$\s?1\.000 por kg: su precio es/)).toBeVisible();
   await expect(ventana.getByText('Sal queda sin precio')).toBeVisible();
+  await expect(ventana.getByText('Se recalculan 2 platos: Milanesa')).toBeVisible();
   await ventana.getByRole('button', { name: 'Anular' }).click();
 
   await expect(page.getByText('Comprobante anulado.')).toBeVisible();

@@ -1,0 +1,48 @@
+<p class="migas">
+  <a routerLink="/menu">Menú</a><span aria-hidden="true">›</span>{{ receta()?.nombre ?? 'Receta' }}
+</p>
+
+@if (aviso(); as a) {
+  <h1>Receta</h1>
+  <p class="vacio" role="alert">{{ a }}</p>
+} @else if (receta(); as r) {
+  <header>
+    <div class="foto">
+      @if (r.foto && !sinFoto()) {
+        <img [src]="r.foto" alt="Foto del plato" (error)="sinFoto.set(true)" />
+      } @else {
+        <app-icono nombre="menu" />
+      }
+    </div>
+    <div class="presentacion">
+      <h1>{{ r.nombre }}</h1>
+      <p>{{ nombreCategoria[r.categoria] }}</p>
+      <p class="porciones">
+        Rinde {{ r.porciones }} {{ r.porciones === 1 ? 'porción' : 'porciones' }}
+      </p>
+    </div>
+  </header>
+
+  <section aria-labelledby="t-insumos">
+    <h2 id="t-insumos">Insumos</h2>
+    @if (r.items.length) {
+      <ul>
+        @for (i of r.items; track $index) {
+          <li>
+            <span class="nombre">{{ i.nombre }}</span>
+            <span class="cantidad">
+              <strong>{{ medida(i.cantidad, i.unidad) }}</strong>
+              @if (i.limpia !== null) {
+                <small>limpio: {{ medida(i.limpia, i.unidad) }}</small>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p>Este plato todavía no tiene la receta cargada.</p>
+    }
+  </section>
+} @else {
+  <p class="vacio" role="status">Cargando…</p>
+}

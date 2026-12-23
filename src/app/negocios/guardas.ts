@@ -1,6 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { CanActivateFn, GuardResult, RedirectCommand, Router } from '@angular/router';
+import {
+  ActivatedRouteSnapshot,
+  CanActivateFn,
+  GuardResult,
+  RedirectCommand,
+  Router,
+} from '@angular/router';
 import { Observable, catchError, map, of } from 'rxjs';
 import { RespuestaError } from '../cuenta/servicio-cuenta';
 import { ServicioSesion } from '../sesion/sesion';
@@ -10,15 +16,21 @@ import { Negocio, ServicioNegocios } from './servicio-negocios';
  * Carga los negocios y decide. Quien todavía no aceptó los documentos legales va a aceptarlos (SG-1);
  * sin sesión, al ingreso; si el servidor falla, al aviso con «Reintentar».
  */
-function segunNegocios(decidir: (lista: Negocio[], s: ServicioNegocios) => boolean | string) {
-  return (): GuardResult | Observable<GuardResult> => {
+function segunNegocios(
+  decidir: (
+    lista: Negocio[],
+    s: ServicioNegocios,
+    ruta: ActivatedRouteSnapshot,
+  ) => boolean | string,
+) {
+  return (ruta: ActivatedRouteSnapshot): GuardResult | Observable<GuardResult> => {
     const router = inject(Router);
     const negocios = inject(ServicioNegocios);
     const sesion = inject(ServicioSesion);
     if (!sesion.iniciada()) return router.createUrlTree(['/ingresar']);
     return negocios.cargar().pipe(
       map((lista) => {
-        const r = decidir(lista, negocios);
+        const r = decidir(lista, negocios, ruta);
         return r === true ? true : router.createUrlTree([r === false ? '/ingresar' : r]);
       }),
       catchError((e: HttpErrorResponse) => {
@@ -46,6 +58,20 @@ export const conNegocio: CanActivateFn = segunNegocios((lista, s) =>
 /** Secciones que el Cocinero no usa (tabla 6.1). El backend las rechaza igual (403). */
 export const conGestion: CanActivateFn = segunNegocios((_, s) =>
   s.activo()?.rol === 'COCINERO' ? '/dashboard' : true,
+);
+
+/** El enlace de un plato sirve a todos: el Cocinero ve la receta y los demás, el escandallo (CU-25). */
+export const conEscandallo: CanActivateFn = segunNegocios((_, s, ruta) =>
+  s.activo()?.rol === 'COCINERO' ? `/menu/${ruta.params['id']}/receta` : true,
+);
+
+export const conReceta: CanActivateFn = segunNegocios((_, s, ruta) =>
+  s.activo()?.rol === 'COCINERO' ? true : `/menu/${ruta.params['id']}`,
+);
+
+/** Importar la carta es del Dueño (CU-24). */
+export const conDueno: CanActivateFn = segunNegocios((_, s) =>
+  s.activo()?.rol === 'DUENO' ? true : '/menu',
 );
 
 /** Perfil: alcanza con la sesión; carga los negocios para el menú (SG-7). */

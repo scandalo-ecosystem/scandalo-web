@@ -94,7 +94,7 @@ test('el menú muestra el negocio, las secciones y el rol', async ({ page, isMob
     await expect(page.getByRole('navigation', { name: 'Menú principal' })).toBeHidden();
     await barra.getByRole('link', { name: 'Facturas' }).click();
     await expect(page).toHaveURL(/\/facturas$/);
-    await barra.getByRole('link', { name: 'Menú' }).click();
+    await barra.getByRole('link', { name: 'Alertas' }).click();
   } else {
     const menu = page.getByRole('navigation', { name: 'Menú principal' });
     await expect(menu.getByRole('link', { name: 'Donato Resto' })).toHaveAttribute(
@@ -105,7 +105,7 @@ test('el menú muestra el negocio, las secciones y el rol', async ({ page, isMob
     await expect(menu.getByText('Dueño')).toBeVisible();
     await menu.getByRole('link', { name: 'Facturas' }).click();
     await expect(page).toHaveURL(/\/facturas$/);
-    await menu.getByRole('link', { name: 'Menú' }).click();
+    await menu.getByRole('link', { name: 'Reportes y alertas' }).click();
   }
   await expect(page.getByText('Esta sección todavía no está disponible.')).toBeVisible();
 });

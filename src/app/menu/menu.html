@@ -1,0 +1,195 @@
+<header class="encabezado">
+  <div>
+    <h1>Menú</h1>
+    <p class="subtitulo">
+      {{
+        puedeGestionar
+          ? 'Gestioná tus platos, recetas (escandallos) y precios.'
+          : 'Las recetas de la carta: insumos y cantidades de cada plato.'
+      }}
+    </p>
+  </div>
+  <div class="herramientas">
+    <label class="buscador">
+      <app-icono nombre="buscar" />
+      <input
+        #caja
+        type="search"
+        aria-label="Buscar plato"
+        placeholder="Buscar plato..."
+        [value]="buscar()"
+        (input)="escribir(caja.value)"
+      />
+    </label>
+    @if (puedeGestionar) {
+      <div class="filtros">
+        <button
+          type="button"
+          class="boton"
+          [class.con-filtro]="activo()"
+          [attr.aria-expanded]="filtrosAbiertos()"
+          (click)="filtrosAbiertos.set(!filtrosAbiertos())"
+        >
+          <app-icono nombre="filtro" /> Filtros
+        </button>
+        @if (filtrosAbiertos()) {
+          <div class="opciones" role="group" aria-label="Estado del plato">
+            @for (e of estados; track e.valor) {
+              <button
+                type="button"
+                [attr.aria-pressed]="activo() === e.valor"
+                (click)="elegirEstado(e.valor)"
+              >
+                {{ e.texto }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+      <a routerLink="/menu/nuevo" class="boton nuevo"><app-icono nombre="agregar" /> Nuevo plato</a>
+    }
+  </div>
+</header>
+
+@if (hecho(); as h) {
+  <p class="hecho" role="status">{{ h }}</p>
+}
+@if (esDueno) {
+  <app-aviso-carta />
+}
+
+<div class="columnas">
+  <div class="principal">
+    <div class="categorias" role="group" aria-label="Categoría">
+      @for (c of categorias; track c.valor) {
+        <button
+          type="button"
+          [attr.aria-pressed]="categoria() === c.valor"
+          (click)="elegirCategoria(c.valor)"
+        >
+          {{ c.texto }}
+        </button>
+      }
+    </div>
+
+    @if (orden(); as o) {
+      <p class="orden" role="status">
+        Ordenados por margen, de {{ o === 'margen_asc' ? 'menor a mayor' : 'mayor a menor' }}.
+        <button type="button" class="enlace" (click)="ordenar('')">Volver al orden habitual</button>
+      </p>
+    }
+
+    @if (error()) {
+      <p class="vacio" role="alert">
+        No pudimos cargar tus platos.
+        <button type="button" class="enlace" (click)="recargar()">Reintentar</button>
+      </p>
+    } @else if (datos(); as d) {
+      @if (!d.total) {
+        <div class="vacio" role="status">
+          @if (filtrando()) {
+            No encontramos platos con esa búsqueda.
+          } @else {
+            @if (puedeGestionar) {
+              <p>Todavía no cargaste platos.</p>
+              <a routerLink="/menu/nuevo" class="suave">Crear el primero</a>
+            } @else {
+              Todavía no hay platos en la carta.
+            }
+          }
+        </div>
+      } @else {
+        <ul class="platos" aria-label="Platos">
+          @for (p of d.platos; track p.id) {
+            <li [class.inactivo]="puedeGestionar && !p.activo">
+              <div class="foto">
+                @if (p.foto && !sinFoto().includes(p.id)) {
+                  <img
+                    [src]="p.foto"
+                    alt=""
+                    loading="lazy"
+                    (error)="sinFoto.set([...sinFoto(), p.id])"
+                  />
+                } @else {
+                  <app-icono nombre="menu" />
+                }
+              </div>
+              <div class="cuerpo">
+                <p class="datos">
+                  <span>{{ nombreCategoria[p.categoria] }}</span>
+                  @if (puedeGestionar) {
+                    <span class="estado">{{ p.activo ? 'Activo' : 'Inactivo' }}</span>
+                  } @else if (!p.conReceta) {
+                    <span>Sin receta</span>
+                  }
+                </p>
+                <h2>
+                  <a [routerLink]="['/menu', p.id]">{{ p.nombre }}</a>
+                </h2>
+                @if (puedeGestionar) {
+                  <p class="costo">
+                    <span>Costo</span>
+                    <strong [class.sin]="p.costoPorPorcion === null">{{ costo(p) }}</strong>
+                  </p>
+                  <p class="costo">
+                    <span>Precio</span>
+                    <strong [class.sin]="p.precioCarta === null">{{
+                      p.precioCarta === null ? 'Sin precio' : precio(p.precioCarta)
+                    }}</strong>
+                  </p>
+                  <p class="costo">
+                    <span>Margen</span>
+                    @if (p.margen; as m) {
+                      <strong><app-margen [margen]="m" /></strong>
+                    } @else {
+                      <strong class="sin">—</strong>
+                    }
+                  </p>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+        <app-paginado
+          [pagina]="pagina()"
+          [total]="d.total"
+          [porPagina]="porPagina"
+          [nombres]="['plato', 'platos']"
+          (ir)="irA($event)"
+        />
+      }
+    } @else {
+      <p class="vacio" role="status">Cargando…</p>
+    }
+
+    @if (puedeGestionar) {
+      <div class="atajos">
+        <a routerLink="/menu/nuevo" class="atajo">
+          <span class="redondo"><app-icono nombre="agregar" /></span>
+          <span><strong>Nuevo plato</strong><small>Creá una receta desde cero</small></span>
+        </a>
+        @if (datos()?.total || filtrando()) {
+          <button type="button" class="atajo" (click)="duplicando.set(true)">
+            <span class="redondo verde"><app-icono nombre="duplicar" /></span>
+            <span
+              ><strong>Duplicar plato</strong><small>Copiá un plato y editá su receta</small></span
+            >
+          </button>
+        }
+        @if (esDueno) {
+          <a routerLink="/menu/importar" class="atajo">
+            <span class="redondo"><app-icono nombre="imagen" /></span>
+            <span><strong>Importar desde imagen</strong><small>Escaneá tu carta</small></span>
+          </a>
+        }
+      </div>
+    }
+  </div>
+  @if (puedeGestionar) {
+    <app-margenes (verTodos)="ordenar($event)" />
+  }
+</div>
+
+@if (duplicando()) {
+  <app-duplicar-plato (cerrado)="duplicando.set(false)" />
+}
