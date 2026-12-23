@@ -101,6 +101,8 @@ export interface DatosRevision {
     excluido: boolean;
     ingredienteId: string | null;
   }[];
+  /** Si la mercadería ya sumó stock con otro comprobante; se pregunta solo si hace falta (IN-4). */
+  yaEntro?: boolean;
 }
 
 /** Quién confirmó o anuló y cuándo. */
@@ -118,6 +120,16 @@ export interface PrecioDeCompra {
   vigente: number | null;
   /** El que quedaría si se anula. */
   alAnular: number | null;
+}
+
+/** Lo que sumó el comprobante al stock de un insumo, lo que hay y lo que quedaría si se anula. */
+export interface StockDeCompra {
+  insumoId: string;
+  insumo: string;
+  unidad: Unidad;
+  sumado: number;
+  vigente: number;
+  alAnular: number;
 }
 
 /** Un comprobante confirmado o anulado (ID-5). */
@@ -143,6 +155,8 @@ export interface DetalleComprobante {
     insumo: string | null;
   }[];
   precios: PrecioDeCompra[];
+  /** Vacío si no movió el stock. */
+  stock: StockDeCompra[];
 }
 
 export interface GastoDelMes {
@@ -209,7 +223,7 @@ export class ServicioComprobantes {
     return this.http.get<DetalleComprobante>(`${this.url}/${id}/detalle`);
   }
 
-  /** Deshace la confirmación: los insumos vuelven a su precio anterior. */
+  /** Deshace la confirmación: los insumos vuelven a su precio anterior y se descuenta el stock. */
   anular(id: string): Observable<void> {
     return this.http.post<void>(`${this.url}/${id}/anular`, null);
   }

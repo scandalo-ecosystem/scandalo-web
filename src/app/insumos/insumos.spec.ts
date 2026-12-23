@@ -13,6 +13,7 @@ import {
   FALTA_NOMBRE,
   FALTA_UNIDAD,
   PRECIO_INVALIDO,
+  STOCK_ACTUAL_INVALIDO,
   STOCK_INVALIDO,
 } from './errores';
 import { FALTA_CATEGORIA } from './formulario-insumo';
@@ -66,9 +67,13 @@ describe('InsumosPage', () => {
   const lista = () => http.expectOne((r) => r.url === URL && r.method === 'GET');
   const estable = () => fixture.whenStable();
 
-  async function responder(insumos: Insumo[], total = insumos.length): Promise<TestRequest> {
+  async function responder(
+    insumos: Insumo[],
+    total = insumos.length,
+    conStock = false,
+  ): Promise<TestRequest> {
     const req = lista();
-    req.flush({ insumos, total });
+    req.flush({ insumos, total, conStock });
     await estable();
     return req;
   }
@@ -213,6 +218,66 @@ describe('InsumosPage', () => {
     expect(el.querySelector('[aria-label^="Acciones"]')).toBeNull();
   });
 
+  it('muestra el stock y filtra los que están bajos (IN-4)', async () => {
+    await abrir();
+    const con = (id: string, nombre: string, cantidad: number, bajo: boolean): Insumo => ({
+      ...QUESO,
+      id,
+      nombre,
+      stock: { cantidad, movido: '2026-12-20T15:00:00Z', bajo },
+    });
+    await responder([con('a', 'Queso', 7, true), con('b', 'Sal', -2, false), PEREJIL], 3, true);
+    const celdas = () =>
+      [...el.querySelectorAll('.stock')].map((c) => c.textContent?.replace(/\s+/g, ' ').trim());
+    expect(celdas()).toEqual([
+      '7 kg Stock bajo',
+      '-2 kg Revisá el stock: quedó en negativo.',
+      'Sin registrar',
+    ]);
+    await tocar('Stock bajo');
+    const req = await responder([], 0, true);
+    expect(req.request.params.get('bajo')).toBe('true');
+    expect(el.textContent).toContain('Ningún insumo está debajo de su mínimo.');
+    await tocar('Stock bajo');
+    expect((await responder([PEREJIL], 1, true)).request.params.has('bajo')).toBe(false);
+  });
+
+  it('con plan básico y sin stock, no hay columna ni filtro (SG-8)', async () => {
+    await abrir('DUENO', 'BASICO');
+    await responder([QUESO]);
+    expect(el.querySelector('.stock')).toBeNull();
+    expect(botones('Stock bajo')).toHaveLength(0);
+  });
+
+  it('el Cocinero ve el stock sin precios (CP-11)', async () => {
+    await abrir('COCINERO');
+    const stock = { cantidad: 7, movido: '2026-12-20T15:00:00Z', bajo: false };
+    const queso: Insumo = { id: 'i1', nombre: 'Queso', categoria: 'LACTEOS', unidad: 'KG', stock };
+    await responder([queso], 1, true);
+    expect(el.querySelector('.stock')?.textContent).toContain('7\u00a0kg');
+    expect(el.textContent).not.toMatch(/precio|\$/i);
+  });
+
+  it('carga el stock inicial, y con movimientos ya no se escribe (IN-4)', async () => {
+    await abrir();
+    const stock = { cantidad: 7, movido: '2026-12-20T15:00:00Z', bajo: false };
+    await responder([PEREJIL, { ...QUESO, stock }], 2, true);
+    await accion('Queso mozzarella', 'Editar');
+    expect(el.querySelector('#actual')).toBeNull();
+    expect(ventana()?.textContent?.replace(/\s+/g, ' ')).toContain('Stock actual: 7 kg');
+    await tocar('Cancelar');
+    await accion('Perejil', 'Editar');
+    await escribir('actual', '0');
+    await tocar('Guardar');
+    expect(avisos()).toEqual([STOCK_ACTUAL_INVALIDO]);
+    await escribir('actual', '2,5');
+    await tocar('Guardar');
+    const put = http.expectOne({ url: `${URL}/i2`, method: 'PUT' });
+    expect(put.request.body).toMatchObject({ stockActual: '2.5' });
+    put.flush(null, VACIO);
+    await responder([PEREJIL]);
+  });
+
   it('crea un insumo con los números como texto exacto (IN-1)', async () => {
     await abrir();
     await responder([]);
@@ -244,6 +309,7 @@ describe('InsumosPage', () => {
       precio: '1050.75',
       stockMinimo: '5',
       stockDeseado: '12.5',
+      stockActual: null,
     });
     alta.flush({ id: 'i9' });
     await estable();

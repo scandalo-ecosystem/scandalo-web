@@ -51,6 +51,8 @@ export interface Configuracion {
   umbral: number;
   precio: boolean;
   margen: boolean;
+  /** Del plan avanzado; en el básico conserva su valor. */
+  stock: boolean;
   /** Correo diario con las críticas (AN-3). */
   resumen: boolean;
 }

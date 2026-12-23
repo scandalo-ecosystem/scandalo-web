@@ -353,6 +353,9 @@
         } @else {
           <strong>Por ahora no cambia ningún precio</strong>
         }
+        @if (avanzado()) {
+          <p>Las cantidades se suman al stock.</p>
+        }
       </div>
 
       @if (falla(); as f) {
@@ -406,6 +409,13 @@
         [inicial]="{ razonSocial: l.proveedorLeido ?? '', cuit: l.cuitLeido ?? '' }"
         (creado)="proveedorCreado($event)"
         (cerrado)="ventana.set(null)"
+      />
+    }
+    @case ('yaEntro') {
+      <app-ya-entro
+        [pregunta]="pregunta()"
+        [factura]="factura()"
+        (respuesta)="contestarYaEntro($event)"
       />
     }
     @case ('salir') {

@@ -54,6 +54,27 @@
   </div>
   <div class="opcion">
     <span>
+      <strong>Stock debajo del mínimo</strong>
+      <small>
+        @if (avanzado()) {
+          Según el mínimo de cada insumo
+        } @else {
+          <span class="etiqueta">Plan avanzado</span>
+        }
+      </small>
+    </span>
+    <input
+      #stock
+      type="checkbox"
+      role="switch"
+      aria-label="Stock debajo del mínimo"
+      [checked]="d.stock"
+      [disabled]="guardando() || !avanzado()"
+      (change)="alternar('stock', stock)"
+    />
+  </div>
+  <div class="opcion">
+    <span>
       <strong>Facturas y remitos</strong>
       <small>Siempre activos</small>
     </span>

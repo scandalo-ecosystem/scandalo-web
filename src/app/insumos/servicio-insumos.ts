@@ -5,7 +5,15 @@ import { environment } from '../../environments/environment';
 
 export type Unidad = 'KG' | 'G' | 'L' | 'ML' | 'UNIDAD';
 
-/** El Cocinero recibe solo los cuatro primeros datos. */
+/** Lo que hay de un insumo (IN-4); `bajo` es siempre false con el plan básico. */
+export interface Existencia {
+  cantidad: number;
+  /** Fecha del último movimiento. */
+  movido: string;
+  bajo: boolean;
+}
+
+/** El Cocinero recibe solo los cuatro primeros datos y el stock. */
 export interface Insumo {
   id: string;
   nombre: string;
@@ -19,6 +27,35 @@ export interface Insumo {
   /** Porcentaje de 30 días; null si está sin actualizar (IN-3). */
   variacion?: number | null;
   evolucion?: number[];
+  /** null si no se registró nunca. */
+  stock?: Existencia | null;
+}
+
+export type TipoMovimiento =
+  'ENTRADA_COMPRA' | 'SALIDA_VENTA' | 'AJUSTE_MERMA' | 'AJUSTE_RECUENTO' | 'REVERSION_COMPRA';
+
+export interface MovimientoStock {
+  fecha: string;
+  tipo: TipoMovimiento;
+  /** Negativa si sale. */
+  cantidad: number;
+  resultante: number;
+  motivo: string | null;
+  usuario: string | null;
+  comprobante: {
+    id: string;
+    tipo: 'FACTURA' | 'REMITO';
+    numero: string;
+    proveedor: string | null;
+  } | null;
+}
+
+export interface StockDeInsumo {
+  unidad: Unidad;
+  minimo: number | null;
+  stock: Existencia | null;
+  movimientos: MovimientoStock[];
+  total: number;
 }
 
 export interface PuntoPrecio {
@@ -61,6 +98,8 @@ export interface ResumenInsumos {
 export interface PaginaInsumos {
   insumos: Insumo[];
   total: number;
+  /** Si va la columna de stock. */
+  conStock: boolean;
 }
 
 export interface ConsultaInsumos {
@@ -69,6 +108,8 @@ export interface ConsultaInsumos {
   pagina: number;
   /** «aumento»: solo los que aumentaron en 30 días, de mayor a menor. */
   orden?: 'aumento';
+  /** Solo los que están debajo de su mínimo. */
+  bajo?: true;
 }
 
 /** Los números van como texto con punto decimal. */
@@ -79,6 +120,8 @@ export interface DatosInsumo {
   precio: string | null;
   stockMinimo: string | null;
   stockDeseado: string | null;
+  /** Solo para cargar lo que ya había; null si no se toca. */
+  stockActual: string | null;
 }
 
 export const POR_PAGINA = 8;
@@ -156,6 +199,10 @@ export class ServicioInsumos {
 
   historial(id: string, pagina: number): Observable<Historial> {
     return this.http.get<Historial>(`${this.url}/${id}/historial`, { params: { pagina } });
+  }
+
+  movimientos(id: string, pagina: number): Observable<StockDeInsumo> {
+    return this.http.get<StockDeInsumo>(`${this.url}/${id}/movimientos`, { params: { pagina } });
   }
 
   guardar(id: string | null, datos: DatosInsumo): Observable<unknown> {

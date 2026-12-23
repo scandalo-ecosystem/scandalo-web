@@ -31,6 +31,7 @@ const VISTAS: { valor: Vista; texto: string; cuenta: keyof Cantidades | null }[]
 const TIPOS: { valor: TipoAlerta; texto: string }[] = [
   { valor: 'AUMENTO_PRECIO', texto: 'Aumento de precio' },
   { valor: 'MARGEN_EN_RIESGO', texto: 'Margen debajo del objetivo' },
+  { valor: 'STOCK_BAJO', texto: 'Stock bajo' },
   { valor: 'OCR_PENDIENTE', texto: 'Facturas y remitos' },
 ];
 
@@ -151,6 +152,7 @@ export class AlertasPage {
         ? { texto: 'Ver detalle', ruta: comprobante }
         : { texto: 'Revisar', ruta: [...comprobante, 'revisar'] };
     }
+    if (a.tipo === 'STOCK_BAJO') return { texto: 'Ver insumo', ruta: ['/insumos', a.entidadId] };
     return a.tipo === 'MARGEN_EN_RIESGO'
       ? { texto: 'Ver escandallo', ruta: ['/menu', a.entidadId] }
       : { texto: 'Ver platos afectados', ruta: ['/menu'], parametros: { insumo: a.entidadId } };

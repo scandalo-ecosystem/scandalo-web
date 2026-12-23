@@ -279,6 +279,44 @@ describe('RevisarPage', () => {
     expect(campo('#numero').getAttribute('aria-invalid')).toBe('true');
   });
 
+  it('IN-4: pregunta si la mercadería ya entró y manda la respuesta', async () => {
+    await abrir();
+    await tocar('Dejar afuera SAL FINA 500 G');
+    const preguntar = async () => {
+      const r = http.expectOne(`${UNO}/confirmar`);
+      expect(r.request.body).not.toHaveProperty('yaEntro');
+      r.flush(
+        { mensaje: '¿Esta mercadería ya entró con el remito R-1?', detalles: ['yaEntro'] },
+        { status: 409, statusText: 'x' },
+      );
+      await estable();
+      expect(texto()).toContain('¿Esta mercadería ya entró con el remito R-1?');
+    };
+    await tocar('Confirmar factura');
+    await preguntar();
+    // Cancelar no confirma nada.
+    await tocar('Cancelar');
+    expect(el.querySelector('app-ya-entro')).toBeNull();
+    http.expectNone(`${UNO}/confirmar`);
+
+    await tocar('Confirmar factura');
+    await preguntar();
+    await tocar('No, es otra compra');
+    const otra = http.expectOne(`${UNO}/confirmar`);
+    expect(otra.request.body).toMatchObject({ yaEntro: false });
+    otra.flush({ mensaje: 'Falló' }, { status: 500, statusText: 'x' });
+    await estable();
+
+    await tocar('Confirmar factura');
+    await preguntar();
+    await tocar('Sí, ya entró');
+    const si = http.expectOne(`${UNO}/confirmar`);
+    expect(si.request.body).toMatchObject({ yaEntro: true });
+    si.flush(null);
+    await estable();
+    expect(TestBed.inject(Router).url).toBe('/facturas');
+  });
+
   it('CP-05.3: el total distinto avisa y no frena', async () => {
     await abrir({ total: 33000 });
     expect(texto()).toMatch(/no coincide con la suma de los ítems \(\$\s32\.150\).*de \$\s850/);

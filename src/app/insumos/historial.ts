@@ -16,21 +16,22 @@ import {
   ServicioInsumos,
   nombreCategoria,
 } from './servicio-insumos';
+import { StockInsumo } from './stock-insumo';
 import { Variacion } from './variacion';
 
 export const NO_EXISTE = 'No encontramos este insumo.';
 
-/** Historial de precios de un insumo (Manual 7.2, CU-18, IN-3). */
+/** Un insumo: su stock y su historial de precios (Manual 7.2, CU-18, IN-3, IN-4). */
 @Component({
   selector: 'app-historial',
-  imports: [DatePipe, GraficoPrecios, Paginado, RouterLink, Variacion],
+  imports: [DatePipe, GraficoPrecios, Paginado, RouterLink, StockInsumo, Variacion],
   templateUrl: './historial.html',
   styleUrl: './historial.scss',
 })
 export class HistorialPage {
   private readonly servicio = inject(ServicioInsumos);
   private readonly negocios = inject(ServicioNegocios);
-  private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
+  readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
   private readonly consultas = new Subject<number>();
 
   readonly porPagina = 20;

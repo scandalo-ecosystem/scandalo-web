@@ -53,8 +53,19 @@ async function entrar(page: Page, rol = 'DUENO') {
       resuelta: false,
       fecha: '2026-06-10T12:00:00Z',
     },
+    {
+      id: 'a4',
+      tipo: 'STOCK_BAJO',
+      severidad: 'WARNING',
+      titulo: 'Stock bajo: Queso mozzarella',
+      mensaje: 'Quedan 4 kg y el mínimo es 10 kg.',
+      entidadId: 'queso',
+      leida: true,
+      resuelta: false,
+      fecha: '2026-06-10T12:00:00Z',
+    },
   ].filter((a) => rol === 'DUENO' || a.tipo !== 'MARGEN_EN_RIESGO');
-  let configuracion = { umbral: 5, precio: true, margen: true, resumen: true };
+  let configuracion = { umbral: 5, precio: true, margen: true, stock: true, resumen: true };
   await page.route(`${API}/me`, (r) =>
     r.fulfill({ json: { id: 'u1', email: 'a@b.com', nombre: 'Ana' } }),
   );
@@ -151,7 +162,11 @@ test('CP-09: ve las alertas, las filtra, las marca y el contador baja', async ({
   await enlace(page).click();
   await expect(page).toHaveURL(/\/reportes$/);
   const filas = page.getByRole('region', { name: 'Alertas' }).getByRole('listitem');
-  await expect(filas).toHaveCount(3);
+  await expect(filas).toHaveCount(4);
+  await expect(page.getByRole('link', { name: 'Ver insumo' })).toHaveAttribute(
+    'href',
+    '/insumos/queso',
+  );
   await expect(page.getByRole('link', { name: 'Revisar' })).toHaveAttribute(
     'href',
     '/facturas/c1/revisar',
@@ -212,6 +227,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await panel.getByRole('button', { name: 'Guardar' }).click();
     await expect(panel).toContainText('10,5% o más');
     await panel.getByRole('switch', { name: 'Margen debajo del objetivo' }).click();
+    // Del plan avanzado: en el básico se ve bloqueado.
+    await expect(panel.getByRole('switch', { name: 'Stock debajo' })).toBeDisabled();
+    await expect(panel.getByText('Plan avanzado', { exact: true })).toBeVisible();
     await expect(panel.getByRole('switch', { name: 'Resumen diario' })).toBeEnabled();
     await panel.getByRole('switch', { name: 'Resumen diario' }).click();
     await expect(panel.getByRole('status')).toContainText('Guardado');

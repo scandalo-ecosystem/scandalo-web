@@ -20,10 +20,11 @@ import {
   FALTA_UNIDAD,
   Falla,
   PRECIO_INVALIDO,
+  STOCK_ACTUAL_INVALIDO,
   STOCK_INVALIDO,
   fallaDe,
 } from './errores';
-import { escribirNumero, leerNumero } from './numeros';
+import { cantidadConUnidad, escribirNumero, leerNumero } from './numeros';
 import {
   DatosInsumo,
   Insumo,
@@ -84,6 +85,12 @@ export class FormularioInsumo implements OnInit {
     precio: '',
     stockMinimo: '',
     stockDeseado: '',
+    stockActual: '',
+  });
+  /** Con movimientos ya no se escribe: cambia con cada compra (IN-4). */
+  readonly stock = computed(() => {
+    const i = this.insumo();
+    return i?.stock ? cantidadConUnidad(i.stock.cantidad, i.unidad) : null;
   });
   readonly guardando = signal(false);
   readonly falla = signal<Falla | null>(null);
@@ -127,6 +134,7 @@ export class FormularioInsumo implements OnInit {
       precio: escribirNumero(i.precio ?? null),
       stockMinimo: escribirNumero(i.stockMinimo ?? null, 3),
       stockDeseado: escribirNumero(i.stockDeseado ?? null, 3),
+      stockActual: '',
     });
     if (i.unidadFija) this.form.controls.unidad.disable();
   }
@@ -186,6 +194,10 @@ export class FormularioInsumo implements OnInit {
     if (minimo !== null && deseado !== null && Number(deseado) < Number(minimo)) {
       return fallar('stockDeseado', STOCK_INVALIDO);
     }
+    const actual = numero(v.stockActual);
+    if (v.stockActual.trim() && !Number(actual)) {
+      return fallar('stockActual', STOCK_ACTUAL_INVALIDO);
+    }
     return {
       nombre: v.nombre.trim(),
       categoria: crear ? v.nuevaCategoria.trim() : v.categoria,
@@ -193,6 +205,7 @@ export class FormularioInsumo implements OnInit {
       precio,
       stockMinimo: minimo,
       stockDeseado: deseado,
+      stockActual: actual,
     };
   }
 }

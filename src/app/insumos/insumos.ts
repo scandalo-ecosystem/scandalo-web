@@ -7,7 +7,7 @@ import { Icono } from '../marco/icono';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { EliminarInsumo } from './eliminar-insumo';
 import { FormularioInsumo } from './formulario-insumo';
-import { precioEnMoneda } from './numeros';
+import { cantidadConUnidad, precioEnMoneda } from './numeros';
 import { Paginado } from './paginado';
 import { Precios } from './precios';
 import { ResumenDeInsumos } from './resumen';
@@ -69,6 +69,8 @@ export class InsumosPage {
   readonly resumen = signal<ResumenInsumos | null>(null);
   /** «Ver todos los aumentos»: solo los que aumentaron, de mayor a menor (IN-3). */
   readonly soloAumentos = signal(false);
+  /** Solo los que están debajo de su mínimo (IN-4). */
+  readonly soloBajos = signal(false);
   readonly error = signal(false);
   readonly porPagina = POR_PAGINA;
   readonly cuadricula = signal(false);
@@ -79,6 +81,7 @@ export class InsumosPage {
   /** El Cocinero consulta sin costos ni cambios (tabla 6.1). */
   readonly puedeGestionar = computed(() => this.negocios.activo()?.rol !== 'COCINERO');
   readonly filtrando = computed(() => !!this.buscar().trim() || !!this.categoria());
+  readonly avanzado = computed(() => this.negocios.activo()?.plan === 'AVANZADO');
 
   constructor() {
     this.consultas
@@ -90,6 +93,7 @@ export class InsumosPage {
               categoria: this.categoria(),
               pagina: this.pagina(),
               ...(this.soloAumentos() ? { orden: 'aumento' as const } : {}),
+              ...(this.soloBajos() ? { bajo: true as const } : {}),
             })
             .pipe(
               catchError(() => {
@@ -135,8 +139,15 @@ export class InsumosPage {
 
   verAumentos(solo: boolean): void {
     this.soloAumentos.set(solo);
+    this.soloBajos.set(false);
     this.buscar.set('');
     this.categoria.set('');
+    this.irA(1);
+  }
+
+  alternarBajos(): void {
+    this.soloAumentos.set(false);
+    this.soloBajos.update((s) => !s);
     this.irA(1);
   }
 
@@ -159,6 +170,10 @@ export class InsumosPage {
     return i.precio
       ? precioEnMoneda(i.precio, this.negocios.activo()?.moneda ?? 'ARS')
       : 'Sin precio';
+  }
+
+  stock(i: Insumo): string {
+    return i.stock ? cantidadConUnidad(i.stock.cantidad, i.unidad) : 'Sin registrar';
   }
 
   alternarMenu(id: string): void {

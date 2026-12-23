@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
+import { RespuestaError } from '../cuenta/servicio-cuenta';
 import { Falla, fallaDe } from '../insumos/errores';
 import { FormularioInsumo } from '../insumos/formulario-insumo';
 import { escribirNumero, leerNumero, precioEnMoneda } from '../insumos/numeros';
@@ -41,6 +42,7 @@ import {
   ServicioComprobantes,
   TipoComprobante,
 } from './servicio-comprobantes';
+import { YaEntro } from './ya-entro';
 
 export const NO_EXISTE = 'No encontramos este comprobante.';
 export const FALTA_PROVEEDOR = 'Elegí el proveedor.';
@@ -118,6 +120,7 @@ export function nombreSugerido(descripcion: string): string {
     Original,
     RouterLink,
     Salir,
+    YaEntro,
   ],
   templateUrl: './revisar.html',
   styleUrl: './revisar.scss',
@@ -161,13 +164,16 @@ export class RevisarPage {
   readonly trabajando = signal<'guardar' | 'confirmar' | null>(null);
   readonly falla = signal<Falla | null>(null);
   readonly guardado = signal(false);
-  readonly ventana = signal<'descartar' | 'proveedor' | 'salir' | null>(null);
+  readonly ventana = signal<'descartar' | 'proveedor' | 'salir' | 'yaEntro' | null>(null);
+  /** La que manda el servidor si la mercadería puede haber entrado con otro comprobante (IN-4). */
+  readonly pregunta = signal('');
   /** Renglón para el que se está creando un insumo. */
   readonly nuevoPara = signal<Item | null>(null);
   private responder: ((sale: boolean) => void) | null = null;
 
   readonly aMano = computed(() => this.leido()?.aMano ?? !this.id);
   readonly factura = computed(() => this.tipo() === 'FACTURA');
+  readonly avanzado = computed(() => this.negocios.activo()?.plan === 'AVANZADO');
   readonly palabra = computed(() => (this.factura() ? 'factura' : 'remito'));
   readonly cuit = computed(
     () =>
@@ -452,7 +458,7 @@ export class RevisarPage {
     });
   }
 
-  confirmar(): void {
+  confirmar(yaEntro?: boolean): void {
     if (this.trabajando() || this.repetido()) return;
     const falla = this.malEscrito() ?? this.incompleto();
     if (falla) return this.fallar(falla);
@@ -464,7 +470,12 @@ export class RevisarPage {
         : n === 1
           ? ' Se actualizó el precio de 1 insumo.'
           : ` Se actualizaron los precios de ${n} insumos.`;
-    this.enviar('confirmar', () => this.volver(hecho + precios));
+    this.enviar('confirmar', () => this.volver(hecho + precios), yaEntro);
+  }
+
+  contestarYaEntro(yaEntro: boolean | null): void {
+    this.ventana.set(null);
+    if (yaEntro !== null) this.confirmar(yaEntro);
   }
 
   volver(aviso?: string): void {
@@ -546,25 +557,35 @@ export class RevisarPage {
   private enviar(
     accion: 'guardar' | 'confirmar',
     listo: (creado: { id: string } | void) => void,
+    yaEntro?: boolean,
   ): void {
     this.trabajando.set(accion);
     this.falla.set(null);
     this.guardado.set(false);
     // Lo que se escriba mientras se guarda vuelve a marcarlo como pendiente.
     this.sucio.set(false);
-    this.pedido(accion).subscribe({
+    this.pedido(accion, yaEntro).subscribe({
       next: listo,
       error: (e: HttpErrorResponse) => {
         this.trabajando.set(null);
         this.sucio.set(true);
+        const cuerpo = e.error as RespuestaError | null;
+        if (e.status === 409 && cuerpo?.detalles?.includes('yaEntro')) {
+          this.pregunta.set(cuerpo.mensaje ?? '');
+          this.ventana.set('yaEntro');
+          return;
+        }
         const campos = ['proveedor', 'numero', 'fecha', 'total', 'items'];
         this.falla.set(fallaDe(e, campos));
       },
     });
   }
 
-  private pedido(accion: 'guardar' | 'confirmar'): Observable<{ id: string } | void> {
-    const datos = this.datos();
+  private pedido(
+    accion: 'guardar' | 'confirmar',
+    yaEntro?: boolean,
+  ): Observable<{ id: string } | void> {
+    const datos = { ...this.datos(), ...(yaEntro === undefined ? {} : { yaEntro }) };
     if (!this.id) {
       return accion === 'guardar'
         ? this.servicio.crear(datos)

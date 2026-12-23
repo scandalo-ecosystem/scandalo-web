@@ -81,7 +81,9 @@ describe('AlertasPage', () => {
     const configuracion = http.match(`${URL}/configuracion`);
     // Solo el Dueño configura (AN-4).
     expect(configuracion.length).toBe(rol === 'DUENO' ? 1 : 0);
-    configuracion.forEach((r) => r.flush({ umbral: 5, precio: true, margen: true, resumen: true }));
+    configuracion.forEach((r) =>
+      r.flush({ umbral: 5, precio: true, margen: true, stock: true, resumen: true }),
+    );
   }
 
   afterEach(() => http.verify());
@@ -99,6 +101,15 @@ describe('AlertasPage', () => {
     expect(filas[1].querySelector('a')!.getAttribute('href')).toBe('/menu/salmon');
     expect(texto()).toContain('Todas (2)');
     expect(texto()).toContain('Mostrando 1-2 de 2 alertas');
+  });
+
+  it('AN-2: una de stock lleva al insumo', async () => {
+    abrir();
+    await responder([{ ...ACEITE, tipo: 'STOCK_BAJO' }]);
+    const enlace = el.querySelector('li a')!;
+    expect(enlace.textContent?.trim()).toBe('Ver insumo');
+    expect(enlace.getAttribute('href')).toBe('/insumos/aceite');
+    expect(el.querySelector('select')!.textContent).toContain('Stock bajo');
   });
 
   it('un comprobante lleva a su revisión, a la carga a mano o al detalle', async () => {

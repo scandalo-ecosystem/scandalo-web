@@ -88,6 +88,7 @@ async function entrar(page: Page) {
               precio('Arroz', 1000, 1000),
               precio('Sal', 980, null),
             ],
+            stock: [],
           },
         });
       default:

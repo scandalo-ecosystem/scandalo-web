@@ -149,6 +149,50 @@ button,
   }
 }
 
+.con-stock {
+  grid-template-columns:
+    minmax(0, 1.4fr) minmax(0, 1.1fr) minmax(0, 0.7fr) minmax(0, 0.95fr) minmax(0, 1fr)
+    minmax(0, 1.05fr) minmax(0, 1.1fr) 2.8rem;
+
+  &.sin-costos {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 1.2fr);
+  }
+}
+
+.stock {
+  overflow-wrap: anywhere;
+
+  &.sin {
+    color: var(--texto-suave);
+  }
+
+  &.mal {
+    color: var(--error-texto);
+    font-weight: 600;
+  }
+
+  small {
+    display: block;
+    font-weight: 400;
+  }
+}
+
+.filtro {
+  min-height: 2.6rem;
+  padding: 0 0.9rem;
+  color: var(--texto-suave);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+
+  &[aria-pressed='true'] {
+    background: var(--durazno);
+    color: var(--naranja-texto);
+    border-color: var(--naranja-texto);
+    font-weight: 600;
+  }
+}
+
 .titulos .renglon {
   border: none;
   font-size: 0.8rem;
@@ -302,7 +346,9 @@ button,
   }
 
   .renglon,
-  .renglon.sin-costos {
+  .renglon.sin-costos,
+  .renglon.con-stock,
+  .renglon.con-stock.sin-costos {
     grid-template-areas:
       'nombre menu'
       'categoria categoria'
@@ -313,6 +359,32 @@ button,
     background: var(--superficie);
     border: 1px solid var(--separador);
     border-radius: 12px;
+  }
+
+  .renglon.con-stock {
+    grid-template-areas:
+      'nombre menu'
+      'categoria categoria'
+      'precio unidad'
+      'stock stock'
+      'variacion fecha';
+
+    &.sin-costos {
+      grid-template-areas:
+        'nombre nombre'
+        'categoria unidad'
+        'stock stock';
+    }
+  }
+
+  .stock {
+    grid-area: stock;
+
+    &::before {
+      content: 'Stock: ';
+      color: var(--texto-suave);
+      font-weight: 400;
+    }
   }
 
   .nombre {

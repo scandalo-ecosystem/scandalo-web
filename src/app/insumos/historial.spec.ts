@@ -60,7 +60,11 @@ describe('HistorialPage', () => {
     el = fixture.nativeElement as HTMLElement;
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // El stock tiene su propia prueba.
+    http.match((r) => r.url.endsWith('/movimientos'));
+    http.verify();
+  });
 
   const texto = () => el.textContent?.replace(/\s+/g, ' ') ?? '';
 

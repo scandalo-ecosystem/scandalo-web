@@ -39,6 +39,16 @@
           Ver todos los insumos
         </button>
       }
+      @if (avanzado()) {
+        <button
+          type="button"
+          class="filtro"
+          [attr.aria-pressed]="soloBajos()"
+          (click)="alternarBajos()"
+        >
+          Stock bajo
+        </button>
+      }
       <select #filtro aria-label="Categoría" [value]="categoria()" (change)="filtrar(filtro.value)">
         <option value="">Todas las categorías</option>
         @for (c of categorias(); track c.valor) {
@@ -75,6 +85,8 @@
         <div class="vacio" role="status">
           @if (filtrando()) {
             No encontramos insumos con esa búsqueda.
+          } @else if (soloBajos()) {
+            Ningún insumo está debajo de su mínimo.
           } @else if (soloAumentos()) {
             Ningún insumo aumentó en los últimos 30 días.
           } @else {
@@ -95,10 +107,18 @@
         <!-- Una sola lista: con columnas o en tarjetas (cuadrícula y celular). -->
         <div class="listado" [class.cuadricula]="cuadricula()" role="table" aria-label="Insumos">
           <div role="rowgroup" class="titulos">
-            <div role="row" class="renglon" [class.sin-costos]="!puedeGestionar()">
+            <div
+              role="row"
+              class="renglon"
+              [class.sin-costos]="!puedeGestionar()"
+              [class.con-stock]="d.conStock"
+            >
               <span role="columnheader">Insumo</span>
               <span role="columnheader">Categoría</span>
               <span role="columnheader">Unidad</span>
+              @if (d.conStock) {
+                <span role="columnheader">Stock</span>
+              }
               @if (puedeGestionar()) {
                 <span role="columnheader">Precio actual</span>
                 <span role="columnheader">Variación</span>
@@ -109,7 +129,12 @@
           </div>
           <div role="rowgroup" class="renglones">
             @for (i of d.insumos; track i.id) {
-              <div role="row" class="renglon" [class.sin-costos]="!puedeGestionar()">
+              <div
+                role="row"
+                class="renglon"
+                [class.sin-costos]="!puedeGestionar()"
+                [class.con-stock]="d.conStock"
+              >
                 <strong role="cell" class="nombre">
                   @if (puedeGestionar()) {
                     <a [routerLink]="['/insumos', i.id]">{{ i.nombre }}</a>
@@ -121,6 +146,21 @@
                   ><span class="etiqueta">{{ nombreCategoria(i.categoria) }}</span></span
                 >
                 <span role="cell" class="unidad">{{ nombreUnidad[i.unidad] }}</span>
+                @if (d.conStock) {
+                  <span
+                    role="cell"
+                    class="stock"
+                    [class.sin]="!i.stock"
+                    [class.mal]="i.stock && (i.stock.bajo || i.stock.cantidad < 0)"
+                  >
+                    {{ stock(i) }}
+                    @if (i.stock && i.stock.cantidad < 0) {
+                      <small>Revisá el stock: quedó en negativo.</small>
+                    } @else if (i.stock?.bajo) {
+                      <small>Stock bajo</small>
+                    }
+                  </span>
+                }
                 @if (puedeGestionar()) {
                   <span role="cell" class="precio" [class.sin]="!i.precio">{{ precio(i) }}</span>
                   <span role="cell" class="variacion">
