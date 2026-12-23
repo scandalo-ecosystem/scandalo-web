@@ -262,6 +262,12 @@ export const routes: Routes = [
             canActivate: [conGestion],
             title: 'Scandalo · Reportes y alertas',
           },
+          {
+            path: 'reportes/:tipo',
+            loadComponent: () => import('./reportes/reportes').then((m) => m.ReportesPage),
+            canActivate: [conGestion],
+            title: 'Scandalo · Reportes',
+          },
         ],
       },
       { path: '**', redirectTo: 'dashboard' },

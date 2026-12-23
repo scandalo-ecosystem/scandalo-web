@@ -149,7 +149,9 @@ async function entrar(page: Page, rol = 'DUENO') {
 
 const enlace = (page: Page) =>
   page
-    .getByRole('link', { name: /^(Reportes y a|A)lertas/ })
+    // La pestaña «Alertas» no lleva el contador.
+    .locator('a:not(app-pestanas a)')
+    .filter({ hasText: /^\s*(Reportes y a|A)lertas/ })
     .filter({ visible: true })
     .last();
 

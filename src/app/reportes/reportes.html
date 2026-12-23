@@ -1,0 +1,257 @@
+<header>
+  <h1>Reportes y alertas</h1>
+  <p class="subtitulo">Cómo cambiaron tus costos, tus precios y tus compras.</p>
+</header>
+<app-pestanas actual="reportes" />
+
+<app-plan-avanzado>
+  <div class="filtros">
+    <div class="tipos" role="group" aria-label="Reporte">
+      @for (t of tipos; track t.valor) {
+        <a
+          [routerLink]="['/reportes', t.valor]"
+          queryParamsHandling="preserve"
+          [attr.aria-current]="t === tipo() ? 'true' : null"
+          >{{ t.texto }}</a
+        >
+      }
+    </div>
+    <select #lista aria-label="Período" (change)="elegirPeriodo(lista.value)">
+      @for (p of periodos; track p.valor) {
+        <option [value]="p.valor" [selected]="p.valor === periodo()">{{ p.texto }}</option>
+      }
+    </select>
+  </div>
+
+  @if (error()) {
+    <p class="vacio" role="alert">
+      No pudimos cargar el reporte.
+      <button type="button" class="enlace" (click)="recargar()">Reintentar</button>
+    </p>
+  } @else if (datos(); as d) {
+    @if (!d.filas.length) {
+      <p class="vacio" role="status">No hay datos en este período.</p>
+    } @else {
+      @if (compras(); as c) {
+        <section class="panel" aria-labelledby="t-barras">
+          <h2 id="t-barras">Compraste {{ precio(c.total) }}</h2>
+          <p class="suave">Cuenta las facturas confirmadas, por su fecha.</p>
+          <ul class="barras">
+            @for (b of c.barras; track $index) {
+              <li>
+                <span class="quien">{{ b.nombre }}</span>
+                <span class="pista" aria-hidden="true">
+                  <span [style.width.%]="(b.monto / mayor()) * 100"></span>
+                </span>
+                <span class="importe">{{ precio(b.monto) }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="panel" aria-labelledby="t-tabla">
+        <div class="cabecera">
+          <div>
+            <h2 id="t-tabla">{{ tipo().texto }}</h2>
+            <p class="suave">
+              Del {{ d.desde | date: 'dd/MM/yyyy' }} al {{ d.hasta | date: 'dd/MM/yyyy' }}. Tocá un
+              nombre para ver el detalle.
+            </p>
+          </div>
+          @if (!compras()) {
+            <input
+              #texto
+              type="search"
+              [attr.aria-label]="'Buscar ' + tipo().columnas[0].toLowerCase()"
+              [placeholder]="'Buscar ' + tipo().columnas[0].toLowerCase() + '…'"
+              [value]="buscado()"
+              (input)="buscado.set(texto.value)"
+            />
+          }
+        </div>
+        <table class="principal" [class.ancha]="tipo().columnas.length > 5">
+          <thead>
+            <tr>
+              @for (c of tipo().columnas; track c) {
+                <th scope="col" [class.numero]="!$first">{{ c }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (f of visibles(); track f.id) {
+              <tr [class.abierta]="abierta() === f.id">
+                <th scope="row">
+                  <button
+                    type="button"
+                    class="nombre"
+                    [attr.aria-expanded]="abierta() === f.id"
+                    (click)="alternar(f.id)"
+                  >
+                    <span class="flecha" aria-hidden="true">›</span>
+                    <span>{{ f.nombre }}</span>
+                  </button>
+                  @if (f.inactivo) {
+                    <span class="etiqueta">Inactivo</span>
+                  }
+                  @if (f.desde) {
+                    <small>Desde el {{ f.desde | date: 'dd/MM/yyyy' }}</small>
+                  }
+                </th>
+                @for (c of f.celdas; track $index) {
+                  <td class="numero" [attr.data-titulo]="tipo().columnas[$index + 1]">
+                    <span [class]="c.tono">{{ c.texto }}</span>
+                  </td>
+                }
+              </tr>
+              @if (abierta() === f.id) {
+                <tr class="detalle">
+                  <td [attr.colspan]="tipo().columnas.length">
+                    @if (errorDetalle()) {
+                      <p role="alert">
+                        No pudimos cargar el detalle.
+                        <button type="button" class="enlace" (click)="abrir(f.id)">
+                          Reintentar
+                        </button>
+                      </p>
+                    } @else if (detalle(); as x) {
+                      @if (x.plato; as p) {
+                        <div class="graficos">
+                          <div>
+                            <h3>Costo por porción</h3>
+                            <app-grafico-precios
+                              [puntos]="costos()"
+                              [moneda]="moneda"
+                              [hasta]="fin()"
+                              [nombre]="'Costo de ' + p.nombre"
+                            />
+                          </div>
+                          <div>
+                            <h3>Margen</h3>
+                            @if (margenes().length) {
+                              <app-grafico-precios
+                                [puntos]="margenes()"
+                                [moneda]="moneda"
+                                [hasta]="fin()"
+                                [formato]="porcentaje"
+                                [nombre]="'Margen de ' + p.nombre"
+                              />
+                            } @else {
+                              <p class="suave">
+                                Vas a verlo cuando el plato tenga precio de carta.
+                              </p>
+                            }
+                          </div>
+                        </div>
+                        <details>
+                          <summary>Ver los datos en una tabla</summary>
+                          <div class="desplazable">
+                            <table>
+                              <thead>
+                                <tr>
+                                  <th scope="col">Desde el</th>
+                                  <th scope="col" class="numero">Costo</th>
+                                  <th scope="col" class="numero">Margen</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                @for (r of p.puntos; track $index) {
+                                  <tr>
+                                    <td>{{ r.fecha | date: 'dd/MM/yyyy' }}</td>
+                                    <td class="numero">{{ precio(r.costo) }}</td>
+                                    <td class="numero">
+                                      {{ r.margen === null ? '—' : porcentaje(r.margen) }}
+                                    </td>
+                                  </tr>
+                                }
+                              </tbody>
+                            </table>
+                          </div>
+                        </details>
+                      } @else if (x.insumo; as i) {
+                        @if (i.puntos.length) {
+                          <app-grafico-precios
+                            [puntos]="i.puntos"
+                            [moneda]="moneda"
+                            [hasta]="fin()"
+                            [nombre]="'Precio de ' + i.nombre"
+                          />
+                          <details>
+                            <summary>Ver los datos en una tabla</summary>
+                            <div class="desplazable">
+                              <table>
+                                <thead>
+                                  <tr>
+                                    <th scope="col">Desde el</th>
+                                    <th scope="col" class="numero">Precio</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  @for (r of i.puntos; track $index) {
+                                    <tr>
+                                      <td>{{ r.fecha | date: 'dd/MM/yyyy' }}</td>
+                                      <td class="numero">{{ precio(r.precio) }}</td>
+                                    </tr>
+                                  }
+                                </tbody>
+                              </table>
+                            </div>
+                          </details>
+                        }
+                      } @else if (x.proveedor; as v) {
+                        <table class="comprado">
+                          <thead>
+                            <tr>
+                              <th scope="col">Insumo</th>
+                              <th scope="col" class="numero">Cantidad</th>
+                              <th scope="col" class="numero">Monto</th>
+                              <th scope="col" class="numero">Variación</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (i of v.insumos; track i.id) {
+                              <tr>
+                                <td>{{ i.nombre }}</td>
+                                <td class="numero" data-titulo="Cantidad">
+                                  {{ cantidad(i.cantidad, i.unidad) }}
+                                </td>
+                                <td class="numero" data-titulo="Monto">{{ precio(i.monto) }}</td>
+                                <td class="numero" data-titulo="Variación">
+                                  <app-variacion [valor]="i.variacion" />
+                                </td>
+                              </tr>
+                            }
+                            @if (v.otrosConceptos) {
+                              <tr>
+                                <td>IVA y otros conceptos</td>
+                                <td class="numero sobra"></td>
+                                <td class="numero" data-titulo="Monto">
+                                  {{ precio(v.otrosConceptos) }}
+                                </td>
+                                <td class="sobra"></td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      }
+                    } @else {
+                      <p role="status">Cargando…</p>
+                    }
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr>
+                <td class="nada" [attr.colspan]="tipo().columnas.length">
+                  No hay resultados para esa búsqueda.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+  } @else {
+    <p class="vacio" role="status">Cargando…</p>
+  }
+</app-plan-avanzado>
