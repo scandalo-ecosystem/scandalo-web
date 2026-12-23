@@ -66,9 +66,6 @@ svg {
     height: 102px;
     width: auto;
     max-width: 100%;
-    background: var(--logo-fondo);
-    padding: var(--logo-relleno);
-    border-radius: 12px;
   }
 
   .titulo {
@@ -196,9 +193,6 @@ svg {
     img {
       height: 48px;
       width: auto;
-      background: var(--logo-fondo);
-      padding: var(--logo-relleno);
-      border-radius: 10px;
     }
 
     // Es lo único que se achica: los botones y el logo conservan su tamaño.

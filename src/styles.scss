@@ -70,9 +70,6 @@
   --serie-6: #a63a63;
   --grafico-trazo: #a39d98;
 
-  --logo-fondo: transparent;
-  --logo-relleno: 0;
-
   --radio: 10px;
   font-family:
     'Inter',
@@ -153,9 +150,12 @@
   --serie-5: #4ba96c;
   --serie-6: #b04a78;
   --grafico-trazo: #8c857f;
+}
 
-  --logo-fondo: #f6f2ee;
-  --logo-relleno: 0.45rem 0.7rem;
+// El logo tiene una versión para cada fondo: el azul y el gris no se distinguen sobre el oscuro.
+:root:not([data-tema='oscuro']) .solo-oscuro,
+:root[data-tema='oscuro'] .solo-claro {
+  display: none !important;
 }
 
 * {
