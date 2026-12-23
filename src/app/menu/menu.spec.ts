@@ -5,7 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { environment } from '../../environments/environment';
 import { Rol, ServicioNegocios } from '../negocios/servicio-negocios';
 import { MenuPage } from './menu';
-import { PlatoListado } from './servicio-platos';
+import { PanelesDeMargen, PlatoDestacado, PlatoListado } from './servicio-platos';
 
 const URL = `${environment.apiUrl}/platos`;
 const MILANESA: PlatoListado = {
@@ -16,9 +16,17 @@ const MILANESA: PlatoListado = {
   foto: 'https://storage/m.jpg',
   costoPorPorcion: 3820,
   conReceta: true,
+  precioCarta: 12500,
+  margen: { real: 69.44, foodCost: 30.56, nivel: 'EN_RANGO' },
+};
+const SALMON: PlatoDestacado = {
+  id: 's',
+  nombre: 'Salmón grillado',
+  foto: 'https://storage/s.jpg',
+  margen: { real: 52.73, foodCost: 47.27, nivel: 'CRITICO' },
 };
 
-/** Menú (Figma 09, CU-21, PC-1). */
+/** Menú (Figma 09, CU-21, PC-1, PC-5). */
 describe('MenuPage', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<MenuPage>;
@@ -40,7 +48,7 @@ describe('MenuPage', () => {
     return r.request.params;
   }
 
-  function abrir(rol: Rol = 'ENCARGADO'): void {
+  function abrir(rol: Rol = 'ENCARGADO', paneles?: PanelesDeMargen | 'falla'): void {
     localStorage.clear();
     HTMLDialogElement.prototype.showModal = vi.fn();
     HTMLDialogElement.prototype.close = function () {
@@ -56,6 +64,11 @@ describe('MenuPage', () => {
     fixture = TestBed.createComponent(MenuPage);
     el = fixture.nativeElement as HTMLElement;
     document.body.append(el);
+    if (rol === 'COCINERO') return;
+    fixture.detectChanges();
+    const margenes = http.expectOne(`${URL}/margenes`);
+    if (paneles === 'falla') margenes.error(new ProgressEvent('error'));
+    else margenes.flush(paneles ?? { menores: [], mayores: [] });
   }
 
   afterEach(() => {
@@ -67,7 +80,7 @@ describe('MenuPage', () => {
     abrir();
     await responder([
       MILANESA,
-      { ...MILANESA, id: 'r', nombre: 'Risotto', foto: null, costoPorPorcion: null },
+      { ...MILANESA, id: 'r', nombre: 'Risotto', foto: null, costoPorPorcion: null, margen: null },
       {
         ...MILANESA,
         id: 'f',
@@ -75,16 +88,18 @@ describe('MenuPage', () => {
         activo: false,
         costoPorPorcion: null,
         conReceta: false,
+        precioCarta: null,
+        margen: null,
       },
     ]);
     const tarjetas = [...el.querySelectorAll('.platos li')].map((l) =>
       l.textContent!.replace(/\s+/g, ' ').trim(),
     );
     expect(tarjetas[0]).toMatch(
-      /Platos principales.*Activo.*Milanesa napolitana.*Costo.*\$ ?3\.820/,
+      /Platos principales.*Activo.*Milanesa napolitana.*Costo.*\$ ?3\.820.*Precio.*\$ ?12\.500.*Margen.*69,4%/,
     );
     expect(tarjetas[1]).toContain('Costo incompleto');
-    expect(tarjetas[2]).toMatch(/Inactivo.*Sin receta/);
+    expect(tarjetas[2]).toMatch(/Inactivo.*Sin receta.*Sin precio.*Margen\s?—/);
     expect(el.querySelector('.platos a')!.getAttribute('href')).toBe('/menu/m');
     expect(texto()).toContain('Mostrando 1-3 de 3 platos');
   });
@@ -137,6 +152,38 @@ describe('MenuPage', () => {
     await fixture.whenStable();
     expect(el.querySelector('.foto img')).toBeNull();
     expect(el.querySelector('.foto svg')).not.toBeNull();
+  });
+
+  it('destaca los de menor y mayor margen, y «Ver todos» ordena la lista', async () => {
+    abrir('DUENO', { menores: [SALMON], mayores: [{ ...SALMON, id: 'm', nombre: 'Limonada' }] });
+    await responder([MILANESA]);
+    expect(texto()).toMatch(/Platos con menor margen.*Salmón grillado\s?52,7%/);
+    expect(texto()).toMatch(/Platos con mayor margen.*Limonada/);
+    expect(el.querySelector('app-margenes a')!.getAttribute('href')).toBe('/menu/s');
+    el.querySelector('app-margenes img')!.dispatchEvent(new Event('error'));
+    await fixture.whenStable();
+    expect(el.querySelectorAll('app-margenes img')).toHaveLength(1);
+
+    await tocar('Postres');
+    await responder([]);
+    await tocar('Ver todos');
+    const p = await responder([MILANESA]);
+    expect([p.get('orden'), p.get('activo'), p.get('categoria')]).toEqual([
+      'margen_asc',
+      'true',
+      '',
+    ]);
+    expect(texto()).toContain('Ordenados por margen, de menor a mayor.');
+    await tocar('Volver al orden habitual');
+    const q = await responder([MILANESA]);
+    expect([q.get('orden'), q.get('activo')]).toEqual(['', null]);
+  });
+
+  it('si los paneles no cargan, el Menú funciona igual', async () => {
+    abrir('DUENO', 'falla');
+    await responder([MILANESA]);
+    expect(texto()).toContain('Milanesa napolitana');
+    expect(el.querySelector('app-margenes section')).toBeNull();
   });
 
   it('duplica el plato elegido y abre la copia', async () => {

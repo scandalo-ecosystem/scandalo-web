@@ -119,6 +119,31 @@ button {
   }
 }
 
+.columnas {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+}
+
+@media (min-width: 1300px) {
+  .columnas {
+    flex-direction: row;
+  }
+
+  .principal {
+    flex: 1;
+    min-width: 0;
+  }
+
+  app-margenes {
+    flex: 0 0 18rem;
+  }
+}
+
+.orden {
+  color: var(--texto-suave);
+}
+
 .categorias {
   display: flex;
   flex-wrap: wrap;

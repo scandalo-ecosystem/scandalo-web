@@ -1,6 +1,6 @@
 import { Page, Route, expect, test } from './base';
 
-/** CU-21, PC-1, PC-2, PC-3, CP-07 y CP-08. Menú y escandallo, con el backend simulado. */
+/** CU-21, CU-23, PC-1, PC-2, PC-3, PC-5, CP-07 y CP-08. Menú y escandallo, con el backend simulado. */
 const API = 'http://localhost:8080';
 const FOTO = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -67,13 +67,22 @@ function costos(d: Pick<Datos, 'porciones' | 'margenObjetivo' | 'items'>) {
   };
 }
 
+/** También imita al backend: la cuenta de verdad se prueba en MargenTest. */
+function margen(costo: number | null, precio: number | null, objetivo = 65) {
+  if (costo === null || !precio) return null;
+  const real = Math.round((1 - costo / precio) * 10000) / 100;
+  const nivel = real >= objetivo ? 'EN_RANGO' : real >= objetivo - 10 ? 'BAJO' : 'CRITICO';
+  return { real, foodCost: Math.round((costo / precio) * 10000) / 100, nivel };
+}
+
 const json = (route: Route, cuerpo: unknown, status = 200) =>
   route.fulfill({ status, json: cuerpo as object });
 
 async function entrar(page: Page, rol = 'DUENO') {
-  const platos = new Map<string, Datos & { foto: string | null }>();
+  const platos = new Map<string, Datos & { foto: string | null; precio: number | null }>();
   const ver = (id: string) => {
     const p = platos.get(id)!;
+    const c = costos(p);
     return {
       id,
       nombre: p.nombre,
@@ -82,7 +91,10 @@ async function entrar(page: Page, rol = 'DUENO') {
       foto: p.foto,
       porciones: Number(p.porciones),
       margenObjetivo: Number(p.margenObjetivo),
-      costos: costos(p),
+      costos: c,
+      precioCarta: p.precio,
+      precioDesde: p.precio && '2026-12-22T15:00:00Z',
+      margen: margen(c.costoPorPorcion, p.precio),
     };
   };
   await page.route(`${API}/me`, (r) => json(r, { id: 'u1', email: 'a@b.com', nombre: 'Ana' }));
@@ -98,20 +110,47 @@ async function entrar(page: Page, rol = 'DUENO') {
     const url = new URL(r.request().url());
     const [, , id, accion] = url.pathname.split('/');
     const metodo = r.request().method();
-    if (id === 'calculo') return json(r, costos(r.request().postDataJSON() as Datos));
+    if (id === 'calculo') {
+      const d = r.request().postDataJSON() as Datos & {
+        precioCarta: number | null;
+        precioNuevo: string | null;
+      };
+      const c = costos(d);
+      const hoy = margen(c.costoPorPorcion, d.precioCarta);
+      const simulado = margen(c.costoPorPorcion, Number(d.precioNuevo));
+      const diferencia = hoy && simulado ? simulado.real - hoy.real : null;
+      return json(r, { ...c, margen: hoy, simulado, diferencia });
+    }
+    if (id === 'margenes') {
+      const menores = [...platos.keys()].map(ver).filter((p) => p.margen);
+      return json(r, { menores, mayores: [] });
+    }
+    if (accion === 'precio-carta') {
+      platos.get(id)!.precio = Number(r.request().postDataJSON().precio);
+      return json(r, ver(id));
+    }
     if (accion === 'foto') {
       platos.get(id)!.foto = `data:image/png;base64,${FOTO.toString('base64')}`;
       return json(r, { foto: platos.get(id)!.foto });
     }
     if (accion === 'duplicar') {
       const original = platos.get(id)!;
-      platos.set('copia', { ...original, nombre: `${original.nombre} (copia)`, foto: null });
+      platos.set('copia', {
+        ...original,
+        nombre: `${original.nombre} (copia)`,
+        foto: null,
+        precio: null,
+      });
       return json(r, ver('copia'), 201);
     }
     if (metodo === 'POST' || metodo === 'PUT') {
       const clave = id ?? 'p1';
       const datos = r.request().postDataJSON() as Datos;
-      platos.set(clave, { ...datos, foto: platos.get(clave)?.foto ?? null });
+      platos.set(clave, {
+        ...datos,
+        foto: platos.get(clave)?.foto ?? null,
+        precio: platos.get(clave)?.precio ?? null,
+      });
       return json(r, ver(clave), id ? 200 : 201);
     }
     if (metodo === 'DELETE') {
@@ -188,6 +227,39 @@ test('CU-21: crea un plato con foto, ve el costo, lo duplica y lo elimina', asyn
   await expect(page).toHaveURL(/\/menu$/);
   await expect(page.getByRole('listitem').filter({ hasText: 'Milanesa' })).toHaveCount(1);
   await expect(page.getByRole('listitem').filter({ hasText: 'Milanesa' })).toContainText('1.930');
+  expect(await desborde(page)).toBeLessThanOrEqual(0);
+});
+
+test('CU-23: simula un precio, lo aplica y ve el margen en el Menú', async ({ page }) => {
+  await entrar(page);
+  await page.getByRole('link', { name: 'Crear el primero' }).click();
+  await page.getByLabel('Nombre').fill('Milanesa napolitana');
+  await agregar(page, 'Papas', '3,82');
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page).toHaveURL(/\/menu\/p1$/);
+
+  const casillero = page.getByRole('textbox', { name: 'Nuevo precio de carta' });
+  const aplicar = page.getByRole('button', { name: 'Aplicar precio de carta' });
+  await casillero.fill('12.500');
+  await aplicar.click();
+  await expect(page.getByText('Precio de carta actualizado.')).toBeVisible();
+  // CP-08.3 y CP-08.4.
+  await expect(page.getByRole('region', { name: 'Margen real' })).toContainText('69,4%');
+  await casillero.fill('13.500');
+  const simulador = page.getByRole('region', { name: 'Simular precio' });
+  await expect(simulador).toContainText('71,7%');
+  await expect(simulador).toContainText('+2,3 pts');
+  await expect(simulador).toContainText('28,3% (hoy 30,6%)');
+  await expect(page.getByRole('region', { name: 'Precio de carta', exact: true })).toContainText(
+    '12.500',
+  );
+  expect(await desborde(page)).toBeLessThanOrEqual(0);
+
+  await page.getByRole('link', { name: 'Menú' }).first().click();
+  const panel = page.getByRole('region', { name: 'Platos con menor margen' });
+  await expect(panel).toContainText('69,4%');
+  await panel.getByRole('button', { name: 'Ver todos' }).click();
+  await expect(page.getByText('Ordenados por margen, de menor a mayor.')).toBeVisible();
   expect(await desborde(page)).toBeLessThanOrEqual(0);
 });
 

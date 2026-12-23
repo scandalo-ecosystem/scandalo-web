@@ -4,6 +4,17 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Unidad } from '../insumos/servicio-insumos';
 
+/** Contra el margen objetivo, con los cortes de las alertas. */
+export type Nivel = 'EN_RANGO' | 'BAJO' | 'CRITICO';
+
+/** En porcentajes. */
+export interface Margen {
+  real: number;
+  foodCost: number;
+  /** null mientras falta el margen objetivo. */
+  nivel: Nivel | null;
+}
+
 export interface PlatoListado {
   id: string;
   nombre: string;
@@ -14,11 +25,27 @@ export interface PlatoListado {
   /** null sin receta o si a un insumo le falta el precio. */
   costoPorPorcion: number | null;
   conReceta: boolean;
+  precioCarta: number | null;
+  /** null si falta el costo o el precio. */
+  margen: Margen | null;
 }
 
 export interface PaginaPlatos {
   platos: PlatoListado[];
   total: number;
+}
+
+/** Un plato de los paneles de menor y mayor margen. */
+export interface PlatoDestacado {
+  id: string;
+  nombre: string;
+  foto: string | null;
+  margen: Margen;
+}
+
+export interface PanelesDeMargen {
+  menores: PlatoDestacado[];
+  mayores: PlatoDestacado[];
 }
 
 export interface ItemCosteado {
@@ -43,6 +70,14 @@ export interface Costos {
   items: ItemCosteado[];
 }
 
+/** Los costos con el margen de hoy y el del precio que se está probando. */
+export interface Calculo extends Costos {
+  margen: Margen | null;
+  simulado: Margen | null;
+  /** Puntos de margen del precio probado contra el de hoy. */
+  diferencia: number | null;
+}
+
 export interface Plato {
   id: string;
   nombre: string;
@@ -52,6 +87,10 @@ export interface Plato {
   porciones: number;
   margenObjetivo: number;
   costos: Costos;
+  precioCarta: number | null;
+  /** Cuándo cambió por última vez el precio de carta. */
+  precioDesde: string | null;
+  margen: Margen | null;
 }
 
 /** Los números van como texto con punto decimal; null si falta o está mal escrito. */
@@ -66,6 +105,11 @@ export interface DatosReceta {
   }[];
 }
 
+export interface DatosCalculo extends DatosReceta {
+  precioCarta: number | null;
+  precioNuevo: string | null;
+}
+
 export interface DatosPlato extends DatosReceta {
   nombre: string;
   categoria: string;
@@ -76,6 +120,8 @@ export interface ConsultaPlatos {
   buscar: string;
   categoria: string;
   activo: '' | 'true' | 'false';
+  /** Por margen deja solo los platos que lo tienen; vacío es por nombre. */
+  orden: '' | 'margen_asc' | 'margen_desc';
   pagina: number;
 }
 
@@ -95,7 +141,7 @@ export const NOMBRE_CATEGORIA: Record<string, string> = Object.fromEntries(
   CATEGORIAS.map((c) => [c.valor, c.texto]),
 );
 
-/** Platos del negocio activo y su escandallo (CU-21, PC-1, PC-2, PC-3). */
+/** Platos del negocio activo y su escandallo (CU-21, CU-23, PC-1, PC-2, PC-3, PC-5). */
 @Injectable({ providedIn: 'root' })
 export class ServicioPlatos {
   private readonly http = inject(HttpClient);
@@ -110,16 +156,25 @@ export class ServicioPlatos {
 
   /** Hasta 200 platos que coincidan, para elegir uno de una lista. */
   opciones(buscar: string): Observable<PaginaPlatos> {
-    return this.listar({ buscar, categoria: '', activo: '', pagina: 1 }, MAXIMO);
+    return this.listar({ buscar, categoria: '', activo: '', orden: '', pagina: 1 }, MAXIMO);
   }
 
   ver(id: string): Observable<Plato> {
     return this.http.get<Plato>(`${this.url}/${id}`);
   }
 
-  /** Costos de la receta que se está cargando, sin guardar. */
-  calcular(receta: DatosReceta): Observable<Costos> {
-    return this.http.post<Costos>(`${this.url}/calculo`, receta);
+  /** Los activos con menor y con mayor margen. */
+  margenes(): Observable<PanelesDeMargen> {
+    return this.http.get<PanelesDeMargen>(`${this.url}/margenes`);
+  }
+
+  cambiarPrecio(id: string, precio: string): Observable<Plato> {
+    return this.http.put<Plato>(`${this.url}/${id}/precio-carta`, { precio });
+  }
+
+  /** Costos y márgenes de lo que se está cargando, sin guardar. */
+  calcular(datos: DatosCalculo): Observable<Calculo> {
+    return this.http.post<Calculo>(`${this.url}/calculo`, datos);
   }
 
   guardar(id: string | null, datos: DatosPlato): Observable<Plato> {

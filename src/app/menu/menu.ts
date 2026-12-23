@@ -7,6 +7,8 @@ import { Paginado } from '../insumos/paginado';
 import { Icono } from '../marco/icono';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { DuplicarPlato } from './duplicar-plato';
+import { MargenReal } from './margen';
+import { Margenes } from './margenes';
 import {
   CATEGORIAS,
   ConsultaPlatos,
@@ -23,10 +25,10 @@ const ESTADOS: { valor: ConsultaPlatos['activo']; texto: string }[] = [
   { valor: 'false', texto: 'Inactivos' },
 ];
 
-/** Menú: los platos de la carta en tarjetas (Figma 09, Manual 8, CU-21, PC-1). */
+/** Menú: los platos de la carta en tarjetas (Figma 09, Manual 8, CU-21, PC-1, PC-5). */
 @Component({
   selector: 'app-menu',
-  imports: [DuplicarPlato, Icono, Paginado, RouterLink],
+  imports: [DuplicarPlato, Icono, MargenReal, Margenes, Paginado, RouterLink],
   templateUrl: './menu.html',
   styleUrl: './menu.scss',
   host: {
@@ -48,6 +50,7 @@ export class MenuPage {
   readonly buscar = signal('');
   readonly categoria = signal('');
   readonly activo = signal<ConsultaPlatos['activo']>('');
+  readonly orden = signal<ConsultaPlatos['orden']>('');
   readonly pagina = signal(1);
   readonly datos = signal<PaginaPlatos | null>(null);
   readonly error = signal(false);
@@ -59,7 +62,7 @@ export class MenuPage {
   /** Las recetas para la cocina llegan con CU-25. */
   readonly puedeGestionar = this.negocios.activo()?.rol !== 'COCINERO';
   readonly filtrando = computed(
-    () => !!this.buscar().trim() || !!this.categoria() || !!this.activo(),
+    () => !!this.buscar().trim() || !!this.categoria() || !!this.activo() || !!this.orden(),
   );
 
   constructor() {
@@ -71,6 +74,7 @@ export class MenuPage {
               buscar: this.buscar().trim(),
               categoria: this.categoria(),
               activo: this.activo(),
+              orden: this.orden(),
               pagina: this.pagina(),
             })
             .pipe(
@@ -115,10 +119,23 @@ export class MenuPage {
     this.irA(1);
   }
 
+  /** «Ver todos» de un panel: los platos activos por su margen. Vacío vuelve al orden habitual. */
+  ordenar(orden: ConsultaPlatos['orden']): void {
+    this.orden.set(orden);
+    this.activo.set(orden ? 'true' : '');
+    this.categoria.set('');
+    this.buscar.set('');
+    this.irA(1);
+  }
+
+  precio(valor: number): string {
+    return precioEnMoneda(valor, this.negocios.activo()?.moneda ?? 'ARS');
+  }
+
   /** El costo por porción, o por qué no hay. */
   costo(p: PlatoListado): string {
     if (p.costoPorPorcion !== null) {
-      return precioEnMoneda(p.costoPorPorcion, this.negocios.activo()?.moneda ?? 'ARS');
+      return this.precio(p.costoPorPorcion);
     }
     return p.conReceta ? 'Costo incompleto' : 'Sin receta';
   }

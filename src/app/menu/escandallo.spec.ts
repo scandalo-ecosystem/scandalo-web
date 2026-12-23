@@ -18,7 +18,16 @@ import {
   SIN_FOTO,
 } from './escandallo';
 import { FOTO_INVALIDA } from './achicar';
-import { Costos, DatosPlato, DatosReceta, ItemCosteado, Plato } from './servicio-platos';
+import {
+  Calculo,
+  Costos,
+  DatosCalculo,
+  DatosPlato,
+  ItemCosteado,
+  Margen,
+  Plato,
+} from './servicio-platos';
+import { GUARDAR_RECETA_ANTES, PRECIO_INVALIDO } from './simulador';
 
 const API = environment.apiUrl;
 const UNO = `${API}/platos/m`;
@@ -61,12 +70,21 @@ const PLATO: Plato = {
   porciones: 1,
   margenObjetivo: 65,
   costos: COSTOS,
+  precioCarta: null,
+  precioDesde: null,
+  margen: null,
+};
+const HOY: Margen = { real: 69.44, foodCost: 30.56, nivel: 'EN_RANGO' };
+const CON_PRECIO: Partial<Plato> = {
+  precioCarta: 12500,
+  precioDesde: '2026-12-22T01:30:00Z',
+  margen: HOY,
 };
 
 @Component({ template: 'lista' })
 class Lista {}
 
-/** Escandallo de un plato (Figma 10, CU-21, PC-1, PC-2, PC-3, CP-07, CP-08). */
+/** Escandallo de un plato (Figma 10, CU-21, CU-23, PC-1, PC-2, PC-3, PC-5, CP-07, CP-08). */
 describe('EscandalloPage', () => {
   let http: HttpTestingController;
   let harness: RouterTestingHarness;
@@ -94,12 +112,12 @@ describe('EscandalloPage', () => {
   const merma = (insumo: string) => `[aria-label="Merma de ${insumo}, en porcentaje"]`;
   const marcado = (selector: string) => campo(selector).getAttribute('aria-invalid') === 'true';
   /** Espera la pausa de escritura y contesta la cuenta. */
-  const cuenta = async (costos: Partial<Costos> = {}): Promise<DatosReceta> => {
+  const cuenta = async (costos: Partial<Calculo> = {}): Promise<DatosCalculo> => {
     await new Promise((r) => setTimeout(r, 310));
     const pedido = http.expectOne(`${API}/platos/calculo`);
-    pedido.flush({ ...COSTOS, ...costos });
+    pedido.flush({ ...COSTOS, margen: null, simulado: null, diferencia: null, ...costos });
     await estable();
-    return pedido.request.body as DatosReceta;
+    return pedido.request.body as DatosCalculo;
   };
 
   function preparar(rol: Rol): void {
@@ -460,6 +478,117 @@ describe('EscandalloPage', () => {
       await estable();
       expect(texto()).toContain('Cambios guardados.');
       expect(texto()).toContain(SIN_FOTO);
+    });
+  });
+
+  describe('precio de carta (CU-23)', () => {
+    const NUEVO = '#precio-nuevo';
+
+    it('CP-08.3: muestra el precio, cuándo cambió y el margen contra el objetivo', async () => {
+      await abrir(CON_PRECIO);
+      expect(texto()).toMatch(/Precio de carta\s?\$ ?12\.500\s?Actualizado 21\/12\/2026/);
+      expect(texto()).toMatch(/Margen real\s?69,4%\s?Objetivo 65%: en rango/);
+      expect(el.querySelector('app-margen .EN_RANGO')).not.toBeNull();
+    });
+
+    it('CP-08.4: simula otro precio sin guardarlo', async () => {
+      await abrir(CON_PRECIO);
+      await poner(NUEVO, '13.500');
+      const pedido = await cuenta({
+        margen: HOY,
+        simulado: { real: 71.7, foodCost: 28.3, nivel: 'EN_RANGO' },
+        diferencia: 2.26,
+      });
+      expect(pedido.precioCarta).toBe(12500);
+      expect(pedido.precioNuevo).toBe('13500');
+      expect(texto()).toMatch(/Margen con el nuevo precio\s?71,7%\s?\+2,3 pts/);
+      expect(texto()).toMatch(/Food cost\s?28,3%\s?\(hoy 30,6%\)/);
+      expect(texto()).toMatch(/Precio de carta\s?\$ ?12\.500/);
+      expect(await TestBed.inject(Router).navigate(['/menu'])).toBe(true);
+    });
+
+    it('adopta el sugerido y lo aplica', async () => {
+      await abrir();
+      expect(texto()).toMatch(/Precio de carta\s?Sin precio/);
+      expect(texto()).toContain('Falta el precio de carta');
+      await tocar('Usar el sugerido');
+      expect(campo(NUEVO).value).toBe('6.637,14');
+      await cuenta({ simulado: { real: 65, foodCost: 35, nivel: 'EN_RANGO' } });
+      expect(texto()).not.toContain('pts');
+      await tocar('Aplicar precio de carta');
+      const pedido = http.expectOne({ method: 'PUT', url: `${UNO}/precio-carta` });
+      expect(pedido.request.body).toEqual({ precio: '6637.14' });
+      pedido.flush({ ...PLATO, precioCarta: 6637.14, precioDesde: '2026-12-22T15:00:00Z' });
+      await cuenta({ margen: { real: 65, foodCost: 35, nivel: 'EN_RANGO' } });
+      expect(texto()).toContain('Precio de carta actualizado.');
+      expect(texto()).toMatch(/Precio de carta\s?\$ ?6\.637,14\s?Actualizado 22\/12\/2026/);
+      expect(texto()).toMatch(/Margen real\s?65,0%/);
+      expect(campo(NUEVO).value).toBe('');
+    });
+
+    it('marca un precio inválido y no lo aplica', async () => {
+      await abrir(CON_PRECIO);
+      await tocar('Aplicar precio de carta');
+      expect(marcado(NUEVO)).toBe(true);
+      for (const malo of ['0', '-5', 'mil', '12.50.0']) {
+        await poner(NUEVO, malo);
+        expect(texto()).toContain(PRECIO_INVALIDO);
+        await tocar('Aplicar precio de carta');
+      }
+    });
+
+    it('con la receta cambiada pide guardar antes', async () => {
+      await abrir(CON_PRECIO);
+      await poner(de('Cantidad', 'Papas'), '1');
+      await poner(NUEVO, '13500');
+      await cuenta();
+      await tocar('Aplicar precio de carta');
+      expect(texto()).toContain(GUARDAR_RECETA_ANTES);
+    });
+
+    it('guardar el plato no manda el precio y sigue simulando', async () => {
+      await abrir(CON_PRECIO);
+      await poner(NUEVO, '13500');
+      await cuenta();
+      await tocar('Guardar cambios');
+      const pedido = http.expectOne({ method: 'PUT', url: UNO });
+      expect(Object.keys(pedido.request.body as object)).not.toContain('precioCarta');
+      pedido.flush({ ...PLATO, ...CON_PRECIO });
+      expect((await cuenta()).precioNuevo).toBe('13500');
+    });
+
+    it('si no se puede aplicar, avisa y conserva lo escrito', async () => {
+      await abrir(CON_PRECIO);
+      await poner(NUEVO, '13500');
+      await cuenta();
+      await tocar('Aplicar precio de carta');
+      http
+        .expectOne(`${UNO}/precio-carta`)
+        .flush({ mensaje: 'No existe.' }, { status: 404, statusText: 'x' });
+      await estable();
+      expect(texto()).toContain('Este plato ya no existe.');
+      expect(campo(NUEVO).value).toBe('13500');
+    });
+
+    it('sin costo se puede poner precio y aclara cuándo se ve el margen', async () => {
+      await abrir({ ...CON_PRECIO, margen: null });
+      expect(texto()).toContain('Falta el costo del plato');
+      await poner(NUEVO, '900');
+      await cuenta({ costo: null, costoPorPorcion: null, precioSugerido: null });
+      expect(texto()).toContain('Vas a ver el margen cuando el plato tenga su costo completo.');
+      expect(boton('Usar el sugerido')).toBeUndefined();
+    });
+
+    it('el Encargado ve el precio y el margen, sin simulador', async () => {
+      await abrir({ ...CON_PRECIO, margen: { ...HOY, real: 50, nivel: 'CRITICO' } }, 'ENCARGADO');
+      expect(texto()).toMatch(/Margen real\s?50,0%\s?Objetivo 65%: muy por debajo/);
+      expect(texto()).not.toContain('Simular precio');
+    });
+
+    it('un plato nuevo todavía no tiene precio', async () => {
+      await nuevo();
+      expect(texto()).not.toContain('Simular precio');
+      expect(texto()).not.toContain('Margen real 6');
     });
   });
 

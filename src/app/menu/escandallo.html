@@ -16,7 +16,7 @@
     </div>
     <div class="presentacion">
       <h1>{{ titulo() }}</h1>
-      <p class="suave">Escandallo del plato: costo por porción y precio sugerido.</p>
+      <p class="suave">Escandallo del plato: costo por porción, precio sugerido y margen real.</p>
       <div class="enlaces">
         <button type="button" class="enlace" (click)="archivo.click()">
           {{ foto() ? 'Cambiar foto' : 'Agregar foto' }}
@@ -60,6 +60,33 @@
       <strong>{{ importe(costos()?.costoPorPorcion) }}</strong>
       <small>Con los precios vigentes de tus insumos</small>
     </section>
+    @if (id()) {
+      <section aria-labelledby="t-precio">
+        <h2 id="t-precio">Precio de carta</h2>
+        <strong>{{ precioCarta() === null ? 'Sin precio' : precio(precioCarta()!) }}</strong>
+        <small>
+          @if (precioDesde(); as d) {
+            Actualizado {{ fecha(d) }}
+          } @else if (!esDueno) {
+            Lo define el Dueño.
+          }
+        </small>
+      </section>
+      <section aria-labelledby="t-margen">
+        <h2 id="t-margen">Margen real</h2>
+        @if (costos()?.margen; as m) {
+          <strong><app-margen [margen]="m" /></strong>
+          @if (m.nivel) {
+            <small>Objetivo {{ margen().replace('%', '') }}%: {{ comparacion[m.nivel] }}</small>
+          }
+        } @else {
+          <strong>—</strong>
+          <small>{{
+            precioCarta() === null ? 'Falta el precio de carta' : 'Falta el costo del plato'
+          }}</small>
+        }
+      </section>
+    }
     <section aria-labelledby="t-sugerido">
       <h2 id="t-sugerido">Precio sugerido</h2>
       <strong>{{
@@ -282,11 +309,27 @@
       }
     </section>
 
-    @if (costos()?.costo) {
-      <section class="panel" aria-labelledby="t-composicion" [class.viejo]="calculando()">
-        <h2 id="t-composicion">Composición del costo</h2>
-        <app-composicion [items]="costos()!.items" />
-      </section>
+    @if (costos()?.costo || (esDueno && id())) {
+      <div class="lado">
+        @if (costos()?.costo) {
+          <section class="panel" aria-labelledby="t-composicion" [class.viejo]="calculando()">
+            <h2 id="t-composicion">Composición del costo</h2>
+            <app-composicion [items]="costos()!.items" />
+          </section>
+        }
+        @if (esDueno && id(); as plato) {
+          <section class="panel" aria-labelledby="t-simular">
+            <app-simulador
+              [id]="plato"
+              [cuenta]="costos()"
+              [calculando]="calculando()"
+              [sucio]="sucio()"
+              (probar)="probarPrecio($event)"
+              (aplicado)="precioAplicado($event)"
+            />
+          </section>
+        }
+      </div>
     }
   </div>
 }

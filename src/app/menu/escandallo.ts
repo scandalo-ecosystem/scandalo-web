@@ -24,16 +24,18 @@ import { FOTO_INVALIDA, achicar } from './achicar';
 import { BuscarInsumo } from './buscar-insumo';
 import { Composicion } from './composicion';
 import { EliminarPlato } from './eliminar-plato';
+import { COMPARACION, MargenReal } from './margen';
 import { porcentaje } from './porcentaje';
 import {
   CATEGORIAS,
-  Costos,
+  Calculo,
   DatosReceta,
   ItemCosteado,
   NOMBRE_CATEGORIA,
   Plato,
   ServicioPlatos,
 } from './servicio-platos';
+import { Simulador } from './simulador';
 
 export const NO_EXISTE = 'No encontramos este plato.';
 export const FALTA_NOMBRE = 'Escribí el nombre del plato.';
@@ -61,15 +63,32 @@ interface Renglon {
   merma: string;
 }
 
+const fecha = new Intl.DateTimeFormat('es-AR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  timeZone: 'America/Argentina/Buenos_Aires',
+});
+
 /** Foto elegida que se sube al guardar; «quitar» borra la que tenía. */
 type CambioDeFoto = { blob: Blob; url: string } | 'quitar' | null;
 
 type Campo = 'nombre' | 'porciones' | 'margen';
 
-/** Escandallo de un plato: datos, receta, costo y precio sugerido (Figma 10, Manual 8.1 y 8.2, CU-21). */
+/** Escandallo de un plato: datos, receta, costo, precio de carta y margen (Figma 10, Manual 8, CU-21, CU-23). */
 @Component({
   selector: 'app-escandallo',
-  imports: [BuscarInsumo, Composicion, EliminarPlato, FormularioInsumo, Icono, RouterLink, Salir],
+  imports: [
+    BuscarInsumo,
+    Composicion,
+    EliminarPlato,
+    FormularioInsumo,
+    Icono,
+    MargenReal,
+    RouterLink,
+    Salir,
+    Simulador,
+  ],
   templateUrl: './escandallo.html',
   styleUrl: './escandallo.scss',
   host: { '(window:beforeunload)': 'alCerrar($event)' },
@@ -89,7 +108,8 @@ export class EscandalloPage {
   readonly nombreUnidad = NOMBRE_UNIDAD;
   readonly porcentaje = porcentaje;
   readonly moneda = this.negocios.activo()?.moneda ?? 'ARS';
-  /** Solo el Dueño fija el margen objetivo (tabla 6.1). */
+  readonly comparacion = COMPARACION;
+  /** Solo el Dueño fija el margen objetivo y el precio de carta (tabla 6.1). */
   readonly esDueno = this.negocios.activo()?.rol === 'DUENO';
 
   /** null mientras se crea. */
@@ -108,8 +128,14 @@ export class EscandalloPage {
   private readonly fotoGuardada = signal<string | null>(null);
   private readonly cambioDeFoto = signal<CambioDeFoto>(null);
 
-  /** Costos de la última cuenta, por clave del renglón. */
-  readonly costos = signal<Costos | null>(null);
+  readonly precioCarta = signal<number | null>(null);
+  readonly precioDesde = signal<string | null>(null);
+  /** El que se está probando en el simulador; no se guarda con el plato. */
+  private readonly precioNuevo = signal<string | null>(null);
+
+  /** La última cuenta del backend. */
+  readonly costos = signal<Calculo | null>(null);
+  /** Sus renglones, por clave. */
   readonly porRenglon = signal<Map<number, ItemCosteado>>(new Map());
   readonly calculando = signal(false);
   readonly sinCalculo = signal(false);
@@ -175,6 +201,7 @@ export class EscandalloPage {
   }
 
   private limpiar(): void {
+    this.precioNuevo.set(null);
     this.cargado.set(false);
     this.aviso.set(null);
     this.falla.set(null);
@@ -204,8 +231,10 @@ export class EscandalloPage {
       merma: i.merma ? escribirNumero(i.merma) : '',
     }));
     this.renglones.set(renglones);
-    this.anotar(p.costos, renglones);
+    this.anotarPrecio(p);
     this.calculando.set(false);
+    this.anotar({ ...p.costos, margen: p.margen, simulado: null, diferencia: null }, renglones);
+    if (this.precioNuevo()) this.pedirCuenta();
     this.intentado.set(false);
     this.errorNombre.set(null);
     this.sucio.set(false);
@@ -226,6 +255,28 @@ export class EscandalloPage {
     return (Object.entries(NOMBRE_UNIDAD) as [Unidad, string][]).filter(([u]) =>
       compatibles(u, r.unidadInsumo),
     );
+  }
+
+  fecha(v: string): string {
+    return fecha.format(new Date(v));
+  }
+
+  // --- Precio de carta
+
+  probarPrecio(precio: string | null): void {
+    this.precioNuevo.set(precio);
+    if (precio) this.pedirCuenta();
+  }
+
+  /** El margen lo trae la cuenta siguiente: mientras tanto se pudo empezar a cambiar la receta. */
+  precioAplicado(p: Plato): void {
+    this.anotarPrecio(p);
+    this.pedirCuenta();
+  }
+
+  private anotarPrecio(p: Plato): void {
+    this.precioCarta.set(p.precioCarta);
+    this.precioDesde.set(p.precioDesde);
   }
 
   // --- Datos del plato
@@ -460,16 +511,23 @@ export class EscandalloPage {
     this.sucio.set(true);
     this.falla.set(null);
     this.mensaje.set(null);
-    if (cambiaElCosto) {
-      this.calculando.set(true);
-      this.recetas.next();
-    }
+    if (cambiaElCosto) this.pedirCuenta();
   }
 
-  /** Los costos los calcula siempre el backend; acá solo se muestran. */
+  private pedirCuenta(): void {
+    this.calculando.set(true);
+    this.recetas.next();
+  }
+
+  /** Los costos y márgenes los calcula siempre el backend; acá solo se muestran. */
   private calcular(): Observable<unknown> {
     const renglones = this.renglones();
-    return this.servicio.calcular(this.receta()).pipe(
+    const datos = {
+      ...this.receta(),
+      precioCarta: this.precioCarta(),
+      precioNuevo: this.precioNuevo(),
+    };
+    return this.servicio.calcular(datos).pipe(
       map((c) => {
         this.anotar(c, renglones);
         this.calculando.set(false);
@@ -482,7 +540,7 @@ export class EscandalloPage {
     );
   }
 
-  private anotar(c: Costos, renglones: Renglon[]): void {
+  private anotar(c: Calculo, renglones: Renglon[]): void {
     this.sinCalculo.set(false);
     this.costos.set(c);
     this.porRenglon.set(new Map(renglones.map((r, i) => [r.clave, c.items[i]])));
