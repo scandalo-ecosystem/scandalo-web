@@ -5,6 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { environment } from '../../environments/environment';
 import { Rol, ServicioNegocios } from '../negocios/servicio-negocios';
 import { MenuPage } from './menu';
+import { CartaEnCurso } from './servicio-cartas';
 import { PanelesDeMargen, PlatoDestacado, PlatoListado } from './servicio-platos';
 
 const URL = `${environment.apiUrl}/platos`;
@@ -48,7 +49,11 @@ describe('MenuPage', () => {
     return r.request.params;
   }
 
-  function abrir(rol: Rol = 'ENCARGADO', paneles?: PanelesDeMargen | 'falla'): void {
+  function abrir(
+    rol: Rol = 'ENCARGADO',
+    paneles?: PanelesDeMargen | 'falla',
+    carta: CartaEnCurso | null = null,
+  ): void {
     localStorage.clear();
     HTMLDialogElement.prototype.showModal = vi.fn();
     HTMLDialogElement.prototype.close = function () {
@@ -66,6 +71,7 @@ describe('MenuPage', () => {
     document.body.append(el);
     fixture.detectChanges();
     if (rol === 'COCINERO') return;
+    if (rol === 'DUENO') http.expectOne(`${environment.apiUrl}/cartas/actual`).flush(carta);
     const margenes = http.expectOne(`${URL}/margenes`);
     if (paneles === 'falla') margenes.error(new ProgressEvent('error'));
     else margenes.flush(paneles ?? { menores: [], mayores: [] });
@@ -223,5 +229,26 @@ describe('MenuPage', () => {
     await tocar('Postres');
     expect((await responder([])).get('categoria')).toBe('POSTRES');
     expect(texto()).toContain('No encontramos platos con esa búsqueda.');
+  });
+
+  it('PC-6: solo el Dueño importa la carta y ve cómo va', async () => {
+    const carta = {
+      id: 'c',
+      estado: 'POR_REVISAR' as const,
+      motivo: null,
+      cargada: '',
+      platos: [],
+    };
+    abrir('DUENO', undefined, carta);
+    await responder([]);
+    expect(texto()).toContain('Importar desde imagen');
+    expect(texto()).toContain('Tu carta ya está leída.');
+    expect(el.querySelectorAll('a[href="/menu/importar"]').length).toBe(2);
+  });
+
+  it('PC-6: al Encargado no se le ofrece', async () => {
+    abrir('ENCARGADO');
+    await responder([MILANESA]);
+    expect(texto()).not.toContain('Importar desde imagen');
   });
 });

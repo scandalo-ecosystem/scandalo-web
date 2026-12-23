@@ -69,6 +69,11 @@ export const conReceta: CanActivateFn = segunNegocios((_, s, ruta) =>
   s.activo()?.rol === 'COCINERO' ? true : `/menu/${ruta.params['id']}`,
 );
 
+/** Importar la carta es del Dueño (CU-24). */
+export const conDueno: CanActivateFn = segunNegocios((_, s) =>
+  s.activo()?.rol === 'DUENO' ? true : '/menu',
+);
+
 /** Perfil: alcanza con la sesión; carga los negocios para el menú (SG-7). */
 export const conSesionYNegocios: CanActivateFn = segunNegocios(() => true);
 

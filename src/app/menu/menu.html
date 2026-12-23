@@ -51,6 +51,13 @@
   </div>
 </header>
 
+@if (hecho(); as h) {
+  <p class="hecho" role="status">{{ h }}</p>
+}
+@if (esDueno) {
+  <app-aviso-carta />
+}
+
 <div class="columnas">
   <div class="principal">
     <div class="categorias" role="group" aria-label="Categoría">
@@ -168,6 +175,12 @@
               ><strong>Duplicar plato</strong><small>Copiá un plato y editá su receta</small></span
             >
           </button>
+        }
+        @if (esDueno) {
+          <a routerLink="/menu/importar" class="atajo">
+            <span class="redondo"><app-icono nombre="imagen" /></span>
+            <span><strong>Importar desde imagen</strong><small>Escaneá tu carta</small></span>
+          </a>
         }
       </div>
     }

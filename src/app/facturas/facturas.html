@@ -2,7 +2,13 @@
   <div>
     <h1><span class="grande">Facturas</span><span class="chico">Cargar comprobante</span></h1>
     <p class="subtitulo grande">Cargá, procesá y gestioná las facturas de tus proveedores.</p>
-    <p class="subtitulo chico">Sacale una foto a la factura o al remito.</p>
+    <p class="subtitulo chico">
+      {{
+        esDueno
+          ? 'Sacale una foto a la factura, el remito o la carta.'
+          : 'Sacale una foto a la factura o al remito.'
+      }}
+    </p>
   </div>
   <button type="button" class="nuevo grande" (click)="carga.abrirSelector()">
     + Nueva factura

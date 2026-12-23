@@ -1,0 +1,168 @@
+<p class="migas"><a routerLink="/menu">Menú</a><span aria-hidden="true">›</span>Importar carta</p>
+<h1>Importar carta</h1>
+
+@if (falla(); as f) {
+  @if (carta()?.estado !== 'POR_REVISAR') {
+    <p class="franja mala" role="alert">{{ f }}</p>
+  }
+}
+
+@if (sinConexion()) {
+  <p class="vacio" role="alert">
+    No pudimos cargar tu carta.
+    <button type="button" class="enlace" (click)="recargar()">Reintentar</button>
+  </p>
+} @else if (carta() === undefined) {
+  <p class="vacio" role="status">Cargando…</p>
+} @else if (carta()?.estado === 'LEYENDO') {
+  <section class="leyendo" role="status">
+    <app-icono nombre="archivo" />
+    <h2>Estamos leyendo tu carta</h2>
+    <p>
+      Puede tardar un minuto. Podés seguir usando la aplicación: te avisamos en Menú cuando esté
+      para revisar.
+    </p>
+  </section>
+  <button type="button" class="enlace eliminar" (click)="ventana.set('descartar')">
+    Descartar la carta
+  </button>
+} @else if (carta()?.estado === 'POR_REVISAR') {
+  <p class="suave">
+    Revisá lo que leímos antes de crear los platos. Fijate que no falte ninguno: podés corregir,
+    quitar y agregar.
+  </p>
+  @if (dudosos(); as d) {
+    <p class="franja">
+      {{ d === 1 ? 'Hay 1 plato marcado' : 'Hay ' + d + ' platos marcados' }} con «Revisar»: no
+      estamos seguros de su precio o el nombre está repetido.
+    </p>
+  }
+  @if (yaEstan(); as y) {
+    <p class="franja neutra">
+      {{
+        y === 1
+          ? 'Hay 1 plato que ya tenés: no se crea de nuevo'
+          : 'Hay ' + y + ' platos que ya tenés: no se crean de nuevo'
+      }}
+      ni cambia su precio.
+    </p>
+  }
+
+  <ul class="platos" aria-label="Platos leídos">
+    @for (r of renglones(); track r.n; let i = $index) {
+      <li [class.esta]="yaEsta(r)" [class.duda]="r.dudoso && !yaEsta(r)">
+        <label class="nombre">
+          <span>Plato</span>
+          <input
+            #nombre
+            [id]="'nombre-' + r.n"
+            type="text"
+            maxlength="120"
+            autocomplete="off"
+            [value]="r.nombre"
+            [attr.aria-invalid]="r.error?.campo === 'nombre' || null"
+            [attr.aria-describedby]="'nota-' + r.n"
+            (input)="cambiar(r, { nombre: nombre.value })"
+          />
+        </label>
+        <label class="categoria">
+          <span>Categoría</span>
+          <select
+            #categoria
+            [disabled]="yaEsta(r)"
+            (change)="cambiar(r, { categoria: categoria.value })"
+          >
+            @for (c of categorias; track c.valor) {
+              <option [value]="c.valor" [selected]="c.valor === r.categoria">{{ c.texto }}</option>
+            }
+          </select>
+        </label>
+        <label class="precio">
+          <span>Precio de carta</span>
+          <input
+            #precio
+            [id]="'precio-' + r.n"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="Sin precio"
+            [disabled]="yaEsta(r)"
+            [value]="r.precio"
+            [attr.aria-invalid]="r.error?.campo === 'precio' || null"
+            [attr.aria-describedby]="'nota-' + r.n"
+            (input)="cambiar(r, { precio: precio.value })"
+          />
+        </label>
+        <button
+          type="button"
+          class="quitar"
+          title="Quitar"
+          [attr.aria-label]="'Quitar ' + (r.nombre || 'plato ' + (i + 1))"
+          (click)="quitar(r)"
+        >
+          <app-icono nombre="borrar" />
+        </button>
+        <small class="nota" [id]="'nota-' + r.n" [class.error]="r.error">{{
+          r.error?.texto ?? (yaEsta(r) ? 'Ya lo tenés' : r.dudoso ? 'Revisar' : '')
+        }}</small>
+      </li>
+    }
+  </ul>
+  <button
+    type="button"
+    class="boton agregar"
+    [disabled]="renglones().length >= maximo"
+    (click)="agregar()"
+  >
+    <app-icono nombre="agregar" /> Agregar plato
+  </button>
+
+  <div class="pie">
+    @if (falla(); as f) {
+      <p class="franja mala" role="alert">{{ f }}</p>
+    }
+    <p class="suave">Se crean activos y sin receta: después la cargás en cada plato.</p>
+    <div class="botones">
+      <button type="button" class="boton" (click)="ventana.set('descartar')">
+        Descartar la carta
+      </button>
+      <button
+        type="button"
+        class="boton principal"
+        [disabled]="creando() || !nuevos().length"
+        (click)="crear()"
+      >
+        {{
+          creando()
+            ? 'Creando…'
+            : nuevos().length === 1
+              ? 'Crear 1 plato'
+              : 'Crear ' + nuevos().length + ' platos'
+        }}
+      </button>
+    </div>
+  </div>
+} @else {
+  @if (carta(); as c) {
+    <div class="franja mala" role="alert">
+      <strong>{{ c.motivo }}.</strong> Probá con una foto más clara o con el PDF de la carta, o
+      <a routerLink="/menu/nuevo">cargá los platos a mano</a>.
+      <button type="button" class="enlace" (click)="ventana.set('descartar')">Descartar</button>
+    </div>
+  }
+  <p class="suave">
+    Sacale una foto a tu carta o subí el PDF. Leemos los platos y sus precios, y los revisás antes
+    de crearlos.
+  </p>
+  <app-carga class="panel" [carta]="true" (cargado)="subida()" />
+}
+
+@if (ventana() === 'salir') {
+  <app-salir
+    texto="Se pierden las correcciones que hiciste. La carta leída te sigue esperando en Menú."
+    (respuesta)="contestar($event)"
+  />
+}
+@if (ventana() === 'descartar' && carta()) {
+  <app-descartar-carta [id]="carta()!.id" (hecho)="descartada()" (cerrado)="ventana.set(null)" />
+}

@@ -1,26 +1,28 @@
-<h2 class="grande">Subir comprobantes</h2>
-<fieldset class="tipos" [disabled]="subiendo()">
-  <legend class="oculto">Tipo de comprobante</legend>
-  @for (t of tipos; track t.valor) {
-    <label>
-      <input
-        type="radio"
-        name="tipo"
-        [value]="t.valor"
-        [checked]="tipo() === t.valor"
-        (change)="tipo.set(t.valor)"
-      />
-      <span>{{ t.texto }}</span>
-    </label>
-  }
-</fieldset>
+@if (!carta()) {
+  <h2 class="grande">Subir comprobantes</h2>
+  <fieldset class="tipos" [disabled]="subiendo()">
+    <legend class="oculto">Tipo de comprobante</legend>
+    @for (t of tipos; track t.valor) {
+      <label>
+        <input
+          type="radio"
+          name="tipo"
+          [value]="t.valor"
+          [checked]="tipo() === t.valor"
+          (change)="tipo.set(t.valor)"
+        />
+        <span>{{ t.texto }}</span>
+      </label>
+    }
+  </fieldset>
+}
 
 <input
   #camara
   type="file"
   accept="image/*"
   capture="environment"
-  aria-label="Foto del comprobante"
+  [attr.aria-label]="esCarta() ? 'Foto de la carta' : 'Foto del comprobante'"
   hidden
   (change)="agregar(camara)"
 />
@@ -28,8 +30,8 @@
   #archivos
   type="file"
   accept=".jpg,.jpeg,.png,.pdf"
-  multiple
-  aria-label="Archivos del comprobante"
+  [multiple]="!esCarta()"
+  [attr.aria-label]="esCarta() ? 'Archivo de la carta' : 'Archivos del comprobante'"
   hidden
   (change)="agregar(archivos)"
 />
@@ -38,9 +40,11 @@
   @if (!elegidos().length) {
     <app-icono class="chico camara" nombre="camara" />
     <app-icono class="grande nube" nombre="subir" />
-    <p class="chico lema">Sacá una foto del comprobante</p>
+    <p class="chico lema">Sacá una foto {{ esCarta() ? 'de la carta' : 'del comprobante' }}</p>
     <p class="chico ayuda">Que se vea entero, derecho y sin reflejos.</p>
-    <p class="grande ayuda">JPG, PNG o PDF de hasta 10 MB. Hasta 10 por vez.</p>
+    <p class="grande ayuda">
+      JPG, PNG o PDF de hasta 10 MB.{{ esCarta() ? '' : ' Hasta 10 por vez.' }}
+    </p>
   } @else {
     <ul class="elegidos" aria-label="Archivos elegidos">
       @for (e of elegidos(); track e) {
@@ -89,7 +93,7 @@
     </button>
     <button type="button" class="secundario" (click)="abrirSelector()">
       @if (elegidos().length) {
-        Agregar archivo
+        {{ esCarta() ? 'Cambiar archivo' : 'Agregar archivo' }}
       } @else {
         <span class="chico">Elegir archivo (JPG, PNG o PDF)</span>
         <span class="grande">Seleccionar archivo</span>
@@ -98,10 +102,14 @@
   }
 </div>
 
-@if (!elegidos().length) {
+@if (!elegidos().length && !carta()) {
   <p class="a-mano">
     ¿No tenés foto ni archivo?
-    <a routerLink="/facturas/nueva" [queryParams]="{ tipo: tipo() }">Cargar a mano</a>
+    @if (esCarta()) {
+      <a routerLink="/menu/nuevo">Crear un plato</a>
+    } @else {
+      <a routerLink="/facturas/nueva" [queryParams]="{ tipo: tipo() }">Cargar a mano</a>
+    }
   </p>
 }
 
@@ -114,8 +122,11 @@
   </div>
 }
 <p class="listo" role="status">{{ listo() }}</p>
+@if (verCarta() && !carta()) {
+  <p class="a-mano"><a routerLink="/menu/importar">Ver la carta en curso</a></p>
+}
 
-<label class="proveedor">
+<label class="proveedor" [hidden]="esCarta()">
   Proveedor (opcional)
   <select
     #elegido

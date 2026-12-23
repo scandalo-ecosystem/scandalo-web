@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -6,6 +7,7 @@ import { precioEnMoneda } from '../insumos/numeros';
 import { Paginado } from '../insumos/paginado';
 import { Icono } from '../marco/icono';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
+import { AvisoCarta } from './aviso-carta';
 import { DuplicarPlato } from './duplicar-plato';
 import { MargenReal } from './margen';
 import { Margenes } from './margenes';
@@ -28,7 +30,7 @@ const ESTADOS: { valor: ConsultaPlatos['activo']; texto: string }[] = [
 /** Menú: los platos de la carta en tarjetas (Figma 09, Manual 8, CU-21, PC-1, PC-5). El Cocinero ve las recetas (CU-25, PC-7). */
 @Component({
   selector: 'app-menu',
-  imports: [DuplicarPlato, Icono, MargenReal, Margenes, Paginado, RouterLink],
+  imports: [AvisoCarta, DuplicarPlato, Icono, MargenReal, Margenes, Paginado, RouterLink],
   templateUrl: './menu.html',
   styleUrl: './menu.scss',
   host: {
@@ -61,6 +63,12 @@ export class MenuPage {
 
   /** El Cocinero solo consulta: no le llegan costos ni precios. */
   readonly puedeGestionar = this.negocios.activo()?.rol !== 'COCINERO';
+  /** Es el único que importa la carta (PC-6). */
+  readonly esDueno = this.negocios.activo()?.rol === 'DUENO';
+  /** Los platos que se acaban de importar. */
+  readonly hecho = signal(
+    (inject(Location).getState() as { aviso?: string } | null)?.aviso ?? null,
+  );
   readonly filtrando = computed(
     () => !!this.buscar().trim() || !!this.categoria() || !!this.activo() || !!this.orden(),
   );

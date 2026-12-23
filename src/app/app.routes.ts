@@ -15,8 +15,10 @@ import { MarcoPage } from './marco/marco';
 import { AltaNegocioPage } from './negocios/alta/alta-negocio';
 import type { RevisarPage } from './facturas/revisar';
 import type { EscandalloPage } from './menu/escandallo';
+import type { ImportarPage } from './menu/importar';
 import { ElegirNegocioPage } from './negocios/elegir/elegir-negocio';
 import {
+  conDueno,
   conEscandallo,
   conGestion,
   conNegocio,
@@ -155,6 +157,13 @@ export const routes: Routes = [
             title: 'Scandalo · Menú',
           },
           escandallo('menu/nuevo', 'Nuevo plato', conGestion),
+          {
+            path: 'menu/importar',
+            loadComponent: () => import('./menu/importar').then((m) => m.ImportarPage),
+            canActivate: [conDueno],
+            canDeactivate: [(pagina: ImportarPage) => pagina.puedeSalir()],
+            title: 'Scandalo · Importar carta',
+          },
           escandallo('menu/:id', 'Escandallo', conEscandallo),
           {
             path: 'menu/:id/receta',

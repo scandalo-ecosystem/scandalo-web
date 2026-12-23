@@ -43,6 +43,8 @@ export class FacturasPage {
   private readonly consultas = new Subject<void>();
   private readonly textos = new Subject<void>();
 
+  /** Es el único que importa la carta (PC-6). */
+  readonly esDueno = this.negocios.activo()?.rol === 'DUENO';
   readonly porPagina = POR_PAGINA;
   readonly estados = ESTADOS;
   readonly origenes = ORIGENES;
