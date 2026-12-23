@@ -65,6 +65,9 @@ describe('MarcoPage', () => {
 
     expect(el.querySelector('.lateral a.activo')?.textContent).toContain('Donato Resto');
     expect(el.querySelectorAll('.lateral a')).toHaveLength(9);
+    expect(
+      [...el.querySelectorAll('.lateral ul:last-of-type a')].map((a) => a.textContent?.trim()),
+    ).toEqual(['Menú', 'Insumos', 'Proveedores', 'Facturas', 'Reportes y alertas']);
     expect(el.querySelector('.pie .perfil')?.getAttribute('href')).toBe('/perfil');
     expect(el.querySelector('.superior .avatar')?.textContent?.trim()).toBe('CD');
     expect(el.querySelector('.pie .nombre')?.textContent).toContain('Chef Donato');

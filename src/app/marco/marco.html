@@ -41,8 +41,6 @@
       </ul>
     }
 
-    <app-boton-tema class="tema" [conTexto]="true" />
-
     <div class="pie">
       <a routerLink="/perfil" class="perfil" title="Mi perfil">
         <span class="avatar" aria-hidden="true"
@@ -118,9 +116,12 @@
     </button>
   </header>
 
-  <main class="contenido">
-    <router-outlet />
-  </main>
+  <div class="contenido">
+    <app-boton-tema class="tema" [deslizante]="true" />
+    <main>
+      <router-outlet />
+    </main>
+  </div>
 
   @if (!sinNegocios()) {
     <nav class="barra" aria-label="Secciones">

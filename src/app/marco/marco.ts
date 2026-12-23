@@ -14,11 +14,11 @@ interface Seccion {
   icono: string;
 }
 
-/** Secciones de «Administración» (Manual, sección 4). */
+/** Secciones de «Administración» (Manual, sección 4); Menú va primero por pedido del equipo. */
 export const SECCIONES: Seccion[] = [
+  { ruta: '/menu', texto: 'Menú', icono: 'menu' },
   { ruta: '/insumos', texto: 'Insumos', icono: 'insumos' },
   { ruta: '/proveedores', texto: 'Proveedores', icono: 'proveedores' },
-  { ruta: '/menu', texto: 'Menú', icono: 'menu' },
   { ruta: '/facturas', texto: 'Facturas', icono: 'facturas' },
   { ruta: '/reportes', texto: 'Reportes y alertas', icono: 'alertas' },
 ];

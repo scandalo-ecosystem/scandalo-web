@@ -2,22 +2,23 @@ import { Component, computed, inject, input } from '@angular/core';
 import { Icono } from '../marco/icono';
 import { ServicioTema } from './servicio-tema';
 
-/** Botón compacto o con texto para alternar entre modo claro y modo oscuro. */
+/** Botón compacto o interruptor deslizante para alternar entre modo claro y modo oscuro. */
 @Component({
   selector: 'app-boton-tema',
   imports: [Icono],
   template: `
     <button
       type="button"
-      [class.con-texto]="conTexto()"
+      [class.deslizante]="deslizante()"
       [attr.aria-label]="etiqueta()"
       [attr.title]="etiqueta()"
       [attr.aria-pressed]="tema.oscuro()"
       (click)="tema.alternar()"
     >
-      <app-icono [nombre]="tema.oscuro() ? 'sol' : 'luna'" />
-      @if (conTexto()) {
-        <span>{{ tema.oscuro() ? 'Modo claro' : 'Modo oscuro' }}</span>
+      @if (deslizante()) {
+        <span class="perilla"><app-icono [nombre]="tema.oscuro() ? 'luna' : 'sol'" /></span>
+      } @else {
+        <app-icono [nombre]="tema.oscuro() ? 'sol' : 'luna'" />
       }
     </button>
   `,
@@ -30,7 +31,6 @@ import { ServicioTema } from './servicio-tema';
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 0.8rem;
       width: 2.6rem;
       height: 2.6rem;
       padding: 0;
@@ -52,26 +52,40 @@ import { ServicioTema } from './servicio-tema';
       }
     }
 
-    button.con-texto {
-      width: 100%;
-      height: auto;
+    button.deslizante {
       justify-content: flex-start;
-      padding: 0.65rem 0.8rem;
-      border: none;
-      border-radius: var(--radio);
-      background: none;
-      color: var(--texto-suave);
+      width: 3.6rem;
+      height: 2rem;
+      padding: 0 0.2rem;
+      border-radius: 999px;
+    }
 
-      &:hover {
-        color: var(--texto);
-        background: var(--superficie-hover);
+    .perilla {
+      display: grid;
+      place-items: center;
+      width: 1.5rem;
+      height: 1.5rem;
+      border-radius: 50%;
+      background: var(--naranja-boton);
+      color: #fff;
+      font-size: 0.8rem;
+      transition: transform 0.2s;
+    }
+
+    button[aria-pressed='true'] .perilla {
+      transform: translateX(1.55rem);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .perilla {
+        transition: none;
       }
     }
   `,
 })
 export class BotonTema {
   protected readonly tema = inject(ServicioTema);
-  readonly conTexto = input(false);
+  readonly deslizante = input(false);
   readonly etiqueta = computed(() =>
     this.tema.oscuro() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro',
   );

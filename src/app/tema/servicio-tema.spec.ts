@@ -75,18 +75,18 @@ describe('ServicioTema', () => {
 
   it('BotonTema alterna el tema y actualiza su etiqueta accesible', async () => {
     const fixture = TestBed.createComponent(BotonTema);
-    fixture.componentRef.setInput('conTexto', true);
+    fixture.componentRef.setInput('deslizante', true);
     await fixture.whenStable();
     const boton = (fixture.nativeElement as HTMLElement).querySelector('button')!;
 
     expect(boton.getAttribute('aria-label')).toBe('Cambiar a modo oscuro');
-    expect(boton.textContent).toContain('Modo oscuro');
+    expect(boton.getAttribute('aria-pressed')).toBe('false');
 
     boton.click();
     await fixture.whenStable();
 
     expect(document.documentElement.dataset['tema']).toBe('oscuro');
     expect(boton.getAttribute('aria-label')).toBe('Cambiar a modo claro');
-    expect(boton.textContent).toContain('Modo claro');
+    expect(boton.getAttribute('aria-pressed')).toBe('true');
   });
 });

@@ -1,9 +1,11 @@
+import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DisenoCuenta } from '../../cuenta/diseno/diseno-cuenta';
 import { RespuestaError } from '../../cuenta/servicio-cuenta';
+import { ServicioSesion } from '../../sesion/sesion';
 import { cuitValido } from '../cuit';
 import { Plan, ServicioNegocios } from '../servicio-negocios';
 
@@ -62,6 +64,8 @@ export const PLANES: { valor: Plan; nombre: string; precio: string; incluye: str
 export class AltaNegocioPage {
   private readonly negocios = inject(ServicioNegocios);
   private readonly router = inject(Router);
+  private readonly sesion = inject(ServicioSesion);
+  private readonly historia = inject(Location);
 
   /** Agregá un negocio: el mismo formulario para quien ya tiene uno. */
   readonly agregar = inject(ActivatedRoute).snapshot.data['agregar'] === true;
@@ -92,6 +96,17 @@ export class AltaNegocioPage {
   errorCuit(): string | null {
     const cuit = this.form.controls.cuit.value.trim();
     return this.enviado() && cuit && !cuitValido(cuit) ? CUIT_INVALIDO : null;
+  }
+
+  /** Vuelve a la pantalla anterior; sin ningún negocio todavía, no hay otra que el ingreso. */
+  volver(): void {
+    if (!this.agregar) {
+      this.sesion.salir();
+      return;
+    }
+    const estado = this.historia.getState() as { navigationId?: number } | null;
+    if ((estado?.navigationId ?? 1) > 1) this.historia.back();
+    else void this.router.navigateByUrl('/dashboard');
   }
 
   crear(): void {

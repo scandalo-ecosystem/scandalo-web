@@ -86,14 +86,8 @@ svg {
     }
   }
 
-  .tema {
-    display: block;
-    margin-top: auto;
-    padding-top: 1rem;
-  }
-
   .pie {
-    margin-top: 0.6rem;
+    margin-top: auto;
     border-top: 1px solid var(--borde);
     padding-top: 1rem;
     display: flex;
@@ -144,7 +138,13 @@ svg {
 .contenido {
   flex: 1;
   min-width: 0;
-  padding: 2rem 2.5rem;
+  padding: 1.1rem 2.5rem 2rem;
+
+  .tema {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.6rem;
+  }
 }
 
 .barra,
@@ -258,6 +258,11 @@ svg {
 
   .contenido {
     padding: 1.2rem 1rem 5.5rem;
+
+    // En el celular el botón está en el encabezado.
+    .tema {
+      display: none;
+    }
   }
 
   .barra {
