@@ -63,7 +63,7 @@ export const interceptorSesion: HttpInterceptorFn = (req, next) => {
         void router.navigateByUrl('/acceso');
       }
       // Le quitaron el acceso mientras trabajaba (CU-05, S-2): se vuelve a pedir la lista de negocios.
-      if (detalles?.includes(SIN_ACCESO) && negocios.activo()?.id === negocio) {
+      if (negocio && detalles?.includes(SIN_ACCESO) && negocios.activo()?.id === negocio) {
         const nombre = negocios.activo()?.nombre ?? null;
         negocios.olvidarEleccion();
         negocios.sinAcceso.set(nombre);

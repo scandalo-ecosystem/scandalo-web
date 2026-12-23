@@ -207,10 +207,31 @@ export const routes: Routes = [
             title: 'Scandalo · Revisar comprobante',
           },
           {
-            path: 'negocio/usuarios',
-            loadComponent: () => import('./negocios/usuarios/usuarios').then((m) => m.UsuariosPage),
+            path: 'negocio',
+            loadComponent: () =>
+              import('./negocios/configuracion/configuracion').then((m) => m.ConfiguracionPage),
             canActivate: [conDueno],
-            title: 'Scandalo · Usuarios del negocio',
+            children: [
+              { path: '', pathMatch: 'full', redirectTo: 'datos' },
+              {
+                path: 'datos',
+                loadComponent: () =>
+                  import('./negocios/configuracion/datos').then((m) => m.DatosPage),
+                title: 'Scandalo · Datos del negocio',
+              },
+              {
+                path: 'usuarios',
+                loadComponent: () =>
+                  import('./negocios/usuarios/usuarios').then((m) => m.UsuariosPage),
+                title: 'Scandalo · Usuarios del negocio',
+              },
+              {
+                path: 'plan',
+                loadComponent: () =>
+                  import('./negocios/configuracion/plan').then((m) => m.PlanPage),
+                title: 'Scandalo · Plan del negocio',
+              },
+            ],
           },
           {
             path: 'reportes',

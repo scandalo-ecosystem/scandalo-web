@@ -1,0 +1,94 @@
+<section class="panel">
+  <h2>Plan del negocio</h2>
+  @if (aviso(); as a) {
+    <p class="aviso exito" role="status">{{ a }}</p>
+  }
+  @if (error() && !ventana.open) {
+    <p class="aviso" role="alert">{{ error() }}</p>
+  }
+  <div class="planes">
+    @for (p of planes; track p.valor) {
+      <div class="plan" [class.elegido]="negocio()?.plan === p.valor">
+        <div class="cabecera">
+          <strong>{{ p.nombre }}</strong>
+          @if (negocio()?.plan === p.valor) {
+            <span class="vigente">Tu plan</span>
+          }
+        </div>
+        <span class="precio"
+          ><strong>{{ p.precio }}</strong> por mes, por local</span
+        >
+        <ul>
+          @for (i of p.incluye; track i) {
+            <li>{{ i }}</li>
+          }
+        </ul>
+        @if (negocio()?.plan !== p.valor) {
+          <button
+            type="button"
+            class="secundario"
+            [disabled]="trabajando()"
+            (click)="elegir(p.valor)"
+          >
+            Pasar al {{ nombrePlan[p.valor].toLowerCase() }}
+          </button>
+        }
+      </div>
+    }
+  </div>
+  <p class="ayuda">
+    El pago de la suscripción se gestiona fuera de la aplicación. Si el negocio pasa al plan básico,
+    el stock, los pedidos y los reportes se conservan solo para consulta.
+  </p>
+</section>
+
+<dialog #ventana aria-labelledby="titulo-plan">
+  <h2 id="titulo-plan">¿Pasar al {{ nombrePlan[nuevo()].toLowerCase() }}?</h2>
+  @if (nuevo() === 'AVANZADO') {
+    <p>
+      Se habilitan los pedidos, el stock, los reportes y hasta 5 usuarios. Cuesta USD 40 por mes, y
+      el pago se gestiona fuera de la aplicación.
+    </p>
+  } @else {
+    <p>
+      El plan básico es para un solo usuario. El stock, los pedidos y los reportes se conservan solo
+      para consulta.
+    </p>
+    @if (personas().length) {
+      <p><strong>Pierden el acceso ahora:</strong></p>
+      <ul>
+        @for (p of personas(); track p.id) {
+          <li>{{ p.nombre }}</li>
+        }
+      </ul>
+    }
+    @if (invitados().length) {
+      <p><strong>Se cancelan las invitaciones de:</strong></p>
+      <ul>
+        @for (i of invitados(); track i.id) {
+          <li>{{ i.nombre }}</li>
+        }
+      </ul>
+    }
+    @if (personas().length) {
+      <p>
+        Lo que cargaron queda guardado. Si volvés al plan avanzado, tenés que invitarlos de nuevo.
+      </p>
+    }
+  }
+  @if (error(); as e) {
+    <p class="aviso" role="alert">{{ e }}</p>
+  }
+  <div class="acciones">
+    <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
+    <button
+      type="button"
+      class="principal"
+      [class.rojo]="personas().length > 0"
+      [disabled]="trabajando()"
+      (click)="confirmar()"
+    >
+      Pasar al {{ nombrePlan[nuevo()].toLowerCase() }}
+    </button>
+  </div>
+</dialog>

@@ -1,9 +1,4 @@
 /* Usuarios del negocio (Figma 15). */
-h1 {
-  font-size: 2.2rem;
-  margin: 0 0 0.4rem;
-}
-
 .panel h2 {
   font-size: 1.15rem;
   margin: 0;
@@ -18,7 +13,6 @@ button {
   cursor: pointer;
 }
 
-.encabezado,
 .titulo {
   display: flex;
   flex-wrap: wrap;
@@ -28,11 +22,6 @@ button {
   margin-bottom: 1.2rem;
 }
 
-.subtitulo {
-  margin: 0;
-}
-
-.subtitulo,
 .suave,
 .ayuda {
   color: var(--texto-suave);
@@ -267,10 +256,6 @@ button:disabled {
 }
 
 @media (max-width: 760px) {
-  h1 {
-    font-size: 1.7rem;
-  }
-
   .panel {
     padding: 1rem;
   }

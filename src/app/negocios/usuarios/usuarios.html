@@ -1,13 +1,3 @@
-<div class="encabezado">
-  <div>
-    <h1>Configuración del negocio</h1>
-    <p class="subtitulo">{{ negocio()?.nombre }} · quiénes trabajan en él.</p>
-  </div>
-  @if (negocio(); as n) {
-    <span class="etiqueta petroleo">{{ nombrePlan[n.plan] }}</span>
-  }
-</div>
-
 <app-plan-avanzado>
   @if (aviso(); as a) {
     <p

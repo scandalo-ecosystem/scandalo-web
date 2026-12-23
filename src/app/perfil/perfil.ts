@@ -53,7 +53,7 @@ export class PerfilPage {
   /** La configuración es del negocio activo: se pasa a trabajar en ese (Manual 11.2). */
   configurar(id: string): void {
     this.negocios.cambiar(id);
-    void this.router.navigateByUrl('/negocio/usuarios');
+    void this.router.navigateByUrl('/negocio/datos');
   }
 
   readonly temas: { valor: Tema; texto: string }[] = [

@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { RespuestaError } from '../../cuenta/servicio-cuenta';
 import { PlanAvanzado } from '../../plan/plan-avanzado';
-import { NOMBRE_PLAN, NOMBRE_ROL, Rol, ServicioNegocios } from '../servicio-negocios';
+import { NOMBRE_ROL, Rol, ServicioNegocios } from '../servicio-negocios';
 import { Equipo, Invitacion, Persona, ServicioEquipo } from './servicio-equipo';
 
 export const ERROR_EQUIPO = 'No pudimos completar la acción. Intentá nuevamente en unos minutos.';
@@ -25,7 +25,7 @@ interface Pregunta {
   hacer: () => void;
 }
 
-/** Configuración del negocio, «Usuarios» (Figma 15, CU-05, SG-6). */
+/** Pestaña «Usuarios» de la configuración del negocio (Figma 15, CU-05, SG-6). */
 @Component({
   selector: 'app-usuarios',
   imports: [PlanAvanzado, ReactiveFormsModule],
@@ -39,7 +39,6 @@ export class UsuariosPage {
   private readonly ventana = viewChild<ElementRef<HTMLDialogElement>>('ventana');
 
   readonly nombreRol = NOMBRE_ROL;
-  readonly nombrePlan = NOMBRE_PLAN;
   readonly negocio = this.negocios.activo;
   readonly equipo = signal<Equipo | null>(null);
   readonly aviso = signal<Aviso | null>(null);
@@ -87,8 +86,6 @@ export class UsuariosPage {
       this.equipo.set(null);
       this.aviso.set(null);
       if (id) this.cargar();
-      // Al cambiar de negocio en el menú, esta pantalla puede no ser para quien la mira.
-      else if (n && n.rol !== 'DUENO') void this.router.navigateByUrl('/dashboard');
     });
   }
 
