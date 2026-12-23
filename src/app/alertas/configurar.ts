@@ -16,6 +16,7 @@ export class ConfigurarAlertas {
   private readonly servicio = inject(ServicioAlertas);
 
   readonly escribir = escribirNumero;
+  readonly invalido = UMBRAL_INVALIDO;
   /** Lo guardado. */
   readonly datos = signal<Configuracion | null>(null);
   readonly error = signal(false);
@@ -46,7 +47,7 @@ export class ConfigurarAlertas {
     if (!umbral || +umbral < 1 || +umbral > 100 || !/^\d+(\.\d{1,2})?$/.test(umbral)) {
       this.listo.set(false);
       this.umbralMal.set(true);
-      this.aviso.set(UMBRAL_INVALIDO);
+      this.aviso.set(null);
       return;
     }
     this.guardar({ umbral: +umbral }, () => undefined);

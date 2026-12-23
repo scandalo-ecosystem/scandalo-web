@@ -27,11 +27,14 @@
           [value]="escribir(d.umbral)"
           [disabled]="!d.precio"
           [attr.aria-invalid]="umbralMal()"
-          [attr.aria-describedby]="aviso() ? 'aviso-configurar' : null"
+          [attr.aria-describedby]="umbralMal() ? 'umbral-mal' : null"
         />
         %
       </span>
       <button type="submit" [disabled]="!d.precio || guardando()">Guardar</button>
+      @if (umbralMal()) {
+        <p class="aviso" id="umbral-mal" role="alert">{{ invalido }}</p>
+      }
     </form>
   </div>
   <div class="opcion">
@@ -56,7 +59,7 @@
     </span>
   </div>
   @if (aviso(); as a) {
-    <p class="aviso" id="aviso-configurar" role="alert">{{ a }}</p>
+    <p class="aviso" role="alert">{{ a }}</p>
   }
   <p class="listo" role="status">
     {{ listo() ? 'Guardado. Vale para los próximos cambios.' : '' }}
