@@ -1,7 +1,15 @@
 .pantalla {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
   min-height: 100vh;
+}
+
+.tema {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+  z-index: 2;
 }
 
 .panel {
@@ -15,6 +23,9 @@
   width: 168px;
   height: auto;
   margin-left: 6%;
+  background: var(--logo-fondo);
+  padding: var(--logo-relleno);
+  border-radius: 14px;
 }
 
 .frase {
@@ -85,6 +96,11 @@
   .logo {
     width: 72px;
     margin: 0;
+  }
+
+  .tema {
+    top: 1.2rem;
+    right: 1.2rem;
   }
 
   .frase,

@@ -17,7 +17,7 @@ import { ServicioGoogle } from './servicio-google';
       align-items: center;
       justify-content: center;
       gap: 0.8rem;
-      background: #fff;
+      background: var(--superficie);
       color: var(--texto);
       border: 1px solid var(--borde);
       border-radius: var(--radio);
@@ -27,7 +27,7 @@ import { ServicioGoogle } from './servicio-google';
       cursor: pointer;
 
       &:hover:not(:disabled) {
-        background: #f6f3f1;
+        background: var(--superficie-hover);
       }
     }
 

@@ -49,13 +49,14 @@ export function paginasVisibles(actual: number, total: number): (number | null)[
       min-width: 2.5rem;
       height: 2.5rem;
       font: inherit;
+      color: var(--texto);
       cursor: pointer;
       background: none;
       border: none;
       border-radius: 8px;
     }
     button[aria-current] {
-      background: var(--naranja);
+      background: var(--naranja-boton);
       color: #fff;
       font-weight: 600;
     }

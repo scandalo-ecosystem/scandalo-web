@@ -2,13 +2,14 @@
 dialog {
   width: min(32rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
-  border: none;
+  border: 1px solid var(--borde-dialogo);
   border-radius: 16px;
   padding: 1.5rem;
+  background: var(--superficie);
   color: var(--texto);
 
   &::backdrop {
-    background: rgb(0 0 0 / 0.45);
+    background: var(--velo);
   }
 }
 
@@ -32,7 +33,7 @@ textarea {
   min-height: 2.9rem;
   font: inherit;
   color: inherit;
-  background: #fff;
+  background: var(--superficie);
   padding: 0.6rem 0.9rem;
   border: 1px solid var(--borde);
   border-radius: var(--radio);
@@ -43,7 +44,7 @@ textarea {
   }
 
   &:disabled {
-    background: #f1efed;
+    background: var(--superficie-tenue);
     color: var(--texto-suave);
   }
 
@@ -78,7 +79,7 @@ textarea {
 }
 
 .aviso {
-  background: #fdecea;
+  background: var(--error-fondo);
   color: var(--error);
   border-radius: var(--radio);
   padding: 0.8rem 1rem;
@@ -179,16 +180,16 @@ textarea {
 }
 
 .principal {
-  background: var(--naranja);
+  background: var(--naranja-boton);
   color: #fff;
 
   &.rojo {
-    background: var(--error);
+    background: var(--error-boton);
   }
 }
 
 .secundario {
-  background: #fff;
+  background: var(--superficie);
   border-color: var(--borde);
   color: var(--texto);
 }

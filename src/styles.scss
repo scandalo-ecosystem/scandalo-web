@@ -1,13 +1,68 @@
 /* Estilos globales de Scandalo, tomados de las pantallas de Figma. */
 :root {
+  color-scheme: light;
+  --fondo: #ffffff;
+  --superficie: #ffffff;
+  --superficie-suave: #faf9f8;
+  --superficie-hover: #f6f3f1;
+  --superficie-tenue: #f1efed;
+  --superficie-activa: #efedeb;
+  --vacio-fondo: #f8f6f5;
+  --pista: #ebe9e8;
+  --separador: #ebe7e4;
+  --guia: #e6e1dd;
+  --borde: #dcd7d3;
+  --borde-dialogo: transparent;
+
   --naranja: #fc6e20;
   --naranja-oscuro: #e05a10;
+  --naranja-boton: #fc6e20;
+  --naranja-texto: #b84300;
+  --naranja-suave-texto: #8a2f00;
+  --durazno: #fff0e7;
+  --durazno-borde: #ffb48a;
+
   --petroleo: #023341;
+  --petroleo-linea: #023341;
+  --petroleo-fondo: #dfebee;
+  --petroleo-texto: #023341;
+
   --texto: #1d161d;
   --texto-suave: #5f5a5f;
-  --borde: #dcd7d3;
-  --durazno: #fff0e7;
+  --texto-chip: #55504d;
+
   --error: #c62828;
+  --error-texto: #b01c1c;
+  --error-boton: #c62828;
+  --error-fondo: #fdecea;
+  --error-chip-fondo: #fde0e0;
+  --error-borde: #f0c4c0;
+
+  --exito: #0b6b25;
+  --exito-fondo: #e4f3e6;
+  --exito-aviso-fondo: #e8f5ec;
+
+  --ambar: #7a4d00;
+  --ambar-oscuro: #5f3c00;
+  --ambar-fondo: #fdf0c4;
+  --ambar-suave: #fdf6d8;
+  --ambar-borde: #b7791f;
+
+  --interruptor: #b9b3ae;
+  --sombra: rgb(0 0 0 / 0.1);
+  --sombra-fuerte: rgb(0 0 0 / 0.14);
+  --velo: rgb(0 0 0 / 0.45);
+
+  --grafico-rojo: #c43c3c;
+  --grafico-verde: #5fbf7f;
+  --grafico-verde-trazo: #2f9e55;
+  --grafico-ambar: #c98500;
+  --grafico-gris: #c9c5c1;
+  --grafico-trazo: #a39d98;
+
+  --logo-fondo: transparent;
+  --logo-relleno: 0;
+
   --radio: 10px;
   font-family:
     'Inter',
@@ -17,6 +72,72 @@
     Roboto,
     sans-serif;
   color: var(--texto);
+  background: var(--fondo);
+}
+
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
+  --fondo: #161413;
+  --superficie: #201d1b;
+  --superficie-suave: #1c1917;
+  --superficie-hover: #2a2624;
+  --superficie-tenue: #252220;
+  --superficie-activa: #2f2b28;
+  --vacio-fondo: #1c1917;
+  --pista: #332f2c;
+  --separador: #2f2b28;
+  --guia: #332f2c;
+  --borde: #3d3734;
+  --borde-dialogo: #3d3734;
+
+  --naranja: #ff813b;
+  --naranja-oscuro: #c94e0c;
+  --naranja-boton: #e05a10;
+  --naranja-texto: #ff9a5c;
+  --naranja-suave-texto: #ffb07d;
+  --durazno: #332016;
+  --durazno-borde: #7d4322;
+
+  --petroleo: #125366;
+  --petroleo-linea: #4fb3cf;
+  --petroleo-fondo: #15333d;
+  --petroleo-texto: #8cd4e8;
+
+  --texto: #f3efec;
+  --texto-suave: #b5aea9;
+  --texto-chip: #c8c2bd;
+
+  --error: #f27474;
+  --error-texto: #f58a8a;
+  --error-boton: #c93434;
+  --error-fondo: #381d1d;
+  --error-chip-fondo: #3f2020;
+  --error-borde: #6e3232;
+
+  --exito: #6ee08d;
+  --exito-fondo: #17331f;
+  --exito-aviso-fondo: #17331f;
+
+  --ambar: #f5c26b;
+  --ambar-oscuro: #f5c26b;
+  --ambar-fondo: #362912;
+  --ambar-suave: #2e2514;
+  --ambar-borde: #c99032;
+
+  --interruptor: #57504b;
+  --sombra: rgb(0 0 0 / 0.45);
+  --sombra-fuerte: rgb(0 0 0 / 0.55);
+  --velo: rgb(0 0 0 / 0.72);
+
+  --grafico-rojo: #e86464;
+  --grafico-verde: #66d18a;
+  --grafico-verde-trazo: #66d18a;
+  --grafico-ambar: #e0a12b;
+  --grafico-gris: #6e6863;
+  --grafico-trazo: #8c857f;
+
+  --logo-fondo: #f6f2ee;
+  --logo-relleno: 0.45rem 0.7rem;
 }
 
 * {
@@ -25,6 +146,8 @@
 
 body {
   margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
 }
 
 a {

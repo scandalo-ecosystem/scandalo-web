@@ -1,6 +1,8 @@
 <div class="marco">
   <nav class="lateral" aria-label="Menú principal">
-    <img class="logo" src="logo-scandalo.png" alt="Scandalo" width="120" height="102" />
+    <div class="marca">
+      <img class="logo" src="logo-scandalo.png" alt="Scandalo" width="120" height="102" />
+    </div>
 
     <p class="titulo">Dashboard</p>
     <ul>
@@ -38,6 +40,8 @@
         }
       </ul>
     }
+
+    <app-boton-tema class="tema" [conTexto]="true" />
 
     <div class="pie">
       <a routerLink="/perfil" class="perfil" title="Mi perfil">
@@ -105,6 +109,7 @@
         </ul>
       }
     </div>
+    <app-boton-tema />
     <a routerLink="/perfil" class="avatar" aria-label="Mi perfil"
       ><app-foto [nombre]="usuario()?.nombre" [url]="usuario()?.foto"
     /></a>

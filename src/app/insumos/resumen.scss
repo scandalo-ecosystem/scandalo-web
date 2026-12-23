@@ -7,7 +7,7 @@
 }
 
 section {
-  background: #faf9f8;
+  background: var(--superficie-suave);
   border-radius: 16px;
   padding: 1.3rem;
 }
@@ -89,7 +89,7 @@ button {
   padding: 0.5rem;
   font: inherit;
   font-weight: 600;
-  color: #b84300;
+  color: var(--naranja-texto);
   text-decoration: underline;
   background: none;
   border: none;

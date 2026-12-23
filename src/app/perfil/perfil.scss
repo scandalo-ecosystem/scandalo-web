@@ -29,7 +29,7 @@ h2 {
 }
 
 .panel {
-  background: #faf9f8;
+  background: var(--superficie-suave);
   border-radius: 16px;
   padding: 1.6rem;
 }
@@ -82,15 +82,15 @@ section {
 }
 
 .etiqueta {
-  background: #dfebee;
-  color: var(--petroleo);
+  background: var(--petroleo-fondo);
+  color: var(--petroleo-texto);
   border-radius: 999px;
   padding: 0.25rem 0.75rem;
   font-size: 0.8rem;
   font-weight: 600;
 
   &.gris {
-    background: #efedeb;
+    background: var(--superficie-activa);
     color: var(--texto-suave);
   }
 }
@@ -111,7 +111,8 @@ form label {
 input:not([type='checkbox']) {
   width: 100%;
   font: inherit;
-  background: #fff;
+  color: var(--texto);
+  background: var(--superficie);
   padding: 0.8rem 1rem;
   border: 1px solid var(--borde);
   border-radius: var(--radio);
@@ -122,7 +123,7 @@ input:not([type='checkbox']) {
   }
 
   &:disabled {
-    background: #f1efed;
+    background: var(--superficie-tenue);
     color: var(--texto-suave);
   }
 }
@@ -169,11 +170,11 @@ input:not([type='checkbox']) {
   overflow-wrap: anywhere;
 
   &.exito {
-    background: #e8f5ec;
+    background: var(--exito-aviso-fondo);
   }
 
   &.error {
-    background: #fdecea;
+    background: var(--error-fondo);
     color: var(--error);
   }
 }
@@ -194,7 +195,7 @@ input:not([type='checkbox']) {
 }
 
 .principal {
-  background: var(--naranja);
+  background: var(--naranja-boton);
   border: 1px solid transparent;
   color: #fff;
 
@@ -204,17 +205,17 @@ input:not([type='checkbox']) {
 
   &.rojo,
   &.rojo:hover:not(:disabled) {
-    background: var(--error);
+    background: var(--error-boton);
   }
 }
 
 .secundario {
-  background: #fff;
+  background: var(--superficie);
   border: 1px solid var(--borde);
   color: var(--texto);
 
   &:hover:not(:disabled) {
-    background: #f6f3f1;
+    background: var(--superficie-hover);
   }
 
   &.ancho {
@@ -223,7 +224,7 @@ input:not([type='checkbox']) {
 
   &.peligro {
     color: var(--error);
-    border-color: #f0c4c0;
+    border-color: var(--error-borde);
   }
 }
 
@@ -232,7 +233,7 @@ input:not([type='checkbox']) {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  background: #fff;
+  background: var(--superficie);
   border-radius: var(--radio);
   padding: 0.9rem 1.1rem;
   margin-top: 0.7rem;
@@ -261,7 +262,7 @@ label.tarjeta {
   height: 1.6rem;
   margin: 0;
   border-radius: 999px;
-  background: #b9b3ae;
+  background: var(--interruptor);
   position: relative;
   cursor: pointer;
 
@@ -286,20 +287,21 @@ label.tarjeta {
   }
 
   &:focus-visible {
-    outline: 2px solid var(--petroleo);
+    outline: 2px solid var(--naranja);
     outline-offset: 2px;
   }
 }
 
 dialog {
   width: min(30rem, calc(100vw - 2rem));
-  border: none;
+  border: 1px solid var(--borde-dialogo);
   border-radius: 16px;
   padding: 1.6rem;
+  background: var(--superficie);
   color: var(--texto);
 
   &::backdrop {
-    background: rgb(0 0 0 / 0.45);
+    background: var(--velo);
   }
 
   p {
@@ -312,6 +314,36 @@ dialog {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0 0.8rem;
+}
+
+.temas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-top: 0.9rem;
+
+  button {
+    min-height: 2.5rem;
+    padding: 0.4rem 0.5rem;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    background: var(--superficie);
+    color: var(--texto);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--superficie-hover);
+    }
+
+    &.activo {
+      background: var(--durazno);
+      border-color: var(--naranja);
+      color: var(--naranja-texto);
+    }
+  }
 }
 
 @media (max-width: 1000px) {

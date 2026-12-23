@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, take } from 'rxjs';
+import { ServicioTema } from './tema/servicio-tema';
 
 export const ESPERA_MS = 1500;
 
@@ -15,6 +16,7 @@ export class App {
   readonly esperando = signal(false);
 
   constructor() {
+    inject(ServicioTema);
     const aviso = setTimeout(() => this.esperando.set(true), ESPERA_MS);
     inject(Router)
       .events.pipe(
