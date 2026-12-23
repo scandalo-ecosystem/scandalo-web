@@ -7,7 +7,6 @@ import { IngresarPage } from './cuenta/ingresar/ingresar';
 import { NuevaContrasenaPage } from './cuenta/nueva-contrasena/nueva-contrasena';
 import { RecuperarPage } from './cuenta/recuperar/recuperar';
 import { RegistroPage } from './cuenta/registro/registro';
-import { DashboardPage } from './dashboard/dashboard';
 import { EstadoPage } from './estado/estado';
 import { DocumentoLegalPage } from './legal/documento-legal';
 import { MarcoPage } from './marco/marco';
@@ -153,7 +152,12 @@ export const routes: Routes = [
         runGuardsAndResolvers: 'always',
         children: [
           { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-          { path: 'dashboard', component: DashboardPage, title: 'Scandalo · Dashboard' },
+          {
+            path: 'dashboard',
+            loadComponent: () => import('./dashboard/dashboard').then((m) => m.DashboardPage),
+            canActivate: [conGestion],
+            title: 'Scandalo · Dashboard',
+          },
           {
             path: 'insumos',
             loadComponent: () => import('./insumos/insumos').then((m) => m.InsumosPage),

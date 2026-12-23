@@ -333,5 +333,5 @@ test('CP-11.1: el Cocinero ve la receta sin costos ni precios', async ({ page })
   await expect(page.locator('main')).not.toContainText(/\$|costo|precio|margen/i);
   expect(await desborde(page)).toBeLessThanOrEqual(0);
   await page.goto('/menu/nuevo');
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/menu$/);
 });

@@ -1,0 +1,233 @@
+<header class="encabezado">
+  <div>
+    <h1>Dashboard</h1>
+    <p class="subtitulo">Resumen financiero de {{ negocios.activo()?.nombre }}</p>
+  </div>
+  @if (datos()?.conInsumos) {
+    <select #lista aria-label="Período del gráfico" (change)="elegirPeriodo(lista.value)">
+      @for (p of periodos; track p.dias) {
+        <option [value]="p.dias" [selected]="p.dias === dias()">{{ p.texto }}</option>
+      }
+    </select>
+  }
+</header>
+
+@if (error()) {
+  <p class="vacio" role="alert">
+    No pudimos cargar tu dashboard.
+    <button type="button" class="enlace" (click)="recargar()">Reintentar</button>
+  </p>
+} @else if (sinDatos()) {
+  <section class="panel pasos" aria-labelledby="t-pasos">
+    <h2 id="t-pasos">Todavía no hay datos para mostrar.</h2>
+    <p>Empezá por uno de estos pasos y acá vas a ver tus costos y tus márgenes.</p>
+    <a class="principal" routerLink="/facturas">
+      <app-icono nombre="facturas" />
+      <span><b>Cargar un comprobante</b>Con una factura o un remito se crean tus insumos.</span>
+    </a>
+    <a class="principal" routerLink="/menu/nuevo">
+      <app-icono nombre="menu" />
+      <span><b>Crear un plato</b>Con su receta y su precio de carta ves cuánto te deja.</span>
+    </a>
+  </section>
+} @else if (datos(); as d) {
+  <div class="contenido" [class.viejo]="cargando()" [attr.aria-busy]="cargando()">
+    <section class="indicadores" aria-label="Indicadores">
+      @if (d.conPlatos) {
+        @for (t of tarjetas(); track t.nombre) {
+          <a class="panel tarjeta" routerLink="/menu">
+            <span class="nombre">
+              <span class="simbolo"><app-icono [nombre]="t.icono" /></span>
+              {{ t.nombre }}
+            </span>
+            <strong>{{ t.valor }}</strong>
+            <span class="comparacion">
+              @if (t.variacion) {
+                <b [class.favorable]="t.favorable" [class.desfavorable]="t.favorable === false">{{
+                  t.variacion
+                }}</b>
+                vs. mes anterior
+              } @else {
+                Sin datos del mes anterior
+              }
+            </span>
+          </a>
+        }
+      } @else {
+        <div class="panel primero">
+          <h2>Creá tu primer plato</h2>
+          <p>Ya tenés insumos. Con una receta y su precio de carta vas a ver costos y márgenes.</p>
+          <a class="acceso" routerLink="/menu/nuevo">Crear un plato</a>
+        </div>
+      }
+      @if (d.stockBajo !== null) {
+        <a class="panel tarjeta" routerLink="/insumos" [queryParams]="{ stock: 'bajo' }">
+          <span class="nombre">
+            <span class="simbolo"><app-icono nombre="insumos" /></span>
+            Insumos con stock bajo
+          </span>
+          <strong>{{ d.stockBajo }}</strong>
+          <span class="comparacion">Por debajo de su mínimo</span>
+        </a>
+      }
+    </section>
+
+    <div class="fila">
+      <section class="panel" aria-labelledby="t-evolucion">
+        <div class="cabecera">
+          <h2 id="t-evolucion">Evolución del costo de insumos</h2>
+          <a class="acceso" routerLink="/insumos">Ver histórico insumos</a>
+        </div>
+        @if (puntos().length) {
+          <p class="suave">
+            Cuánto variaron los precios en promedio en los {{ periodo() }}. Todos los insumos pesan
+            igual, sin importar cuánto comprás.
+          </p>
+          <app-grafico-precios
+            [puntos]="puntos()"
+            [moneda]="negocios.activo()?.moneda ?? 'ARS'"
+            [hasta]="hasta()"
+            [formato]="variacion"
+            nombre="Evolución del costo de insumos"
+          />
+          <details>
+            <summary>Ver los datos en una tabla</summary>
+            <div class="tabla">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Desde el</th>
+                    <th scope="col">Variación promedio</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of puntos(); track p.fecha) {
+                    <tr>
+                      <td>{{ p.fecha | date: 'dd/MM/yyyy' }}</td>
+                      <td>{{ variacion(p.precio) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </details>
+        } @else {
+          <p class="nada">Vas a ver el gráfico cuando tus insumos tengan precio.</p>
+        }
+      </section>
+
+      <section class="panel" aria-labelledby="t-alertas">
+        <div class="cabecera">
+          <h2 id="t-alertas">Alertas</h2>
+          <a class="acceso" routerLink="/reportes">Ver todas las alertas</a>
+        </div>
+        @if (d.alertas.length) {
+          <ul class="alertas">
+            @for (a of d.alertas; track a.id) {
+              @let ir = acceso(a);
+              <li [class]="a.severidad">
+                <a [routerLink]="ir.ruta" [queryParams]="ir.parametros" (click)="abrir(a)">
+                  <span class="simbolo"><app-icono [nombre]="iconos[a.tipo]" /></span>
+                  <span class="texto">
+                    <span class="oculto"
+                      >Severidad {{ severidades[a.severidad].toLowerCase() }}:
+                    </span>
+                    {{ a.titulo }}
+                    <time [attr.datetime]="a.fecha">{{ cuando(a.fecha) }}</time>
+                  </span>
+                  <span class="flecha" aria-hidden="true">›</span>
+                </a>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="nada">No tenés alertas pendientes.</p>
+        }
+      </section>
+    </div>
+
+    @if (d.conPlatos || recomendaciones().length) {
+      <div class="fila">
+        <section class="panel" aria-labelledby="t-mejores">
+          <div class="cabecera">
+            <h2 id="t-mejores">Platos con mejor margen</h2>
+            <a class="acceso" routerLink="/menu">Ver menú completo</a>
+          </div>
+          @if (d.mejores.length) {
+            <ul class="mejores">
+              @for (p of d.mejores; track p.id) {
+                <li>
+                  <span class="foto">
+                    @if (p.foto && !sinFoto().includes(p.id)) {
+                      <img [src]="p.foto" alt="" (error)="sinFoto.set([...sinFoto(), p.id])" />
+                    } @else {
+                      <app-icono nombre="menu" />
+                    }
+                  </span>
+                  <a [routerLink]="['/menu', p.id]">{{ p.nombre }}</a>
+                  <span class="importe"><small>Costo</small> {{ precio(p.costo) }}</span>
+                  <span class="importe"><small>Precio</small> {{ precio(p.precio) }}</span>
+                  <span class="margen">
+                    <small>Margen</small> <strong><app-margen [margen]="p.margen" /></strong>
+                  </span>
+                  <span class="barra" [class]="p.margen.nivel" aria-hidden="true">
+                    <span [style.width.%]="p.margen.real"></span>
+                  </span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="nada">Vas a verlos cuando un plato activo tenga costo y precio de carta.</p>
+          }
+        </section>
+
+        <section class="panel" aria-labelledby="t-recomendaciones">
+          <div class="cabecera">
+            <h2 id="t-recomendaciones">Recomendaciones</h2>
+            @if (hayMas()) {
+              <button
+                type="button"
+                class="acceso"
+                [attr.aria-expanded]="todas()"
+                aria-controls="recomendaciones"
+                (click)="todas.set(!todas())"
+              >
+                {{ todas() ? 'Ver menos' : 'Ver todas (' + recomendaciones().length + ')' }}
+              </button>
+            }
+          </div>
+          @if (visibles().length) {
+            <ul class="recomendaciones" id="recomendaciones">
+              @for (r of visibles(); track r.clave) {
+                <li>
+                  <span class="foto">
+                    @if (r.foto && !sinFoto().includes(r.clave)) {
+                      <img [src]="r.foto" alt="" (error)="sinFoto.set([...sinFoto(), r.clave])" />
+                    } @else {
+                      <app-icono [nombre]="r.icono" />
+                    }
+                  </span>
+                  <p>
+                    {{ r.texto }} <b>{{ r.fuerte }}</b>
+                  </p>
+                  <a
+                    class="acceso"
+                    [routerLink]="r.ruta"
+                    [queryParams]="r.parametros"
+                    [state]="r.estado"
+                    [attr.aria-label]="r.accion + ': ' + r.de"
+                    >{{ r.accion }}</a
+                  >
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="nada">No hay recomendaciones por ahora.</p>
+          }
+        </section>
+      </div>
+    }
+  </div>
+} @else {
+  <p class="vacio" role="status">Cargando…</p>
+}

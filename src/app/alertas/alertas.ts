@@ -5,6 +5,7 @@ import { EMPTY, Observable, Subject, catchError, switchMap } from 'rxjs';
 import { Paginado } from '../insumos/paginado';
 import { Icono } from '../marco/icono';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
+import { ICONO_ALERTA, accesoA } from './acceso';
 import { ConfigurarAlertas } from './configurar';
 import {
   Alerta,
@@ -69,12 +70,7 @@ export class AlertasPage {
   readonly esDueno = this.negocio?.rol === 'DUENO';
   readonly tipos = this.esDueno ? TIPOS : TIPOS.filter((t) => t.valor !== 'MARGEN_EN_RIESGO');
   readonly porPagina = POR_PAGINA;
-  readonly iconos: Record<TipoAlerta, string> = {
-    AUMENTO_PRECIO: 'sube',
-    MARGEN_EN_RIESGO: 'baja',
-    STOCK_BAJO: 'insumos',
-    OCR_PENDIENTE: 'facturas',
-  };
+  readonly iconos = ICONO_ALERTA;
   readonly severidades = { CRITICAL: 'Alta', WARNING: 'Media', INFO: 'Baja' };
   readonly cuando = cuando;
   readonly sinCortar = sinCortar;
@@ -143,28 +139,8 @@ export class AlertasPage {
   }
 
   /** Dónde se corrige. */
-  acceso(a: Alerta): { texto: string; ruta: string[]; parametros?: Record<string, string> } {
-    if (a.tipo === 'OCR_PENDIENTE') {
-      const comprobante = ['/facturas', a.entidadId];
-      if (a.estado === 'CON_ERROR') {
-        return { texto: 'Cargar a mano', ruta: [...comprobante, 'revisar'] };
-      }
-      return a.estado === 'CONFIRMADO' || a.estado === 'ANULADO'
-        ? { texto: 'Ver detalle', ruta: comprobante }
-        : { texto: 'Revisar', ruta: [...comprobante, 'revisar'] };
-    }
-    if (a.tipo === 'STOCK_BAJO') {
-      return this.negocio?.plan === 'AVANZADO' && !a.resuelta
-        ? {
-            texto: 'Armar pedido',
-            ruta: ['/proveedores/pedidos/nuevo'],
-            parametros: { insumo: a.entidadId },
-          }
-        : { texto: 'Ver insumo', ruta: ['/insumos', a.entidadId] };
-    }
-    return a.tipo === 'MARGEN_EN_RIESGO'
-      ? { texto: 'Ver escandallo', ruta: ['/menu', a.entidadId] }
-      : { texto: 'Ver platos afectados', ruta: ['/menu'], parametros: { insumo: a.entidadId } };
+  acceso(a: Alerta) {
+    return accesoA(a, this.negocio?.plan === 'AVANZADO');
   }
 
   /** Ir a corregirla la da por leída; si falla, queda sin leer y no molesta. */

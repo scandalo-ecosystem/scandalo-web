@@ -145,6 +145,8 @@ describe('GraficoPrecios', () => {
   it('elige marcas redondas que cubren los datos', () => {
     expect(marcas(980, 1050)).toEqual([980, 1000, 1020, 1040, 1060]);
     expect(marcas(500, 500)).toEqual([400, 600]);
+    expect(marcas(-7, 3)).toEqual([-10, -5, 0, 5]);
+    expect(marcas(0, 0)).toEqual([0, 0.5]);
     expect(marcas(0.1, 0.35)).toEqual([0.1, 0.2, 0.3, 0.4]);
     for (const [a, b] of [
       [1, 999999],

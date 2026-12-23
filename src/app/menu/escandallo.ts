@@ -134,6 +134,8 @@ export class EscandalloPage {
   readonly precioDesde = signal<string | null>(null);
   /** El que se está probando en el simulador; no se guarda con el plato. */
   private readonly precioNuevo = signal<string | null>(null);
+  /** El de la recomendación desde la que se abrió (RD-1). */
+  readonly precioInicial = signal<number | null>(null);
 
   /** La última cuenta del backend. */
   readonly costos = signal<Calculo | null>(null);
@@ -192,9 +194,17 @@ export class EscandalloPage {
         takeUntilDestroyed(),
       )
       .subscribe((p) => {
+        // Al crear o duplicar, la página se abre con el resultado; desde una recomendación, con su precio.
+        const llegada = history.state as {
+          mensaje?: string;
+          falla?: string;
+          precioNuevo?: number;
+        } | null;
+        const precio = this.esDueno ? (llegada?.precioNuevo ?? null) : null;
+        this.precioInicial.set(precio);
+        this.precioNuevo.set(precio === null ? null : String(precio));
         this.mostrar(p);
-        // Al crear o duplicar, la página se abre con el resultado.
-        const llegada = history.state as { mensaje?: string; falla?: string } | null;
+        if (precio !== null) this.irAlSimulador();
         this.mensaje.set(llegada?.mensaje ?? null);
         this.errorFoto.set(llegada?.falla ?? null);
       });
@@ -206,6 +216,17 @@ export class EscandalloPage {
       )
       .subscribe();
     inject(DestroyRef).onDestroy(() => this.soltarFoto());
+  }
+
+  /** En el celular queda al final de la página. */
+  private irAlSimulador(): void {
+    afterNextRender(
+      () =>
+        this.elemento.nativeElement
+          .querySelector('app-simulador')
+          ?.scrollIntoView?.({ block: 'center' }),
+      { injector: this.inyector },
+    );
   }
 
   private limpiar(): void {

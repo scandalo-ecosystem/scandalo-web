@@ -171,7 +171,7 @@ test('CU-05: sin sesión, ingresa y acepta sin pasar por el alta de un negocio',
   await page.getByRole('button', { name: 'Ingresar', exact: true }).click();
   await expect(page.getByText('Ingresaste con lu@ejemplo.com')).toBeVisible();
   await page.getByRole('button', { name: 'Aceptar la invitación' }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/menu$/);
   expect(await page.evaluate(() => localStorage.getItem('scandalo.invitacion'))).toBeNull();
 });
 

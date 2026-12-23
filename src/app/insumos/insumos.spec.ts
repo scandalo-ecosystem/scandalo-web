@@ -5,7 +5,7 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { environment } from '../../environments/environment';
 import { Plan, Rol, ServicioNegocios } from '../negocios/servicio-negocios';
 import {
@@ -78,7 +78,11 @@ describe('InsumosPage', () => {
     return req;
   }
 
-  async function abrir(rol: Rol = 'ENCARGADO', plan: Plan = 'AVANZADO'): Promise<void> {
+  async function abrir(
+    rol: Rol = 'ENCARGADO',
+    plan: Plan = 'AVANZADO',
+    parametros = {},
+  ): Promise<void> {
     localStorage.clear();
     // jsdom no implementa las ventanas modales.
     HTMLDialogElement.prototype.showModal = vi.fn();
@@ -86,7 +90,15 @@ describe('InsumosPage', () => {
       this.dispatchEvent(new Event('close'));
     };
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap(parametros) } },
+        },
+      ],
     });
     TestBed.inject(ServicioNegocios).lista.set([
       { id: 'n1', nombre: 'Donato', rubro: 'BAR', cuit: null, moneda: 'ARS', plan, rol },
@@ -131,6 +143,12 @@ describe('InsumosPage', () => {
     await estable();
     await tocar(cual);
   }
+
+  it('RD-1: desde el Dashboard se abre con los de stock bajo, solo en el plan avanzado', async () => {
+    await abrir('ENCARGADO', 'AVANZADO', { stock: 'bajo' });
+    expect((await responder([QUESO], 1, true)).request.params.get('bajo')).toBe('true');
+    expect(botones('Stock bajo')[0].getAttribute('aria-pressed')).toBe('true');
+  });
 
   it('lista con categoría, unidad, precio y fecha (IN-1)', async () => {
     await abrir();

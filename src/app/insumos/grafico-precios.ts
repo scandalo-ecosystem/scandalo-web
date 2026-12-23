@@ -23,7 +23,7 @@ export function marcas(min: number, max: number, cuantas = 4): number[] {
   const bruto = alcance / cuantas;
   const base = 10 ** Math.floor(Math.log10(bruto));
   const paso = [1, 2, 5, 10].map((m) => m * base).find((p) => p >= bruto)!;
-  const desde = Math.max(0, Math.floor(min / paso) * paso);
+  const desde = Math.floor(min / paso) * paso;
   const lista = [desde];
   while (lista.at(-1)! < max) lista.push(Number((desde + lista.length * paso).toPrecision(12)));
   if (lista.length === 1) lista.push(desde + paso);
@@ -32,7 +32,7 @@ export function marcas(min: number, max: number, cuantas = 4): number[] {
 
 /**
  * Evolución del precio (IN-3). La línea es escalonada porque un precio rige hasta el siguiente, y
- * llega hasta hoy. Se lee con el mouse, el dedo o las flechas; la tabla de abajo tiene los mismos datos.
+ * llega hasta hoy. Con `formato` y `nombre` muestra otro valor, como en el Dashboard (RD-1). Se lee con el mouse, el dedo o las flechas; la tabla de abajo tiene los mismos datos.
  */
 @Component({
   selector: 'app-grafico-precios',
@@ -44,6 +44,8 @@ export class GraficoPrecios {
   readonly puntos = input.required<PuntoPrecio[]>();
   readonly moneda = input.required<string>();
   readonly hasta = input(Date.now());
+  readonly formato = input<((v: number) => string) | null>(null);
+  readonly nombre = input('Evolución del precio');
 
   readonly alto = ALTO;
   readonly base = ALTO - ABAJO;
@@ -107,7 +109,8 @@ export class GraficoPrecios {
   });
   readonly descripcion = computed(() => {
     const p = this.puntos();
-    return `Evolución del precio: ${p.length} ${p.length === 1 ? 'precio' : 'precios'}, de ${this.precio(p[0].precio)} a ${this.precio(p.at(-1)!.precio)}. Con las flechas se recorre uno por uno.`;
+    const cuantos = this.formato() ? '' : ` ${p.length} ${p.length === 1 ? 'precio' : 'precios'},`;
+    return `${this.nombre()}:${cuantos} de ${this.precio(p[0].precio)} a ${this.precio(p.at(-1)!.precio)}. Con las flechas se recorre uno por uno.`;
   });
 
   constructor() {
@@ -124,7 +127,7 @@ export class GraficoPrecios {
   }
 
   precio(v: number): string {
-    return precioEnMoneda(v, this.moneda());
+    return this.formato()?.(v) ?? precioEnMoneda(v, this.moneda());
   }
 
   /** Marca el precio que regía en el lugar que se señala. */
