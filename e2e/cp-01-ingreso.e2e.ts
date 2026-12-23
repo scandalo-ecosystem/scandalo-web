@@ -90,7 +90,15 @@ test('CP-01.1 y SG-9: ingresa, la sesión sigue al recargar y se cierra', async 
   await page.reload();
   await expect(page.getByText('Resumen financiero de Donato Resto')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Cerrar sesión' }).filter({ visible: true }).click();
+  // En la computadora está en el menú; en el celular, en el perfil (Manual 3.6).
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    await page.getByRole('link', { name: 'Mi perfil' }).filter({ visible: true }).click();
+  }
+  await page
+    .getByRole('button', { name: 'Cerrar sesión' })
+    .filter({ visible: true })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/ingresar$/);
   expect(s.salidas).toBe(1);
   await page.goto('/dashboard');

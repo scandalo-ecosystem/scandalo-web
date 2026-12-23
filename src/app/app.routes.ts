@@ -8,7 +8,6 @@ import { NuevaContrasenaPage } from './cuenta/nueva-contrasena/nueva-contrasena'
 import { RecuperarPage } from './cuenta/recuperar/recuperar';
 import { RegistroPage } from './cuenta/registro/registro';
 import { DashboardPage } from './dashboard/dashboard';
-import { ProximamentePage } from './dashboard/proximamente';
 import { EstadoPage } from './estado/estado';
 import { DocumentoLegalPage } from './legal/documento-legal';
 import { MarcoPage } from './marco/marco';
@@ -30,13 +29,6 @@ import {
 import { SinServicioPage } from './negocios/sin-servicio';
 import { PerfilPage } from './perfil/perfil';
 import { conSesion, sinSesion } from './sesion/guardas';
-
-const proximamente = (path: string, titulo: string) => ({
-  path,
-  component: ProximamentePage,
-  title: `Scandalo · ${titulo}`,
-  data: { titulo },
-});
 
 const escandallo = (path: string, titulo: string, guarda: CanActivateFn) => ({
   path,
@@ -204,7 +196,12 @@ export const routes: Routes = [
             canDeactivate: [(pagina: RevisarPage) => pagina.puedeSalir()],
             title: 'Scandalo · Revisar comprobante',
           },
-          proximamente('reportes', 'Reportes y alertas'),
+          {
+            path: 'reportes',
+            loadComponent: () => import('./alertas/alertas').then((m) => m.AlertasPage),
+            canActivate: [conGestion],
+            title: 'Scandalo · Reportes y alertas',
+          },
         ],
       },
       { path: '**', redirectTo: 'dashboard' },

@@ -24,6 +24,8 @@ export const ICONOS: Record<string, string> = {
   filtro: 'M4 5h16l-6.2 7.3v5L10.2 19v-6.7z',
   duplicar: 'M8 8h12v12H8zM16 8V4H4v12h4',
   puntos: 'M12 5h.01M12 12h.01M12 19h.01',
+  sube: 'M12 20V5M6 11l6-6 6 6',
+  baja: 'M12 4v15M6 13l6 6 6-6',
   precio: 'M3 12V4h8l10 10-8 8zM7.5 8h.01',
   sol: 'M12 7a5 5 0 100 10 5 5 0 000-10zM12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41',
   luna: 'M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z',

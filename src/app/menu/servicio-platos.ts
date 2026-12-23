@@ -34,6 +34,8 @@ export interface PlatoListado {
 export interface PaginaPlatos {
   platos: PlatoListado[];
   total: number;
+  /** Nombre del insumo por el que se filtró. */
+  insumo?: string | null;
 }
 
 /** Un plato de los paneles de menor y mayor margen. */
@@ -148,6 +150,8 @@ export interface ConsultaPlatos {
   /** Por margen deja solo los platos que lo tienen; vacío es por nombre. */
   orden: '' | 'margen_asc' | 'margen_desc';
   pagina: number;
+  /** Solo los platos que usan este insumo. */
+  insumo?: string;
 }
 
 export const POR_PAGINA = 8;
@@ -173,9 +177,9 @@ export class ServicioPlatos {
   private readonly url = `${environment.apiUrl}/platos`;
 
   listar(consulta: ConsultaPlatos, tamano = POR_PAGINA): Observable<PaginaPlatos> {
-    const { activo, ...resto } = consulta;
+    const { activo, insumo, ...resto } = consulta;
     return this.http.get<PaginaPlatos>(this.url, {
-      params: { ...resto, tamano, ...(activo ? { activo } : {}) },
+      params: { ...resto, tamano, ...(activo ? { activo } : {}), ...(insumo ? { insumo } : {}) },
     });
   }
 

@@ -1,0 +1,131 @@
+<header class="encabezado">
+  <div>
+    <h1>Reportes y alertas</h1>
+    <p class="subtitulo">Avisos ordenados por severidad.</p>
+  </div>
+  @if (datos()?.cantidades?.sinLeer) {
+    <button type="button" class="boton" (click)="marcarLeidas()">Marcar todas leídas</button>
+  }
+</header>
+
+@if (aviso(); as a) {
+  <p class="aviso" role="alert">{{ a }}</p>
+}
+
+<div class="columnas">
+  <section class="panel" aria-label="Alertas">
+    <div class="filtros">
+      <div class="vistas" role="group" aria-label="Estado y severidad">
+        @for (v of vistas; track v.valor) {
+          <button type="button" [attr.aria-pressed]="vista() === v.valor" (click)="elegir(v.valor)">
+            {{ v.texto }}
+            @if (v.cuenta && datos(); as d) {
+              ({{ d.cantidades[v.cuenta] }})
+            }
+          </button>
+        }
+      </div>
+      <select #lista aria-label="Tipo de alerta" (change)="elegirTipo(lista.value)">
+        <option value="">Todos los tipos</option>
+        @for (t of tipos; track t.valor) {
+          <option [value]="t.valor">{{ t.texto }}</option>
+        }
+      </select>
+    </div>
+
+    @if (error()) {
+      <p class="vacio" role="alert">
+        No pudimos cargar tus alertas.
+        <button type="button" class="enlace" (click)="recargar()">Reintentar</button>
+      </p>
+    } @else if (datos(); as d) {
+      @if (!d.total) {
+        <p class="vacio" role="status">
+          {{ filtrando() ? 'No hay alertas con ese filtro.' : 'No tenés alertas pendientes.' }}
+        </p>
+      } @else {
+        <ul>
+          @for (a of d.alertas; track a.id) {
+            @let ir = acceso(a);
+            <li [class]="a.severidad" [class.sin-leer]="!a.leida">
+              <span class="simbolo" aria-hidden="true">
+                <app-icono [nombre]="a.tipo === 'MARGEN_EN_RIESGO' ? 'baja' : 'sube'" />
+              </span>
+              <div class="texto">
+                <h2>
+                  @if (!a.leida) {
+                    <span class="punto"><span class="oculto">Sin leer: </span></span>
+                  }
+                  {{ a.titulo }}
+                </h2>
+                <p>{{ sinCortar(a.mensaje) }}</p>
+              </div>
+              <div class="datos">
+                <span class="etiqueta">{{ severidades[a.severidad] }}</span>
+                <time [attr.datetime]="a.fecha">{{ cuando(a.fecha) }}</time>
+              </div>
+              <div class="acciones">
+                @if (!a.resuelta) {
+                  @if (!a.leida) {
+                    <button
+                      type="button"
+                      class="enlace"
+                      [attr.aria-label]="'Marcar leída: ' + a.titulo"
+                      (click)="marcar(a, false)"
+                    >
+                      Marcar leída
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="enlace"
+                    [attr.aria-label]="'Marcar resuelta: ' + a.titulo"
+                    (click)="marcar(a, true)"
+                  >
+                    Marcar resuelta
+                  </button>
+                }
+                <a
+                  class="suave"
+                  [routerLink]="ir.ruta"
+                  [queryParams]="ir.parametros"
+                  (click)="abrir(a)"
+                  >{{ ir.texto }}</a
+                >
+              </div>
+            </li>
+          }
+        </ul>
+        <app-paginado
+          [pagina]="pagina()"
+          [total]="d.total"
+          [porPagina]="porPagina"
+          [nombres]="['alerta', 'alertas']"
+          (ir)="irA($event)"
+        />
+      }
+    } @else {
+      <p class="vacio" role="status">Cargando…</p>
+    }
+  </section>
+
+  @if (datos(); as d) {
+    <aside class="panel" aria-label="Resumen">
+      <h2>Resumen</h2>
+      <dl>
+        <div class="CRITICAL">
+          <dt>Alta</dt>
+          <dd>{{ d.cantidades.altas }}</dd>
+        </div>
+        <div class="WARNING">
+          <dt>Media</dt>
+          <dd>{{ d.cantidades.medias }}</dd>
+        </div>
+        <div class="INFO">
+          <dt>Baja</dt>
+          <dd>{{ d.cantidades.bajas }}</dd>
+        </div>
+      </dl>
+    </aside>
+  }
+</div>

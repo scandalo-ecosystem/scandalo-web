@@ -1,7 +1,9 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DomSanitizer } from '@angular/platform-browser';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
+import { ServicioAlertas } from '../alertas/servicio-alertas';
 import { NOMBRE_ROL, ServicioNegocios } from '../negocios/servicio-negocios';
 import { Foto } from '../perfil/foto';
 import { ServicioSesion } from '../sesion/sesion';
@@ -43,6 +45,7 @@ export class MarcoPage {
   protected readonly negocios = inject(ServicioNegocios);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly router = inject(Router);
+  private readonly alertas = inject(ServicioAlertas);
 
   /** Selector de negocios del celular, abierto o cerrado. */
   readonly selectorAbierto = signal(false);
@@ -52,6 +55,13 @@ export class MarcoPage {
   readonly accesos = computed(() =>
     this.secciones().filter((s) => !BARRA.some((b) => b.ruta === s.ruta)),
   );
+  /** Alertas sin leer, o vacío (AN-2). */
+  readonly sinLeer = computed(() => {
+    const n = this.alertas.sinLeer();
+    return n > 99 ? '99+' : n ? String(n) : '';
+  });
+  /** El Cocinero no recibe alertas (AN-5). */
+  readonly conAlertas = computed(() => this.secciones().some((s) => s.ruta === '/reportes'));
   readonly barra = computed(() => this.permitidas(BARRA));
   readonly usuario = this.sesion.actual;
   /** Sin negocios solo se llega al perfil: no hay secciones para mostrar. */
@@ -66,12 +76,23 @@ export class MarcoPage {
       .usuario()
       .pipe(takeUntilDestroyed())
       .subscribe({ error: () => undefined });
+    // Al entrar y al cambiar de negocio o de pantalla.
+    effect(() => {
+      this.negocios.activo();
+      untracked(() => this.alertas.actualizar());
+    });
+    this.router.events
+      .pipe(
+        filter((e) => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.alertas.actualizar());
   }
 
-  /** El Cocinero no usa Proveedores ni Facturas (tabla 6.1). */
+  /** El Cocinero no usa Proveedores, Facturas ni Alertas (tabla 6.1). */
   private permitidas(secciones: Seccion[]): Seccion[] {
     return this.negocios.activo()?.rol === 'COCINERO'
-      ? secciones.filter((s) => s.ruta !== '/proveedores' && s.ruta !== '/facturas')
+      ? secciones.filter((s) => !['/proveedores', '/facturas', '/reportes'].includes(s.ruta))
       : secciones;
   }
 

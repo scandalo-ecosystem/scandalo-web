@@ -1,16 +1,19 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../environments/environment';
 import { DashboardPage } from '../dashboard/dashboard';
-import { ProximamentePage } from '../dashboard/proximamente';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { ServicioSesion } from '../sesion/sesion';
 import { MarcoPage } from './marco';
 
-/** Menú lateral, barra inferior y páginas provisorias (SG-9, Manual 4). */
+@Component({ template: '<h1>Insumos</h1>' })
+class OtraPagina {}
+
+/** Menú lateral, barra inferior (SG-9, Manual 4). */
 describe('MarcoPage', () => {
   it('muestra los negocios, las secciones, el nombre, el rol y cierra la sesión', async () => {
     localStorage.clear();
@@ -24,7 +27,7 @@ describe('MarcoPage', () => {
             component: MarcoPage,
             children: [
               { path: 'dashboard', component: DashboardPage },
-              { path: 'insumos', component: ProximamentePage, data: { titulo: 'Insumos' } },
+              { path: 'insumos', component: OtraPagina },
             ],
           },
         ]),
@@ -56,23 +59,35 @@ describe('MarcoPage', () => {
       .spyOn(TestBed.inject(ServicioSesion), 'salir')
       .mockImplementation(() => undefined);
 
+    /** El contador se consulta al entrar y al cambiar de negocio o de pantalla (AN-2). */
+    const contar = (cantidad: number) =>
+      http
+        .match(`${environment.apiUrl}/alertas/sin-leer`)
+        .filter((r) => !r.cancelled)
+        .forEach((r) => r.flush({ cantidad }));
+
     const harness = await RouterTestingHarness.create('/dashboard');
     http
       .expectOne(`${environment.apiUrl}/me`)
       .flush({ id: 'u', email: 'a@b.c', nombre: 'Chef Donato' });
+    contar(4);
     await harness.fixture.whenStable();
     const el = harness.fixture.nativeElement as HTMLElement;
 
     expect(el.querySelector('.lateral a.activo')?.textContent).toContain('Donato Resto');
     expect(el.querySelectorAll('.lateral a')).toHaveLength(9);
     expect(
-      [...el.querySelectorAll('.lateral ul:last-of-type a')].map((a) => a.textContent?.trim()),
-    ).toEqual(['Menú', 'Insumos', 'Proveedores', 'Facturas', 'Reportes y alertas']);
+      [...el.querySelectorAll('.lateral ul:last-of-type a')].map((a) =>
+        a.textContent?.replace(/\s+/g, ' ').trim(),
+      ),
+    ).toEqual(['Menú', 'Insumos', 'Proveedores', 'Facturas', 'Reportes y alertas 4 sin leer']);
     expect(el.querySelector('.pie .perfil')?.getAttribute('href')).toBe('/perfil');
     expect(el.querySelector('.superior .avatar')?.textContent?.trim()).toBe('CD');
     expect(el.querySelector('.pie .nombre')?.textContent).toContain('Chef Donato');
     expect(el.querySelector('.pie .rol')?.textContent).toContain('Dueño');
     expect(el.querySelectorAll('.barra a')).toHaveLength(4);
+    expect(el.querySelector('.barra .cuenta')?.textContent).toContain('4');
+    expect(el.querySelector('.campana')?.textContent).toContain('4');
     expect(el.textContent).toContain('Resumen financiero de Donato Resto');
     expect(el.textContent).toContain('Todavía no hay datos para mostrar.');
 
@@ -91,11 +106,19 @@ describe('MarcoPage', () => {
     expect(accesos()).toEqual(['Agregar negocio', 'Insumos']);
     expect(el.querySelector('.lateral')?.textContent).not.toMatch(/Proveedores|Facturas/);
     expect(el.querySelector('.barra')?.textContent).not.toContain('Facturas');
+    // AN-5: tampoco recibe alertas, y no se consultan.
+    expect(el.textContent).not.toContain('alertas');
+    expect(el.querySelector('.campana')).toBeNull();
+    http.expectNone(`${environment.apiUrl}/alertas/sin-leer`);
     TestBed.inject(ServicioNegocios).elegir('n1');
     await harness.fixture.whenStable();
     expect(el.querySelector('.barra')?.textContent).toContain('Facturas');
     selector.click();
     await harness.fixture.whenStable();
+
+    contar(120);
+    await harness.fixture.whenStable();
+    expect(el.querySelector('.campana')?.textContent).toContain('99+');
 
     // SG-5: cambiar de negocio desde el menú
     (el.querySelectorAll('.lateral a')[1] as HTMLAnchorElement).click();
@@ -112,8 +135,8 @@ describe('MarcoPage', () => {
     expect(el.querySelector('.opciones')).toBeNull();
 
     await harness.navigateByUrl('/insumos');
-    expect(el.textContent).toContain('Esta sección todavía no está disponible.');
     expect(el.querySelector('h1')?.textContent).toContain('Insumos');
+    contar(0);
     http.verify();
   });
 });
