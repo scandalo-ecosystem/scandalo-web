@@ -78,6 +78,11 @@ const PROPIOS = ['Stock inicial', 'Recuento físico'];
                       }}{{ c.proveedor ? ' · ' + c.proveedor : '' }}</a
                     >
                   }
+                  @if (m.venta; as v) {
+                    <a routerLink="/menu/ventas" [queryParams]="{ fecha: v.fecha }"
+                      >{{ v.plato }} · {{ v.fecha | date: 'dd/MM/yyyy' }}</a
+                    >
+                  }
                   <small
                     >{{ m.fecha | date: 'dd/MM/yyyy HH:mm'
                     }}{{ m.usuario ? ' · ' + m.usuario : '' }}</small
@@ -236,6 +241,8 @@ export class StockInsumo {
   }
 
   nombre(m: MovimientoStock): string {
+    // Se bajó el total del día y volvió lo que había descontado.
+    if (m.tipo === 'SALIDA_VENTA' && m.cantidad > 0) return 'Venta corregida';
     return this.motivo(m) ? TIPOS[m.tipo] : (m.motivo ?? TIPOS[m.tipo]);
   }
 

@@ -15,6 +15,7 @@ import { AltaNegocioPage } from './negocios/alta/alta-negocio';
 import type { RevisarPage } from './facturas/revisar';
 import type { EscandalloPage } from './menu/escandallo';
 import type { ImportarPage } from './menu/importar';
+import type { VentasPage } from './menu/ventas';
 import { ElegirNegocioPage } from './negocios/elegir/elegir-negocio';
 import {
   conDueno,
@@ -172,6 +173,13 @@ export const routes: Routes = [
             canActivate: [conDueno],
             canDeactivate: [(pagina: ImportarPage) => pagina.puedeSalir()],
             title: 'Scandalo · Importar carta',
+          },
+          {
+            path: 'menu/ventas',
+            loadComponent: () => import('./menu/ventas').then((m) => m.VentasPage),
+            canActivate: [conGestion],
+            canDeactivate: [(pagina: VentasPage) => pagina.puedeSalir()],
+            title: 'Scandalo · Ventas del día',
           },
           escandallo('menu/:id', 'Escandallo', conEscandallo),
           {

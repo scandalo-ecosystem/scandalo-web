@@ -46,6 +46,11 @@
           </div>
         }
       </div>
+      @if (cargaVentas) {
+        <a routerLink="/menu/ventas" class="boton ventas"
+          ><app-icono nombre="lista" /> Ventas del día</a
+        >
+      }
       <a routerLink="/menu/nuevo" class="boton nuevo"><app-icono nombre="agregar" /> Nuevo plato</a>
     }
   </div>

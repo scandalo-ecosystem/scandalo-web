@@ -81,9 +81,13 @@ button {
     color: var(--naranja-texto);
   }
 
+  &.ventas,
   &.nuevo {
     flex: 1 1 auto;
     width: auto;
+  }
+
+  &.nuevo {
     color: #fff;
     background: var(--naranja-boton);
     border-color: transparent;

@@ -48,6 +48,8 @@ export interface MovimientoStock {
     numero: string;
     proveedor: string | null;
   } | null;
+  /** Plato vendido y su día; null también para el Cocinero. */
+  venta: { plato: string; fecha: string } | null;
 }
 
 export interface StockDeInsumo {

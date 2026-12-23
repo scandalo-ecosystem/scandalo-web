@@ -1,0 +1,157 @@
+<a routerLink="/menu" class="volver">‹ Menú</a>
+<header class="encabezado">
+  <div>
+    <h1>Ventas del día</h1>
+    @if (dia()?.editable) {
+      <p class="suave">
+        Anotá el total del día de cada plato; una unidad es una porción. Cargá las ventas antes de
+        hacer un recuento.
+      </p>
+    }
+  </div>
+  @if (dia(); as d) {
+    <div class="dia">
+      <label for="dia">Día</label>
+      <input
+        #caja
+        id="dia"
+        type="date"
+        [value]="d.fecha"
+        [max]="d.hoy"
+        [disabled]="guardando()"
+        (change)="elegirDia(caja)"
+      />
+    </div>
+  }
+</header>
+
+@if (error()) {
+  <p class="vacio" role="alert">
+    No pudimos cargar las ventas.
+    <button type="button" class="enlace" (click)="cargar()">Reintentar</button>
+  </p>
+}
+@if (hecho(); as h) {
+  <div class="hecho" role="status">
+    <p>Ventas guardadas.</p>
+    @if (h.enNegativo.length) {
+      <p>Quedó en negativo: {{ nombres(h.enNegativo) }}. Revisalo con un recuento.</p>
+    }
+    @if (h.sinRegistrar.length) {
+      <p>
+        Sin descontar, porque no sabemos cuánto hay: {{ nombres(h.sinRegistrar) }}. Hacé un recuento
+        para empezar a controlarlo.
+      </p>
+    }
+  </div>
+}
+@if (dia(); as d) {
+  @if (!d.editable) {
+    <p class="nota" role="note">
+      @if (basico) {
+        Tu negocio está en el plan básico: podés ver las ventas que ya tenías. Para anotar nuevas
+        hace falta el plan avanzado.
+      } @else {
+        Las ventas del {{ d.fecha | date: 'dd/MM/yyyy' }} ya no se pueden cambiar: se cargan hasta 7
+        días después.
+      }
+    </p>
+  }
+  @if (d.platos.length) {
+    <label class="buscador">
+      <app-icono nombre="buscar" />
+      <input
+        #texto
+        type="search"
+        aria-label="Buscar plato"
+        placeholder="Buscar plato..."
+        [value]="buscar()"
+        (input)="buscar.set(texto.value)"
+      />
+    </label>
+  }
+  <form (submit)="$event.preventDefault(); guardar()" novalidate>
+    @for (g of grupos(); track g.valor) {
+      <section [attr.aria-labelledby]="'grupo-' + g.valor">
+        <h2 [id]="'grupo-' + g.valor">{{ g.texto }}</h2>
+        <ul>
+          @for (p of g.platos; track p.id) {
+            <li>
+              <span class="plato">
+                @if (d.editable) {
+                  <label [for]="'total-' + p.id">{{ p.nombre }}</label>
+                } @else {
+                  <strong>{{ p.nombre }}</strong>
+                }
+                @if (d.editable && !p.conReceta) {
+                  <small>Sin receta: no descuenta stock.</small>
+                }
+                @if (d.editable && !p.activo) {
+                  <small>Inactivo</small>
+                }
+                @if (p.total && cambio(p)) {
+                  <small>Había {{ p.total }}</small>
+                }
+              </span>
+              @if (d.editable) {
+                <input
+                  #casillero
+                  [id]="'total-' + p.id"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  placeholder="0"
+                  [value]="valor(p)"
+                  [disabled]="guardando()"
+                  [attr.aria-invalid]="invalidos().includes(p.id)"
+                  [attr.aria-describedby]="invalidos().includes(p.id) ? 'error-' + p.id : null"
+                  (input)="escribir(p, casillero.value)"
+                />
+                @if (invalidos().includes(p.id)) {
+                  <p class="error-campo" [id]="'error-' + p.id" role="alert">{{ invalido }}</p>
+                }
+              } @else {
+                <strong class="total">{{ valor(p) }}</strong>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <div class="vacio" role="status">
+        @if (buscar().trim()) {
+          No encontramos platos con esa búsqueda.
+        } @else if (d.editable) {
+          <p>Todavía no tenés platos activos.</p>
+          <a routerLink="/menu/nuevo" class="enlace">Crear uno</a>
+        } @else {
+          No hay ventas anotadas ese día.
+        }
+      </div>
+    }
+    @if (d.editable && d.platos.length) {
+      <div class="pie">
+        @if (aviso(); as a) {
+          <p class="aviso" role="alert">{{ a }}</p>
+        }
+        <button type="submit" class="principal" [disabled]="guardando() || !cambios().length">
+          {{
+            guardando()
+              ? 'Guardando…'
+              : cambios().length
+                ? 'Guardar ' + (cambios().length === 1 ? '1 plato' : cambios().length + ' platos')
+                : 'Guardar'
+          }}
+        </button>
+      </div>
+    }
+  </form>
+} @else if (!error()) {
+  <p class="vacio" role="status">Cargando…</p>
+}
+@if (saliendo()) {
+  <app-salir
+    seguir="Seguir cargando"
+    texto="Se pierden las ventas que anotaste y todavía no guardaste."
+    (respuesta)="contestar($event)"
+  />
+}

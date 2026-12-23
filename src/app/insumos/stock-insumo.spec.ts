@@ -23,6 +23,7 @@ const DATOS: StockDeInsumo = {
       motivo: null,
       usuario: null,
       comprobante: { id: 'c1', tipo: 'FACTURA', numero: 'F-1', proveedor: 'Mayorista' },
+      venta: null,
     },
     {
       fecha: '2026-12-19T15:00:00Z',
@@ -32,6 +33,7 @@ const DATOS: StockDeInsumo = {
       motivo: 'Stock inicial',
       usuario: 'Ana',
       comprobante: null,
+      venta: null,
     },
   ],
 };
@@ -84,6 +86,28 @@ describe('StockInsumo', () => {
     el.querySelector<HTMLButtonElement>('[aria-label="Página 2"]')!.click();
     await fixture.whenStable();
     await responder(DATOS, 2);
+  });
+
+  it('IN-5: una venta dice el plato y lleva a ese día', async () => {
+    await abrir();
+    const venta = { plato: 'Pizza', fecha: '2026-12-22' };
+    await responder({
+      ...DATOS,
+      movimientos: [-5, 2].map((cantidad) => ({
+        ...DATOS.movimientos[1],
+        tipo: 'SALIDA_VENTA' as const,
+        cantidad,
+        motivo: null,
+        venta,
+      })),
+    });
+    expect([...el.querySelectorAll('.que strong')].map((s) => s.textContent)).toEqual([
+      'Venta',
+      'Venta corregida',
+    ]);
+    const enlace = el.querySelector('li a')!;
+    expect(enlace.textContent!.trim()).toBe('Pizza · 22/12/2026');
+    expect(enlace.getAttribute('href')).toBe('/menu/ventas?fecha=2026-12-22');
   });
 
   it('RNF-12: dice el motivo de una merma y de un recuento', async () => {
