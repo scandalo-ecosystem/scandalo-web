@@ -1,0 +1,357 @@
+<a routerLink="/proveedores" [queryParams]="{ ver: proveedor()?.id ?? null }" class="volver"
+  >‹ Proveedores</a
+>
+<header>
+  @if (pedido(); as p) {
+    <h1>Pedido del {{ p.enviado ?? p.creado | date: 'dd/MM/yyyy' }}</h1>
+    <span class="etiqueta" [class]="p.estado">{{ estados[p.estado] }}</span>
+  } @else {
+    <h1>Nuevo pedido</h1>
+  }
+  @if (editable()) {
+    <p class="suave">
+      Armá el pedido con lo que falta y mandalo al proveedor por WhatsApp o por correo.
+    </p>
+  } @else if (pedido()?.canal; as c) {
+    <p class="suave">
+      Enviado el {{ pedido()!.enviado | date: 'dd/MM/yyyy, HH:mm' }} por
+      {{ c === 'EMAIL' ? 'correo' : 'WhatsApp' }}.
+    </p>
+  }
+</header>
+
+@if (!avanzado) {
+  <app-plan-avanzado />
+}
+@if (hecho(); as h) {
+  <p class="hecho" role="status">{{ h }}</p>
+}
+@if (error(); as e) {
+  <p class="panel" role="alert">
+    {{ e }} <button type="button" class="enlace" (click)="reintentar()">Reintentar</button>
+  </p>
+} @else if (cargando()) {
+  @if (avanzado || id()) {
+    <p class="panel" role="status">Cargando…</p>
+  }
+} @else if (avanzado || pedido()) {
+  <div class="columnas">
+    <form class="panel" (submit)="$event.preventDefault(); guardarBorrador()" novalidate>
+      @if (editable()) {
+        <div class="datos">
+          <div>
+            <label for="proveedor">Proveedor</label>
+            <select
+              #elegido
+              id="proveedor"
+              [disabled]="!!id() || !!ocupado()"
+              (change)="elegirProveedor(elegido.value)"
+            >
+              @if (!proveedor()) {
+                <option value="" selected disabled>Elegí uno</option>
+              }
+              @for (o of opciones(); track o.id) {
+                <option [value]="o.id" [selected]="o.id === proveedor()?.id">
+                  {{ o.razonSocial }}
+                </option>
+              } @empty {
+                @if (proveedor(); as p) {
+                  <option [value]="p.id" selected>{{ p.razonSocial }}</option>
+                }
+              }
+            </select>
+          </div>
+          <div>
+            <label for="entrega">Entrega (opcional)</label>
+            <input
+              #dia
+              id="entrega"
+              type="date"
+              [min]="hoy"
+              [value]="entrega()"
+              [disabled]="!!ocupado()"
+              [attr.aria-invalid]="!!errorEntrega()"
+              aria-describedby="error-entrega"
+              (change)="editar(entrega.set.bind(entrega, dia.value))"
+            />
+            <p class="error-campo" id="error-entrega" role="alert">{{ errorEntrega() }}</p>
+          </div>
+          <div>
+            <label for="pago">Pago (opcional)</label>
+            <select
+              #forma
+              id="pago"
+              [disabled]="!!ocupado()"
+              (change)="editar(pago.set.bind(pago, $any(forma.value)))"
+            >
+              <option value="" [selected]="!pago()">Sin indicar</option>
+              @for (p of pagos; track p.valor) {
+                <option [value]="p.valor" [selected]="p.valor === pago()">{{ p.texto }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      } @else {
+        <h2>{{ proveedor()?.razonSocial }}</h2>
+        @if (entrega()) {
+          <p>Entrega: {{ entrega() | date: 'dd/MM/yyyy' }}</p>
+        }
+        @if (pagoElegido(); as p) {
+          <p>Pago: {{ p }}</p>
+        }
+      }
+      @if (editable() && proveedor()?.observaciones; as o) {
+        <p class="suave">Sobre el proveedor: {{ o }}</p>
+      }
+      @if (sinRecibir(); as s) {
+        <p class="nota" role="note">
+          Ya le mandaste un pedido el {{ s | date: 'dd/MM/yyyy' }} que figura sin recibir.
+        </p>
+      }
+
+      @if (proveedor() || filas().length) {
+        <h2>{{ editable() ? 'Insumos a reponer' : 'Insumos' }}</h2>
+        @if (filas().length) {
+          <div role="table" aria-label="Insumos del pedido" class="tabla">
+            <div role="rowgroup" class="titulos">
+              <div role="row" class="fila">
+                <span role="columnheader">Insumo</span>
+                <span role="columnheader">Stock</span>
+                <span role="columnheader">Mínimo</span>
+                <span role="columnheader">A pedir</span>
+                <span role="columnheader">Precio ref.</span>
+                <span role="columnheader" class="derecha">Subtotal</span>
+              </div>
+            </div>
+            <div role="rowgroup">
+              @for (f of filas(); track f.id) {
+                <div role="row" class="fila" [class.sin-elegir]="!f.elegido">
+                  <span role="cell" class="nombre">
+                    @if (editable()) {
+                      <label>
+                        <input
+                          type="checkbox"
+                          [checked]="f.elegido"
+                          [disabled]="!!ocupado()"
+                          (change)="tildar(f)"
+                        />
+                        {{ f.nombre }}
+                      </label>
+                    } @else {
+                      <strong>{{ f.nombre }}</strong>
+                    }
+                  </span>
+                  <span
+                    role="cell"
+                    [class.bajo]="f.stock !== null && f.minimo !== null && f.stock < f.minimo"
+                  >
+                    <span class="chica">Stock: </span>
+                    {{ f.stock === null ? 'Sin registrar' : cantidad(f.stock, f) }}
+                  </span>
+                  <span role="cell">
+                    <span class="chica">Mínimo: </span>{{ cantidad(f.minimo, f) }}
+                  </span>
+                  <span role="cell" class="pedir">
+                    @if (editable()) {
+                      <input
+                        #caja
+                        [id]="'pedir-' + f.id"
+                        inputmode="decimal"
+                        autocomplete="off"
+                        [attr.aria-label]="'A pedir de ' + f.nombre + ', en ' + unidades[f.unidad]"
+                        [value]="f.texto"
+                        [disabled]="!!ocupado()"
+                        [attr.aria-invalid]="invalidas().includes(f.id)"
+                        [attr.aria-describedby]="
+                          invalidas().includes(f.id) ? 'error-' + f.id : null
+                        "
+                        (input)="escribir(f, caja.value)"
+                      />
+                      <span aria-hidden="true">{{ unidades[f.unidad] }}</span>
+                    } @else {
+                      <span class="chica">Pedido: </span>{{ cantidad(f.cantidad, f) }}
+                    }
+                  </span>
+                  <span role="cell">
+                    <span class="chica">Precio: </span>
+                    {{ f.precio === null ? 'Sin precio' : importe(f.precio) }}
+                  </span>
+                  <strong role="cell" class="derecha"
+                    ><span class="chica">Subtotal: </span>{{ subtotal(f) }}</strong
+                  >
+                  @if (invalidas().includes(f.id)) {
+                    <p class="error-campo" [id]="'error-' + f.id" role="alert">
+                      {{ cantidadInvalida }}
+                    </p>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        } @else {
+          <p class="suave">
+            Este proveedor no tiene insumos asociados. Agregá los que le quieras pedir.
+          </p>
+        }
+        @if (editable()) {
+          <button
+            type="button"
+            class="agregar"
+            [disabled]="!!ocupado()"
+            (click)="ventana.set('agregar')"
+          >
+            + Agregar insumo
+          </button>
+        }
+        <p class="total">
+          <span
+            >Total estimado ({{ elegidas().length }}
+            {{ elegidas().length === 1 ? 'insumo' : 'insumos' }})</span
+          >
+          <strong>{{ total() === null || !elegidas().length ? '—' : importe(total()!) }}</strong>
+        </p>
+        <p class="suave">
+          El total usa el último precio de cada insumo. El importe final sale de la factura del
+          proveedor.
+          @if (sinPrecio(); as s) {
+            No incluye {{ s === 1 ? 'un insumo' : s + ' insumos' }} sin precio.
+          }
+        </p>
+      }
+      @if (editable()) {
+        <label for="observaciones">Observaciones (opcional)</label>
+        <textarea
+          #texto
+          id="observaciones"
+          rows="3"
+          maxlength="300"
+          placeholder="Entregar antes de las 11 h, por la puerta de servicio."
+          [value]="observaciones()"
+          [disabled]="!!ocupado()"
+          (input)="editar(observaciones.set.bind(observaciones, texto.value))"
+        ></textarea>
+        <p class="info">
+          Las cantidades sugeridas llevan el stock al nivel deseado de cada insumo (deseado menos
+          actual). Si no cargaste el deseado, llegan al mínimo.
+        </p>
+        <div class="acciones">
+          @if (id()) {
+            <button
+              type="button"
+              class="secundario rojo"
+              [disabled]="!!ocupado()"
+              (click)="ventana.set('eliminar')"
+            >
+              Eliminar borrador
+            </button>
+          }
+          <button type="submit" class="secundario" [disabled]="!!ocupado()">
+            {{ ocupado() === 'guardar' ? 'Guardando…' : 'Guardar borrador' }}
+          </button>
+        </div>
+      } @else if (observaciones()) {
+        <h2>Observaciones</h2>
+        <p>{{ observaciones() }}</p>
+      }
+    </form>
+
+    <div class="lado">
+      <section class="panel" aria-labelledby="titulo-mensaje">
+        <h2 id="titulo-mensaje">
+          {{ editable() ? 'Vista previa del mensaje' : 'Mensaje' }}
+        </h2>
+        @if (mensaje(); as m) {
+          <p class="mensaje">{{ m }}</p>
+        } @else {
+          <p class="suave">
+            {{
+              elegidas().length && proveedor()
+                ? 'Se arma con las cantidades del pedido.'
+                : 'Elegí el proveedor y los insumos para ver el mensaje.'
+            }}
+          </p>
+        }
+        @if (aviso(); as a) {
+          <p class="aviso" role="alert">{{ a }}</p>
+        }
+        @if (editable()) {
+          <button
+            type="button"
+            class="principal whatsapp"
+            [disabled]="!!ocupado() || !mensaje()"
+            (click)="enviar('WHATSAPP')"
+          >
+            {{ ocupado() === 'WHATSAPP' ? 'Abriendo…' : 'Enviar por WhatsApp' }}
+          </button>
+          <p class="suave">
+            Se abre WhatsApp con el mensaje listo para enviar. El pedido queda registrado como
+            «Enviado».
+          </p>
+          <button
+            type="button"
+            class="secundario"
+            [disabled]="!!ocupado() || !mensaje()"
+            (click)="enviar('EMAIL')"
+          >
+            {{ ocupado() === 'EMAIL' ? 'Enviando…' : 'Enviar por correo' }}
+          </button>
+          <p class="suave">
+            @if (proveedor()?.email; as e) {
+              Sale en el momento a <strong>{{ e }}</strong>. Si te responde, llega a tu correo: el
+              proveedor lo va a ver.
+            } @else if (proveedor()) {
+              Este proveedor no tiene correo cargado: te lo pedimos antes de enviar.
+            }
+          </p>
+        } @else {
+          @if (pedido()?.estado === 'ENVIADO' && pedido()?.enlace; as enlace) {
+            <a class="principal whatsapp" [href]="enlace" target="_blank" rel="noopener noreferrer"
+              >Abrir WhatsApp de nuevo</a
+            >
+          }
+          @if (avanzado && pedido()?.estado === 'ENVIADO' && pedido()?.canal === 'WHATSAPP') {
+            <button type="button" class="secundario" [disabled]="!!ocupado()" (click)="reabrir()">
+              No lo mandé
+            </button>
+            <p class="suave">Si no llegaste a mandarlo, vuelve a borrador y lo podés cambiar.</p>
+          }
+        }
+      </section>
+      @if (proveedor(); as p) {
+        <app-ultimos-pedidos
+          class="ultimos"
+          titulo="Últimos pedidos a este proveedor"
+          [de]="p"
+          [moneda]="moneda"
+        />
+      }
+    </div>
+  </div>
+}
+
+@if (ventana() === 'agregar') {
+  <app-buscar-insumo
+    [moneda]="moneda"
+    [crear]="false"
+    (elegido)="agregar($event)"
+    (cerrado)="ventana.set(null)"
+  />
+}
+@if (ventana() === 'eliminar') {
+  <app-eliminar-pedido (respuesta)="eliminar($event)" />
+}
+@if (ventana() === 'salir') {
+  <app-salir
+    seguir="Seguir con el pedido"
+    texto="Se pierden los cambios del pedido que todavía no guardaste."
+    (respuesta)="contestar($event)"
+  />
+}
+@if (ventanaContacto(); as p) {
+  <app-formulario-proveedor
+    [proveedor]="p"
+    aviso="Completá el dato que falta para poder enviarle el pedido."
+    (modificado)="contactoCompleto()"
+    (cerrado)="ventana.set(null)"
+  />
+}

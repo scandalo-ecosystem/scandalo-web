@@ -1,3 +1,8 @@
+/* En línea, el centro de «Nuevo pedido» no recibía el toque. */
+:host {
+  display: block;
+}
+
 section {
   background: var(--superficie-suave);
   border-radius: 16px;
@@ -121,6 +126,31 @@ button {
     &.rojo {
       border-color: var(--error-borde);
     }
+  }
+}
+
+.nuevo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 2.9rem;
+  margin-top: 1.5rem;
+  background: var(--naranja-boton);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  border: none;
+  border-radius: var(--radio);
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    margin-bottom: 0.8rem;
+  }
+
+  + .acciones {
+    margin-top: 0.8rem;
   }
 }
 

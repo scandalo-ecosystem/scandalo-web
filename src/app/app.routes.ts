@@ -16,6 +16,7 @@ import type { RevisarPage } from './facturas/revisar';
 import type { EscandalloPage } from './menu/escandallo';
 import type { ImportarPage } from './menu/importar';
 import type { VentasPage } from './menu/ventas';
+import type { PedidoPage } from './proveedores/pedido';
 import { ElegirNegocioPage } from './negocios/elegir/elegir-negocio';
 import {
   conDueno,
@@ -37,6 +38,14 @@ const escandallo = (path: string, titulo: string, guarda: CanActivateFn) => ({
   loadComponent: () => import('./menu/escandallo').then((m) => m.EscandalloPage),
   canActivate: [guarda],
   canDeactivate: [(pagina: EscandalloPage) => pagina.puedeSalir()],
+  title: `Scandalo · ${titulo}`,
+});
+
+const pedido = (path: string, titulo: string) => ({
+  path,
+  loadComponent: () => import('./proveedores/pedido').then((m) => m.PedidoPage),
+  canActivate: [conGestion],
+  canDeactivate: [(pagina: PedidoPage) => pagina.puedeSalir()],
   title: `Scandalo · ${titulo}`,
 });
 
@@ -182,6 +191,8 @@ export const routes: Routes = [
             title: 'Scandalo · Ventas del día',
           },
           escandallo('menu/:id', 'Escandallo', conEscandallo),
+          pedido('proveedores/pedidos/nuevo', 'Nuevo pedido'),
+          pedido('proveedores/pedidos/:id', 'Pedido'),
           {
             path: 'menu/:id/receta',
             loadComponent: () => import('./menu/receta').then((m) => m.RecetaPage),

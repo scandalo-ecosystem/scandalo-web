@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { environment } from '../../environments/environment';
-import { Rol, ServicioNegocios } from '../negocios/servicio-negocios';
+import { Plan, Rol, ServicioNegocios } from '../negocios/servicio-negocios';
 import { AlertasPage, cuando } from './alertas';
 import { Alerta, Bandeja } from './servicio-alertas';
 
@@ -66,13 +66,13 @@ describe('AlertasPage', () => {
 
   const contar = () => http.expectOne(`${URL}/sin-leer`).flush({ cantidad: 0 });
 
-  function abrir(rol: Rol = 'DUENO'): void {
+  function abrir(rol: Rol = 'DUENO', plan: Plan = 'BASICO'): void {
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     TestBed.inject(ServicioNegocios).lista.set([
-      { id: 'n1', nombre: 'Donato', rubro: 'BAR', cuit: null, moneda: 'ARS', plan: 'BASICO', rol },
+      { id: 'n1', nombre: 'Donato', rubro: 'BAR', cuit: null, moneda: 'ARS', plan, rol },
     ]);
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(AlertasPage);
@@ -110,6 +110,18 @@ describe('AlertasPage', () => {
     expect(enlace.textContent?.trim()).toBe('Ver insumo');
     expect(enlace.getAttribute('href')).toBe('/insumos/aceite');
     expect(el.querySelector('select')!.textContent).toContain('Stock bajo');
+  });
+
+  it('CU-14: con el plan avanzado, una de stock lleva a armar el pedido', async () => {
+    abrir('ENCARGADO', 'AVANZADO');
+    const stock = { ...ACEITE, tipo: 'STOCK_BAJO' as const };
+    await responder([stock, { ...stock, id: 'otra', resuelta: true }]);
+    expect(
+      [...el.querySelectorAll('li a')].map((a) => [a.textContent?.trim(), a.getAttribute('href')]),
+    ).toEqual([
+      ['Armar pedido', '/proveedores/pedidos/nuevo?insumo=aceite'],
+      ['Ver insumo', '/insumos/aceite'],
+    ]);
   });
 
   it('un comprobante lleva a su revisión, a la carga a mano o al detalle', async () => {

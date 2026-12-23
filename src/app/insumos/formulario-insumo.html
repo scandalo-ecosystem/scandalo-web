@@ -54,7 +54,9 @@
           @if (error('unidad'); as e) {
             <p class="error-campo" role="alert">{{ e }}</p>
           } @else if (insumo()?.unidadFija) {
-            <p class="ayuda">No se puede cambiar: ya tiene precios, stock o está en una receta.</p>
+            <p class="ayuda">
+              No se puede cambiar: ya tiene precios o stock, o está en una receta o en un pedido.
+            </p>
           } @else if (sugerencia(); as s) {
             <p class="ayuda">{{ s }}</p>
           }

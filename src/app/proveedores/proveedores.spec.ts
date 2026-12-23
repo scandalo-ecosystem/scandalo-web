@@ -4,11 +4,13 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../environments/environment';
+import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { CUIT_INVALIDO, FALTA_RAZON_SOCIAL } from './formulario-proveedor';
 import { NO_EXISTE, ProveedoresPage } from './proveedores';
 import { DetalleProveedor, PaginaProveedores } from './servicio-proveedores';
 
 const URL = `${environment.apiUrl}/proveedores`;
+const PEDIDOS = `${environment.apiUrl}/pedidos`;
 const SUR: DetalleProveedor = {
   id: 'p1',
   razonSocial: 'Lácteos del Sur S.R.L.',
@@ -113,8 +115,43 @@ describe('ProveedoresPage', () => {
   }
 
   afterEach(() => {
+    http.match((r) => r.url === PEDIDOS);
     http.verify();
     vi.unstubAllGlobals();
+  });
+
+  it('CP-11.3: el plan avanzado arma pedidos y el básico los ve bloqueados', async () => {
+    await abrirConDatos();
+    const lista = http.expectOne((r) => r.url === PEDIDOS);
+    expect(lista.request.params.get('proveedorId')).toBe('p1');
+    const pedido = { id: 'x', estado: 'BORRADOR', fecha: '2026-12-23T12:00:00Z', total: 10 };
+    lista.flush([
+      { ...pedido, insumos: 1 },
+      { ...pedido, id: 'y', estado: 'ENVIADO', insumos: 3 },
+    ]);
+    await estable();
+    const pedidos = [...el.querySelectorAll('app-ultimos-pedidos li')];
+    expect(pedidos[0].textContent).toContain('Pedido del 23/12/2026');
+    expect(pedidos[0].textContent).toContain('Borrador');
+    expect(pedidos[1].querySelector('a')!.getAttribute('href')).toBe('/proveedores/pedidos/y');
+    expect(boton('Nuevo pedido').disabled).toBe(true);
+    expect(texto()).toContain('Esta función es del plan avanzado.');
+    TestBed.inject(ServicioNegocios).lista.set([
+      {
+        id: 'n1',
+        nombre: 'Donato',
+        rubro: 'BAR',
+        cuit: null,
+        moneda: 'ARS',
+        plan: 'AVANZADO',
+        rol: 'ENCARGADO',
+      },
+    ]);
+    await estable();
+    expect(boton('Nuevo pedido')).toBeUndefined();
+    expect(el.querySelector('a.nuevo')!.getAttribute('href')).toBe(
+      '/proveedores/pedidos/nuevo?proveedor=p1',
+    );
   });
 
   it('muestra la lista, el primero elegido, sus comprobantes y las compras', async () => {

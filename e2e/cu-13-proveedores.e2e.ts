@@ -36,6 +36,7 @@ async function abrir(page: Page, rol = 'ENCARGADO') {
     json(r, [{ id: 'n1', nombre: 'Donato', moneda: 'ARS', plan: 'BASICO', rol }]),
   );
   await page.route(/\/ingredientes(\?|$|\/resumen)/, (r) => json(r, { insumos, total: 3 }));
+  await page.route(/:8080\/pedidos/, (r) => json(r, []));
   await page.route(/:8080\/proveedores/, async (route) => {
     const req = route.request();
     const url = new URL(req.url());

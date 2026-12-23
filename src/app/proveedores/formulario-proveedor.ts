@@ -34,6 +34,8 @@ export class FormularioProveedor implements OnInit {
   readonly proveedor = input<DetalleProveedor | null>(null);
   /** Datos con los que empieza uno nuevo. */
   readonly inicial = input<{ razonSocial: string; cuit: string } | null>(null);
+  /** Por qué se abrió, si no fue para editarlo. */
+  readonly aviso = input<string | null>(null);
   readonly creado = output<string>();
   readonly modificado = output<void>();
   readonly cerrado = output<void>();
