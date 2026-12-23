@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { EMPTY, Observable, Subject, catchError, of, switchMap, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { EstadoComprobante } from '../facturas/servicio-comprobantes';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 
 export type TipoAlerta = 'AUMENTO_PRECIO' | 'MARGEN_EN_RIESGO' | 'STOCK_BAJO' | 'OCR_PENDIENTE';
@@ -15,6 +16,8 @@ export interface Alerta {
   mensaje: string;
   /** El insumo, plato o comprobante que la originó. */
   entidadId: string;
+  /** El del comprobante hoy; null si es de un insumo o un plato. */
+  estado: EstadoComprobante | null;
   leida: boolean;
   resuelta: boolean;
   fecha: string;

@@ -10,6 +10,7 @@ interface Alerta {
   titulo: string;
   mensaje: string;
   entidadId: string;
+  estado?: string;
   leida: boolean;
   resuelta: boolean;
   fecha: string;
@@ -37,6 +38,18 @@ async function entrar(page: Page, rol = 'DUENO') {
       mensaje: 'Margen actual 60,0%, objetivo 65,0%.',
       entidadId: 'salmon',
       leida: false,
+      resuelta: false,
+      fecha: '2026-06-10T12:00:00Z',
+    },
+    {
+      id: 'a3',
+      tipo: 'OCR_PENDIENTE',
+      severidad: 'INFO',
+      titulo: 'Factura MM-002154 lista para revisar',
+      mensaje: 'Mayorista Central. 4 ítems leídos, 1 dudoso.',
+      entidadId: 'c1',
+      estado: 'POR_REVISAR',
+      leida: true,
       resuelta: false,
       fecha: '2026-06-10T12:00:00Z',
     },
@@ -132,7 +145,11 @@ test('CP-09: ve las alertas, las filtra, las marca y el contador baja', async ({
   await enlace(page).click();
   await expect(page).toHaveURL(/\/reportes$/);
   const filas = page.getByRole('region', { name: 'Alertas' }).getByRole('listitem');
-  await expect(filas).toHaveCount(2);
+  await expect(filas).toHaveCount(3);
+  await expect(page.getByRole('link', { name: 'Revisar' })).toHaveAttribute(
+    'href',
+    '/facturas/c1/revisar',
+  );
   await expect(filas.first()).toContainText('Hoy,');
   expect(await sinDesborde(page)).toBe(true);
   await page.screenshot({ path: info.outputPath('bandeja.png'), fullPage: true });

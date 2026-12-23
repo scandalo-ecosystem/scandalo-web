@@ -49,7 +49,7 @@
             @let ir = acceso(a);
             <li [class]="a.severidad" [class.sin-leer]="!a.leida">
               <span class="simbolo" aria-hidden="true">
-                <app-icono [nombre]="a.tipo === 'MARGEN_EN_RIESGO' ? 'baja' : 'sube'" />
+                <app-icono [nombre]="iconos[a.tipo]" />
               </span>
               <div class="texto">
                 <h2>

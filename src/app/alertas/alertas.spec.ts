@@ -15,6 +15,7 @@ const ACEITE: Alerta = {
   titulo: 'Aceite de girasol aumentó 18,0%',
   mensaje: 'Pasó de $ 2.000 a $ 2.360 por litro. Afecta el costo de 6 platos.',
   entidadId: 'aceite',
+  estado: null,
   leida: false,
   resuelta: false,
   fecha: '2026-12-23T12:12:00Z',
@@ -94,6 +95,28 @@ describe('AlertasPage', () => {
     expect(filas[1].querySelector('a')!.getAttribute('href')).toBe('/menu/salmon');
     expect(texto()).toContain('Todas (2)');
     expect(texto()).toContain('Mostrando 1-2 de 2 alertas');
+  });
+
+  it('un comprobante lleva a su revisión, a la carga a mano o al detalle', async () => {
+    abrir('ENCARGADO');
+    const de = (estado: Alerta['estado']): Alerta => ({
+      ...ACEITE,
+      id: estado!,
+      tipo: 'OCR_PENDIENTE',
+      entidadId: 'c1',
+      estado,
+    });
+    await responder([de('POR_REVISAR'), de('CON_ERROR'), de('CONFIRMADO')]);
+    const enlaces = [...el.querySelectorAll('li a')].map((a) => [
+      a.textContent?.trim(),
+      a.getAttribute('href'),
+    ]);
+    expect(enlaces).toEqual([
+      ['Revisar', '/facturas/c1/revisar'],
+      ['Cargar a mano', '/facturas/c1/revisar'],
+      ['Ver detalle', '/facturas/c1'],
+    ]);
+    expect(el.querySelector('select')!.textContent).toContain('Facturas y remitos');
   });
 
   it('filtra por estado, severidad y tipo', async () => {

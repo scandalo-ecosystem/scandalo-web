@@ -30,6 +30,7 @@ const VISTAS: { valor: Vista; texto: string; cuenta: keyof Cantidades | null }[]
 const TIPOS: { valor: TipoAlerta; texto: string }[] = [
   { valor: 'AUMENTO_PRECIO', texto: 'Aumento de precio' },
   { valor: 'MARGEN_EN_RIESGO', texto: 'Margen debajo del objetivo' },
+  { valor: 'OCR_PENDIENTE', texto: 'Facturas y remitos' },
 ];
 
 const FALLO = 'No pudimos guardar el cambio. Probá de nuevo.';
@@ -67,6 +68,12 @@ export class AlertasPage {
       ? TIPOS
       : TIPOS.filter((t) => t.valor !== 'MARGEN_EN_RIESGO');
   readonly porPagina = POR_PAGINA;
+  readonly iconos: Record<TipoAlerta, string> = {
+    AUMENTO_PRECIO: 'sube',
+    MARGEN_EN_RIESGO: 'baja',
+    STOCK_BAJO: 'insumos',
+    OCR_PENDIENTE: 'facturas',
+  };
   readonly severidades = { CRITICAL: 'Alta', WARNING: 'Media', INFO: 'Baja' };
   readonly cuando = cuando;
   readonly sinCortar = sinCortar;
@@ -136,6 +143,15 @@ export class AlertasPage {
 
   /** Dónde se corrige. */
   acceso(a: Alerta): { texto: string; ruta: string[]; parametros?: Record<string, string> } {
+    if (a.tipo === 'OCR_PENDIENTE') {
+      const comprobante = ['/facturas', a.entidadId];
+      if (a.estado === 'CON_ERROR') {
+        return { texto: 'Cargar a mano', ruta: [...comprobante, 'revisar'] };
+      }
+      return a.estado === 'CONFIRMADO' || a.estado === 'ANULADO'
+        ? { texto: 'Ver detalle', ruta: comprobante }
+        : { texto: 'Revisar', ruta: [...comprobante, 'revisar'] };
+    }
     return a.tipo === 'MARGEN_EN_RIESGO'
       ? { texto: 'Ver escandallo', ruta: ['/menu', a.entidadId] }
       : { texto: 'Ver platos afectados', ruta: ['/menu'], parametros: { insumo: a.entidadId } };
