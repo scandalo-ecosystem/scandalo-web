@@ -248,6 +248,19 @@ label.tarjeta {
   cursor: pointer;
 }
 
+button.tarjeta {
+  width: 100%;
+  border: 1px solid transparent;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--naranja);
+  }
+}
+
 .detalle {
   font-size: 0.92rem;
   line-height: 1.5;

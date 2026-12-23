@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { DisenoCuenta } from '../cuenta/diseno/diseno-cuenta';
+import { ServicioInvitacion } from '../negocios/invitacion/servicio-invitacion';
 import { RespuestaError } from '../cuenta/servicio-cuenta';
 import { ERROR_NO_AUTORIZADO, ServicioAcceso } from './servicio-acceso';
 
@@ -49,6 +50,7 @@ export const ERROR_ACCESO = 'No pudimos completar la acción. Intentá nuevament
 export class AccesoPage {
   private readonly acceso = inject(ServicioAcceso);
   private readonly router = inject(Router);
+  private readonly invitacion = inject(ServicioInvitacion);
 
   readonly email = new FormControl('', {
     nonNullable: true,
@@ -72,7 +74,7 @@ export class AccesoPage {
     this.acceso.pasar(this.email.value).subscribe({
       next: () => {
         this.enviando.set(false);
-        void this.router.navigateByUrl('/ingresar');
+        void this.router.navigateByUrl(this.invitacion.token() ? '/invitacion' : '/ingresar');
       },
       error: (e: HttpErrorResponse) => {
         this.enviando.set(false);

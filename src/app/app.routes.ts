@@ -26,6 +26,7 @@ import {
   conSesionYNegocios,
   sinNegocio,
 } from './negocios/guardas';
+import { conInvitacion } from './negocios/invitacion/servicio-invitacion';
 import { SinServicioPage } from './negocios/sin-servicio';
 import { PerfilPage } from './perfil/perfil';
 import { conSesion, sinSesion } from './sesion/guardas';
@@ -72,6 +73,13 @@ export const routes: Routes = [
     component: AccesoPage,
     canActivate: [sinAcceso],
     title: 'Scandalo · Acceso de desarrolladores',
+  },
+  // Fuera del grupo de la puerta: la clave del enlace se guarda antes de cualquier desvío.
+  {
+    path: 'invitacion',
+    loadComponent: () => import('./negocios/invitacion/invitacion').then((m) => m.InvitacionPage),
+    canActivate: [conInvitacion, conAcceso],
+    title: 'Scandalo · Invitación',
   },
   {
     path: '',
@@ -131,6 +139,8 @@ export const routes: Routes = [
         path: '',
         component: MarcoPage,
         canActivate: [conNegocio],
+        // Si le quitan el acceso, la lista de negocios se vuelve a pedir (CU-05).
+        runGuardsAndResolvers: 'always',
         children: [
           { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
           { path: 'dashboard', component: DashboardPage, title: 'Scandalo · Dashboard' },
@@ -195,6 +205,12 @@ export const routes: Routes = [
             canActivate: [conGestion],
             canDeactivate: [(pagina: RevisarPage) => pagina.puedeSalir()],
             title: 'Scandalo · Revisar comprobante',
+          },
+          {
+            path: 'negocio/usuarios',
+            loadComponent: () => import('./negocios/usuarios/usuarios').then((m) => m.UsuariosPage),
+            canActivate: [conDueno],
+            title: 'Scandalo · Usuarios del negocio',
           },
           {
             path: 'reportes',
