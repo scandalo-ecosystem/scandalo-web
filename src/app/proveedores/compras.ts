@@ -49,14 +49,14 @@ import { CompraProveedor } from './servicio-proveedores';
     }
     .pista {
       height: 0.7rem;
-      background: #ebe9e8;
+      background: var(--pista);
       border-radius: 4px;
     }
     .barra {
       display: block;
       height: 100%;
       min-width: 2px;
-      background: var(--petroleo);
+      background: var(--petroleo-linea);
       border-radius: 0 4px 4px 0;
     }
     .elegido .barra {

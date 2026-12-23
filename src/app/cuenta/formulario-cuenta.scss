@@ -25,6 +25,8 @@ label {
 input:not([type='checkbox']) {
   width: 100%;
   font: inherit;
+  color: var(--texto);
+  background: var(--superficie);
   padding: 0.85rem 1rem;
   border: 1px solid var(--borde);
   border-radius: var(--radio);
@@ -86,7 +88,7 @@ input:not([type='checkbox']) {
 }
 
 .error {
-  background: #fdecea;
+  background: var(--error-fondo);
   color: var(--error);
   border-radius: var(--radio);
   padding: 0.8rem 1rem;
@@ -95,7 +97,7 @@ input:not([type='checkbox']) {
 
 .principal {
   margin-top: 1.4rem;
-  background: var(--naranja);
+  background: var(--naranja-boton);
   color: #fff;
   border: none;
   border-radius: var(--radio);
@@ -131,7 +133,7 @@ input:not([type='checkbox']) {
 }
 
 .aviso.exito {
-  background: #e8f5ec;
+  background: var(--exito-aviso-fondo);
 }
 
 .icono {

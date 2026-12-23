@@ -50,7 +50,7 @@ button {
     padding: 0.4rem 1rem;
     font-weight: 600;
     color: var(--texto-suave);
-    background: #fff;
+    background: var(--superficie);
     border: 1px solid var(--borde);
     border-radius: 999px;
     cursor: pointer;
@@ -100,13 +100,13 @@ button {
 }
 
 .principal {
-  background: var(--naranja);
+  background: var(--naranja-boton);
   color: #fff;
   border: none;
 }
 
 .secundario {
-  background: #fff;
+  background: var(--superficie);
   color: inherit;
   border: 1px solid var(--borde);
 }
@@ -124,7 +124,7 @@ button {
     gap: 0.7rem;
     padding: 0.5rem;
     margin-bottom: 0.4rem;
-    background: #fff;
+    background: var(--superficie);
     border: 1px solid var(--borde);
     border-radius: 10px;
   }
@@ -147,7 +147,7 @@ button {
     place-items: center;
     font-size: 0.75rem;
     font-weight: 700;
-    background: #ebe9e8;
+    background: var(--pista);
   }
 
   .nombre {
@@ -202,7 +202,7 @@ button {
 }
 
 .listo {
-  color: #0b6b25;
+  color: var(--exito);
   margin: 0.8rem 0 0;
 
   &:empty {
@@ -217,7 +217,7 @@ button {
   a {
     display: inline-block;
     padding: 0.6rem 0.3rem;
-    color: #b84300;
+    color: var(--naranja-texto);
   }
 }
 
@@ -235,7 +235,7 @@ button {
     font: inherit;
     font-weight: 400;
     color: inherit;
-    background: #fff;
+    background: var(--superficie);
     border: 1px solid var(--borde);
     border-radius: var(--radio);
   }
@@ -254,7 +254,7 @@ button {
   .zona {
     padding: 1.8rem 1rem;
     background: var(--durazno);
-    border-color: #ffb48a;
+    border-color: var(--durazno-borde);
 
     &.con-archivos {
       padding: 1rem;

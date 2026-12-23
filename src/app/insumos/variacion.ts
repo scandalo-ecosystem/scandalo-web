@@ -26,7 +26,7 @@ export function textoVariacion(v: number | null | undefined): string {
       font-weight: 600;
     }
     :host(.baja) {
-      color: #0b6b25;
+      color: var(--exito);
       font-weight: 600;
     }
   `,
@@ -57,13 +57,13 @@ export class Variacion {
   styles: `
     :host {
       display: inline-flex;
-      color: #a39d98;
+      color: var(--grafico-trazo);
     }
     :host(.sube) {
-      color: #c43c3c;
+      color: var(--grafico-rojo);
     }
     :host(.baja) {
-      color: #2f9e55;
+      color: var(--grafico-verde-trazo);
     }
     svg {
       width: 5rem;

@@ -2,7 +2,7 @@
 .volver {
   display: inline-block;
   padding: 0.4rem 0;
-  color: #b84300;
+  color: var(--naranja-texto);
 }
 
 header {
@@ -39,7 +39,7 @@ p {
 }
 
 section {
-  background: #faf9f8;
+  background: var(--superficie-suave);
   border-radius: 16px;
   padding: 1.4rem;
   margin-bottom: 1.2rem;
@@ -59,7 +59,7 @@ th {
 th,
 td {
   padding: 0.8rem 0.6rem;
-  border-bottom: 1px solid #ebe7e4;
+  border-bottom: 1px solid var(--separador);
 }
 
 .numero {

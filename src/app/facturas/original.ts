@@ -44,7 +44,7 @@ import { ServicioComprobantes } from './servicio-comprobantes';
       position: relative;
       height: min(44rem, 72vh);
       overflow: hidden;
-      background: #efedeb;
+      background: var(--superficie-activa);
       border-radius: 10px;
       container-type: size;
     }
@@ -83,14 +83,15 @@ import { ServicioComprobantes } from './servicio-comprobantes';
       min-height: 2.9rem;
       font: inherit;
       font-weight: 600;
-      background: #fff;
+      color: var(--texto);
+      background: var(--superficie);
       border: 1px solid var(--borde);
       border-radius: var(--radio);
       cursor: pointer;
     }
     .enlace {
       font: inherit;
-      color: #b84300;
+      color: var(--naranja-texto);
       background: none;
       border: none;
       text-decoration: underline;

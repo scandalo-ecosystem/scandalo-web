@@ -61,7 +61,7 @@ header {
 }
 
 .panel {
-  background: #faf9f8;
+  background: var(--superficie-suave);
   border-radius: 16px;
   padding: 1.4rem;
   min-width: 0;
@@ -82,16 +82,16 @@ header {
   font-size: 0.85rem;
   font-weight: 600;
   border-radius: 999px;
-  background: #fdf0c4;
-  color: #7a4d00;
+  background: var(--ambar-fondo);
+  color: var(--ambar);
 
   &.bien {
-    background: #e4f3e6;
+    background: var(--exito-fondo);
   }
 }
 
 .bien {
-  color: #0b6b25;
+  color: var(--exito);
 }
 
 .campos {
@@ -136,7 +136,7 @@ select {
   padding: 0.4rem 0.7rem;
   font: inherit;
   color: inherit;
-  background: #fff;
+  background: var(--superficie);
   border: 1px solid var(--borde);
   border-radius: var(--radio);
 
@@ -147,7 +147,7 @@ select {
 
   &:read-only:not(select),
   &:disabled {
-    background: #f1efed;
+    background: var(--superficie-tenue);
     color: var(--texto-suave);
   }
 
@@ -157,8 +157,8 @@ select {
 }
 
 .duda :is(input, select) {
-  background: #fdf6d8;
-  border-color: #b7791f;
+  background: var(--ambar-suave);
+  border-color: var(--ambar-borde);
 }
 
 .error,
@@ -177,7 +177,7 @@ select {
 }
 
 .ambar {
-  color: #7a4d00;
+  color: var(--ambar);
 }
 
 .items {
@@ -193,7 +193,7 @@ select {
   gap: 0.4rem 0.7rem;
   padding: 0.8rem;
   margin-bottom: 0.6rem;
-  background: #fff;
+  background: var(--superficie);
   border-radius: 10px;
   overflow-wrap: anywhere;
 
@@ -205,19 +205,19 @@ select {
 
   &.falta,
   &.dudoso:not(.afuera) {
-    background: #fdf6d8;
+    background: var(--ambar-suave);
 
     small:not(.bien) {
-      color: #7a4d00;
+      color: var(--ambar);
     }
   }
 
   &.falta .insumo select {
-    border-color: #b7791f;
+    border-color: var(--ambar-borde);
   }
 
   &.afuera {
-    background: #f1efed;
+    background: var(--superficie-tenue);
     color: var(--texto-suave);
   }
 }
@@ -263,7 +263,7 @@ select {
   padding: 0;
   font: inherit;
   font-size: 0.88rem;
-  color: #b84300;
+  color: var(--naranja-texto);
   background: none;
   border: none;
   text-decoration: underline;
@@ -279,11 +279,11 @@ select {
 }
 
 .franja {
-  background: #fdf0c4;
-  color: #5f3c00;
+  background: var(--ambar-fondo);
+  color: var(--ambar-oscuro);
 
   &.mala {
-    background: #fdecea;
+    background: var(--error-fondo);
     color: var(--error);
   }
 }
@@ -302,7 +302,7 @@ select {
 
   small {
     display: block;
-    color: #8a2f00;
+    color: var(--naranja-suave-texto);
   }
 
   .grande {
@@ -327,7 +327,7 @@ select {
     font: inherit;
     font-weight: 600;
     color: var(--texto);
-    background: #fff;
+    background: var(--superficie);
     border: 1px solid var(--borde);
     border-radius: var(--radio);
     cursor: pointer;
@@ -338,7 +338,7 @@ select {
     }
 
     &.suave-naranja {
-      color: #b84300;
+      color: var(--naranja-texto);
       background: var(--durazno);
       border-color: transparent;
     }
@@ -346,7 +346,7 @@ select {
     &.principal {
       flex-grow: 2;
       color: #fff;
-      background: var(--naranja);
+      background: var(--naranja-boton);
       border-color: transparent;
     }
   }

@@ -5,6 +5,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { NOMBRE_ROL, ServicioNegocios } from '../negocios/servicio-negocios';
 import { Foto } from '../perfil/foto';
 import { ServicioSesion } from '../sesion/sesion';
+import { BotonTema } from '../tema/boton-tema';
 import { ICONOS } from './iconos';
 
 interface Seccion {
@@ -33,7 +34,7 @@ export const BARRA: Seccion[] = [
 /** Marco de las pantallas de trabajo: menú lateral (Figma 04) o barra inferior en el celular. */
 @Component({
   selector: 'app-marco',
-  imports: [Foto, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [BotonTema, Foto, RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './marco.html',
   styleUrl: './marco.scss',
 })

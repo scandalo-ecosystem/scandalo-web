@@ -207,6 +207,23 @@
       </section>
 
       <section>
+        <h2>Apariencia</h2>
+        <p class="detalle">Elegí cómo ver Scandalo en este dispositivo.</p>
+        <div class="temas" role="group" aria-label="Tema de la aplicación">
+          @for (t of temas; track t.valor) {
+            <button
+              type="button"
+              [class.activo]="tema.preferencia() === t.valor"
+              [attr.aria-pressed]="tema.preferencia() === t.valor"
+              (click)="tema.elegir(t.valor)"
+            >
+              {{ t.texto }}
+            </button>
+          }
+        </div>
+      </section>
+
+      <section>
         <h2>Sesión</h2>
         <p class="detalle">Cerrá la sesión si usás una computadora compartida.</p>
         <button type="button" class="secundario ancho" (click)="sesion.salir()">
