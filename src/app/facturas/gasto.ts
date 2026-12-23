@@ -8,8 +8,8 @@ import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { ServicioComprobantes } from './servicio-comprobantes';
 
 /** De mayor a menor gasto; validados para daltonismo. El gris queda para «Otros». */
-const COLORES = ['#5fbf7f', '#c98500', '#c43c3c'];
-const GRIS = '#c9c5c1';
+const COLORES = ['var(--grafico-verde)', 'var(--grafico-ambar)', 'var(--grafico-rojo)'];
+const GRIS = 'var(--grafico-gris)';
 
 /** Gasto del mes por categoría (Figma 06, ID-5). Si no carga, el panel no aparece. */
 @Component({
@@ -42,7 +42,7 @@ const GRIS = '#c9c5c1';
     section {
       height: 100%;
       padding: 1.4rem;
-      background: #faf9f8;
+      background: var(--superficie-suave);
       border-radius: 16px;
     }
     h2 {

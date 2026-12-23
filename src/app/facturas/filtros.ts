@@ -71,7 +71,7 @@ export const AL_REVES = 'La fecha «desde» no puede ser posterior a «hasta».'
       padding: 0 0.7rem;
       font: inherit;
       color: inherit;
-      background: #fff;
+      background: var(--superficie);
       border: 1px solid var(--borde);
       border-radius: var(--radio);
     }
@@ -87,7 +87,7 @@ export const AL_REVES = 'La fecha «desde» no puede ser posterior a «hasta».'
       min-height: 2.8rem;
       padding: 0 0.5rem;
       font: inherit;
-      color: #b84300;
+      color: var(--naranja-texto);
       text-decoration: underline;
       background: none;
       border: none;

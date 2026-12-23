@@ -15,7 +15,8 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 0.3rem;
-  background: #fff;
+  background: var(--superficie);
+  color: var(--texto);
   border: 1px solid var(--borde);
   border-radius: var(--radio);
   padding: 1rem 1.2rem;

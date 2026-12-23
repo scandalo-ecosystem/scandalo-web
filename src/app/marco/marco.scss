@@ -31,14 +31,22 @@ svg {
   top: 0;
   height: 100vh;
 
-  .logo {
-    align-self: center;
+  .marca {
+    display: flex;
+    justify-content: center;
     margin-bottom: 1.2rem;
     padding-bottom: 1.2rem;
     border-bottom: 1px solid var(--borde);
-    width: 100%;
+  }
+
+  .logo {
     object-fit: contain;
     height: 102px;
+    width: auto;
+    max-width: 100%;
+    background: var(--logo-fondo);
+    padding: var(--logo-relleno);
+    border-radius: 12px;
   }
 
   .titulo {
@@ -63,7 +71,7 @@ svg {
     text-decoration: none;
 
     &:hover {
-      background: #f6f3f1;
+      background: var(--superficie-hover);
     }
 
     &.activo {
@@ -78,8 +86,14 @@ svg {
     }
   }
 
-  .pie {
+  .tema {
+    display: block;
     margin-top: auto;
+    padding-top: 1rem;
+  }
+
+  .pie {
+    margin-top: 0.6rem;
     border-top: 1px solid var(--borde);
     padding-top: 1rem;
     display: flex;
@@ -121,7 +135,7 @@ svg {
 
       &:hover {
         color: var(--texto);
-        background: #f6f3f1;
+        background: var(--superficie-hover);
       }
     }
   }
@@ -156,6 +170,9 @@ svg {
     img {
       height: 48px;
       width: auto;
+      background: var(--logo-fondo);
+      padding: var(--logo-relleno);
+      border-radius: 10px;
     }
 
     .selector {
@@ -164,7 +181,8 @@ svg {
     }
 
     .negocio {
-      background: #f6f3f1;
+      background: var(--superficie-hover);
+      color: var(--texto);
       border: none;
       border-radius: var(--radio);
       padding: 0.55rem 0.9rem;
@@ -191,10 +209,10 @@ svg {
       list-style: none;
       margin: 0;
       padding: 0.4rem;
-      background: #fff;
+      background: var(--superficie);
       border: 1px solid var(--borde);
       border-radius: var(--radio);
-      box-shadow: 0 6px 20px rgb(0 0 0 / 0.08);
+      box-shadow: 0 6px 20px var(--sombra);
 
       button,
       a {
@@ -224,7 +242,7 @@ svg {
 
     > button {
       flex: none;
-      background: #f6f3f1;
+      background: var(--superficie-hover);
       border: none;
       border-radius: 50%;
       width: 2.6rem;
@@ -246,7 +264,7 @@ svg {
     bottom: 0;
     left: 0;
     right: 0;
-    background: #fff;
+    background: var(--superficie);
     border-top: 1px solid var(--borde);
     justify-content: space-around;
     padding: 0.4rem 0 0.6rem;

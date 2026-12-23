@@ -1,8 +1,10 @@
 import { Component } from '@angular/core';
+import { BotonTema } from '../../tema/boton-tema';
 
 /** Diseño de las pantallas de cuenta (registro, ingreso, recuperación): panel con el logo y formulario. */
 @Component({
   selector: 'app-diseno-cuenta',
+  imports: [BotonTema],
   templateUrl: './diseno-cuenta.html',
   styleUrl: './diseno-cuenta.scss',
 })

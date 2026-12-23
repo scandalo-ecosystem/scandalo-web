@@ -71,10 +71,11 @@ select {
   width: 100%;
   min-width: 0;
   font: inherit;
+  color: var(--texto);
   padding: 0.85rem 1rem;
   border: 1px solid var(--borde);
   border-radius: var(--radio);
-  background: #fff;
+  background: var(--superficie);
 }
 
 .planes {

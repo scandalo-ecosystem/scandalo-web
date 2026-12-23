@@ -7,6 +7,7 @@ import { faltantesContrasena } from '../cuenta/regla-contrasena';
 import { RespuestaError } from '../cuenta/servicio-cuenta';
 import { NOMBRE_ROL } from '../negocios/servicio-negocios';
 import { ServicioSesion } from '../sesion/sesion';
+import { ServicioTema, Tema } from '../tema/servicio-tema';
 import { Foto } from './foto';
 import { Perfil, ServicioPerfil } from './servicio-perfil';
 
@@ -43,10 +44,16 @@ function falla(e: HttpErrorResponse): Aviso {
 export class PerfilPage {
   private readonly servicio = inject(ServicioPerfil);
   protected readonly sesion = inject(ServicioSesion);
+  protected readonly tema = inject(ServicioTema);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly ventana = viewChild<ElementRef<HTMLDialogElement>>('ventana');
 
+  readonly temas: { valor: Tema; texto: string }[] = [
+    { valor: 'claro', texto: 'Claro' },
+    { valor: 'oscuro', texto: 'Oscuro' },
+    { valor: 'sistema', texto: 'Sistema' },
+  ];
   readonly nombreRol = NOMBRE_ROL;
   readonly perfil = signal<Perfil | null>(null);
   readonly errorCarga = signal(false);

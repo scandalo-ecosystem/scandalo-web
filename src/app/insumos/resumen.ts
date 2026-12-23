@@ -60,16 +60,26 @@ export class ResumenDeInsumos {
   readonly partes = computed(() => {
     const v = this.datos().variaciones;
     return [
-      { color: '#c43c3c', nombre: 'Aumentaron', valor: v.aumentaron.cantidad, ...v.aumentaron },
       {
-        color: '#5fbf7f',
+        color: 'var(--grafico-rojo)',
+        nombre: 'Aumentaron',
+        valor: v.aumentaron.cantidad,
+        ...v.aumentaron,
+      },
+      {
+        color: 'var(--grafico-verde)',
         nombre: 'Disminuyeron',
         valor: v.disminuyeron.cantidad,
         ...v.disminuyeron,
       },
-      { color: '#c98500', nombre: 'Sin cambios', valor: v.sinCambios.cantidad, ...v.sinCambios },
       {
-        color: '#c9c5c1',
+        color: 'var(--grafico-ambar)',
+        nombre: 'Sin cambios',
+        valor: v.sinCambios.cantidad,
+        ...v.sinCambios,
+      },
+      {
+        color: 'var(--grafico-gris)',
         nombre: 'Sin actualizar',
         valor: v.sinActualizar.cantidad,
         ...v.sinActualizar,

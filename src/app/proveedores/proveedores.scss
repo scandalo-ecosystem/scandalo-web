@@ -30,7 +30,7 @@ button {
 .nuevo {
   min-height: 2.9rem;
   padding: 0 1.4rem;
-  background: var(--naranja);
+  background: var(--naranja-boton);
   color: #fff;
   font-weight: 600;
   border: none;
@@ -49,7 +49,7 @@ button {
 }
 
 .panel {
-  background: #faf9f8;
+  background: var(--superficie-suave);
   border-radius: 16px;
   padding: 1.4rem;
   margin: 0;
@@ -67,7 +67,7 @@ button {
     min-height: 2.9rem;
     font: inherit;
     color: inherit;
-    background: #fff;
+    background: var(--superficie);
     padding: 0 0.9rem;
     border: 1px solid var(--borde);
     border-radius: var(--radio);
@@ -81,7 +81,7 @@ button {
   align-items: center;
   gap: 0.5rem;
   padding: 0.8rem;
-  background: #fff;
+  background: var(--superficie);
   border: 1px solid transparent;
   border-radius: 8px;
   font-size: 0.88rem;
@@ -149,8 +149,8 @@ button {
   font-weight: 600;
   padding: 0.25rem 0.6rem;
   border-radius: 999px;
-  background: #e4f3e6;
-  color: #0b6b25;
+  background: var(--exito-fondo);
+  color: var(--exito);
 }
 
 .inactivo {
@@ -161,8 +161,8 @@ button {
   }
 
   .etiqueta {
-    background: #ebe9e8;
-    color: #55504d;
+    background: var(--pista);
+    color: var(--texto-chip);
   }
 }
 
@@ -205,7 +205,7 @@ button {
 .enlace {
   background: none;
   border: none;
-  color: #b84300;
+  color: var(--naranja-texto);
   text-decoration: underline;
 }
 
@@ -218,7 +218,7 @@ button {
   display: inline-block;
   padding: 0.4rem 0;
   margin-bottom: 0.6rem;
-  color: #b84300;
+  color: var(--naranja-texto);
 }
 
 @media (max-width: 1000px) {
