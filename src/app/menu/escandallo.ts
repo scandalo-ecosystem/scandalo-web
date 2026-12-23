@@ -18,6 +18,7 @@ import { fallaDe } from '../insumos/errores';
 import { FormularioInsumo } from '../insumos/formulario-insumo';
 import { escribirNumero, leerNumero, precioEnMoneda } from '../insumos/numeros';
 import { NOMBRE_UNIDAD, Unidad } from '../insumos/servicio-insumos';
+import { Variacion } from '../insumos/variacion';
 import { Icono } from '../marco/icono';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { FOTO_INVALIDA, achicar } from './achicar';
@@ -88,6 +89,7 @@ type Campo = 'nombre' | 'porciones' | 'margen';
     RouterLink,
     Salir,
     Simulador,
+    Variacion,
   ],
   templateUrl: './escandallo.html',
   styleUrl: './escandallo.scss',
@@ -135,6 +137,12 @@ export class EscandalloPage {
 
   /** La última cuenta del backend. */
   readonly costos = signal<Calculo | null>(null);
+  private readonly guardado = signal<Plato | null>(null);
+  /** En 30 días; null si lo que se ve no es el costo guardado, porque compararía otra receta. */
+  readonly variacion = computed(() => {
+    const p = this.guardado();
+    return p && p.costos.costoPorPorcion === this.costos()?.costoPorPorcion ? p.variacion : null;
+  });
   /** Sus renglones, por clave. */
   readonly porRenglon = signal<Map<number, ItemCosteado>>(new Map());
   readonly calculando = signal(false);
@@ -211,6 +219,7 @@ export class EscandalloPage {
 
   private mostrar(p: Plato): void {
     this.id.set(p.id);
+    this.guardado.set(p);
     this.titulo.set(p.nombre);
     this.nombre.set(p.nombre);
     this.categoria.set(p.categoria);

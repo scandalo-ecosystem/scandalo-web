@@ -22,6 +22,7 @@ import { DatosRevision, ItemRevision, Revision } from './servicio-comprobantes';
 
 const API = environment.apiUrl;
 const UNO = `${API}/comprobantes/c1`;
+const AFECTADOS = `${API}/platos/afectados`;
 const item = (
   descripcion: string,
   cantidad: number,
@@ -148,7 +149,39 @@ describe('RevisarPage', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  /** Contesta la consulta de platos que quedó pendiente; devuelve los insumos por los que preguntó. */
+  const afectados = async (total: number, nombres: string[]) => {
+    const pedidos = http.match(AFECTADOS).filter((r) => !r.cancelled);
+    pedidos.forEach((r) => r.flush({ total, nombres }));
+    await estable();
+    return pedidos.map((r) => (r.request.body as { insumos: string[] }).insumos);
+  };
+
+  afterEach(() => {
+    http.match(AFECTADOS);
+    http.verify();
+  });
+
+  it('PC-4: nombra los platos que se recalculan y vuelve a preguntar si cambian los insumos', async () => {
+    await abrir();
+    expect(await afectados(2, ['Milanesa', 'Pizza'])).toEqual([['aceite', 'harina']]);
+    expect(recuadro()).toContain('Se recalculan 2 platos: Milanesa y Pizza.');
+
+    await poner(deItem('Precio unitario', 'HARINA 000 X 25 KG'), '990');
+    expect(await afectados(0, [])).toEqual([]);
+
+    await poner(deItem('Insumo', 'SAL FINA 500 G'), 'sal');
+    expect(recuadro()).not.toContain('Se recalcula');
+    expect(await afectados(0, [])).toEqual([['aceite', 'harina', 'sal']]);
+    expect(recuadro()).not.toContain('Se recalcula');
+  });
+
+  it('PC-4: si no se pueden consultar los platos, usa la frase general', async () => {
+    await abrir();
+    http.expectOne(AFECTADOS).flush({}, { status: 500, statusText: 'x' });
+    await estable();
+    expect(recuadro()).toContain('Se recalculan los platos que usan estos insumos.');
+  });
 
   it('muestra lo leído, lo dudoso y lo sugerido', async () => {
     await abrir();

@@ -73,6 +73,7 @@ const PLATO: Plato = {
   precioCarta: null,
   precioDesde: null,
   margen: null,
+  variacion: null,
 };
 const HOY: Margen = { real: 69.44, foodCost: 30.56, nivel: 'EN_RANGO' };
 const CON_PRECIO: Partial<Plato> = {
@@ -143,6 +144,31 @@ describe('EscandalloPage', () => {
     ]);
     http = TestBed.inject(HttpTestingController);
   }
+
+  const tarjetaCosto = () =>
+    el.querySelector('[aria-labelledby="t-costo"]')!.textContent!.replace(/\s+/g, ' ');
+
+  it('PC-4: muestra cuánto varió el costo en 30 días mientras sea el guardado', async () => {
+    await abrir({ variacion: 4.7 });
+    expect(tarjetaCosto()).toContain('+4,7% vs. hace 30 días');
+    expect(el.querySelector('app-variacion.sube')).not.toBeNull();
+
+    await poner(de('Cantidad', 'Papas'), '0,5');
+    await cuenta({ costoPorPorcion: 2966 });
+    expect(tarjetaCosto()).not.toContain('30 días');
+  });
+
+  it('PC-4: baja en verde, sin cambios lo dice y sin costo no compara', async () => {
+    await abrir({ variacion: -5 });
+    expect(tarjetaCosto()).toContain('-5,0% vs. hace 30 días');
+    expect(el.querySelector('app-variacion.baja')).not.toBeNull();
+    TestBed.resetTestingModule();
+    await abrir({ variacion: 0 });
+    expect(tarjetaCosto()).toContain('Sin cambios en 30 días');
+    TestBed.resetTestingModule();
+    await abrir({ variacion: null });
+    expect(tarjetaCosto()).not.toContain('30 días');
+  });
 
   async function abrir(cambios: Partial<Plato> = {}, rol: Rol = 'DUENO'): Promise<void> {
     preparar(rol);

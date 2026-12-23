@@ -13,6 +13,7 @@ import {
 import { fallaDe } from '../insumos/errores';
 import { precioEnMoneda } from '../insumos/numeros';
 import { NOMBRE_UNIDAD } from '../insumos/servicio-insumos';
+import { AvisoPlatos } from './platos-afectados';
 import { PrecioDeCompra, ServicioComprobantes } from './servicio-comprobantes';
 
 /** Qué le pasa a un insumo si se anula el comprobante. */
@@ -32,6 +33,7 @@ export function consecuencia(p: PrecioDeCompra, moneda: string): string {
 /** Confirmación para anular un comprobante, con los precios que cambian (ID-5, CP-06). */
 @Component({
   selector: 'app-anular',
+  imports: [AvisoPlatos],
   template: `
     <dialog #ventana aria-labelledby="titulo-anular" (close)="cerrado.emit()">
       <h2 id="titulo-anular">¿Anular «{{ nombre() }}»?</h2>
@@ -41,6 +43,7 @@ export function consecuencia(p: PrecioDeCompra, moneda: string): string {
             <li>{{ c }}</li>
           }
         </ul>
+        <app-platos-afectados [insumos]="insumos()" />
       } @else {
         <p>Ningún precio cambia.</p>
       }
@@ -89,6 +92,13 @@ export class Anular {
   readonly trabajando = signal(false);
   readonly aviso = signal<string | null>(null);
   readonly cambios = computed(() => this.precios().map((p) => consecuencia(p, this.moneda())));
+
+  /** Los que cambian de precio. */
+  readonly insumos = computed(() =>
+    this.precios()
+      .filter((p) => p.vigente !== p.alAnular)
+      .map((p) => p.insumoId),
+  );
 
   constructor() {
     afterNextRender(() => this.ventana().nativeElement.showModal());

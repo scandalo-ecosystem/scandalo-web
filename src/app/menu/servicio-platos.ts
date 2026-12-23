@@ -91,6 +91,14 @@ export interface Plato {
   /** Cuándo cambió por última vez el precio de carta. */
   precioDesde: string | null;
   margen: Margen | null;
+  /** Del costo por porción en 30 días, en porcentaje; null si no tiene costo. */
+  variacion: number | null;
+}
+
+/** Platos que se recalculan si cambian unos insumos: cuántos y los primeros nombres. */
+export interface PlatosAfectados {
+  total: number;
+  nombres: string[];
 }
 
 /** Los números van como texto con punto decimal; null si falta o está mal escrito. */
@@ -166,6 +174,11 @@ export class ServicioPlatos {
   /** Los activos con menor y con mayor margen. */
   margenes(): Observable<PanelesDeMargen> {
     return this.http.get<PanelesDeMargen>(`${this.url}/margenes`);
+  }
+
+  /** Por POST: una factura puede traer cientos de insumos. */
+  afectados(insumos: string[]): Observable<PlatosAfectados> {
+    return this.http.post<PlatosAfectados>(`${this.url}/afectados`, { insumos });
   }
 
   cambiarPrecio(id: string, precio: string): Observable<Plato> {

@@ -58,7 +58,15 @@
     <section aria-labelledby="t-costo">
       <h2 id="t-costo">Costo por porción</h2>
       <strong>{{ importe(costos()?.costoPorPorcion) }}</strong>
-      <small>Con los precios vigentes de tus insumos</small>
+      <small>
+        @if (variacion(); as v) {
+          <app-variacion [valor]="v" /> vs. hace 30 días
+        } @else if (variacion() === 0) {
+          Sin cambios en 30 días
+        } @else {
+          Con los precios vigentes de tus insumos
+        }
+      </small>
     </section>
     @if (id()) {
       <section aria-labelledby="t-precio">

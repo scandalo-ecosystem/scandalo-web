@@ -95,6 +95,7 @@ async function entrar(page: Page, rol = 'DUENO') {
       precioCarta: p.precio,
       precioDesde: p.precio && '2026-12-22T15:00:00Z',
       margen: margen(c.costoPorPorcion, p.precio),
+      variacion: c.costoPorPorcion === null ? null : 4.7,
     };
   };
   await page.route(`${API}/me`, (r) => json(r, { id: 'u1', email: 'a@b.com', nombre: 'Ana' }));
@@ -261,6 +262,17 @@ test('CU-23: simula un precio, lo aplica y ve el margen en el Menú', async ({ p
   await panel.getByRole('button', { name: 'Ver todos' }).click();
   await expect(page.getByText('Ordenados por margen, de menor a mayor.')).toBeVisible();
   expect(await desborde(page)).toBeLessThanOrEqual(0);
+});
+
+test('PC-4: el costo muestra su variación de 30 días', async ({ page }) => {
+  await entrar(page);
+  await page.goto('/menu/nuevo');
+  await page.getByLabel('Nombre', { exact: true }).fill('Papas fritas');
+  await agregar(page, 'Papas', '0,25');
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Costo por porción' })).toContainText(
+    '+4,7% vs. hace 30 días',
+  );
 });
 
 test('CP-07: los valores fuera de rango se marcan y no se guardan', async ({ page }) => {

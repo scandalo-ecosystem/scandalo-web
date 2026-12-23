@@ -30,6 +30,7 @@ import {
 } from './cuentas';
 import { Descartar } from './descartar';
 import { Original } from './original';
+import { AvisoPlatos } from './platos-afectados';
 import { Salir } from './salir';
 import {
   DatosRevision,
@@ -109,6 +110,7 @@ export function nombreSugerido(descripcion: string): string {
 @Component({
   selector: 'app-revisar',
   imports: [
+    AvisoPlatos,
     DatePipe,
     Descartar,
     FormularioInsumo,
@@ -202,6 +204,8 @@ export class RevisarPage {
       })
       .filter((c) => c.nuevo !== c.precio);
   });
+
+  readonly insumosQueCambian = computed(() => this.cambios().map((c) => c.id));
 
   readonly diferencia = computed(() =>
     diferenciaTotal(
