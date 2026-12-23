@@ -1,4 +1,4 @@
-import { Routes } from '@angular/router';
+import { CanActivateFn, Routes } from '@angular/router';
 import { AccesoPage } from './acceso/acceso';
 import { conAcceso, sinAcceso } from './acceso/guardas';
 import { AceptarDocumentosPage } from './cuenta/aceptar/aceptar-documentos';
@@ -17,9 +17,11 @@ import type { RevisarPage } from './facturas/revisar';
 import type { EscandalloPage } from './menu/escandallo';
 import { ElegirNegocioPage } from './negocios/elegir/elegir-negocio';
 import {
+  conEscandallo,
   conGestion,
   conNegocio,
   conNegocios,
+  conReceta,
   conSesionYNegocios,
   sinNegocio,
 } from './negocios/guardas';
@@ -34,10 +36,10 @@ const proximamente = (path: string, titulo: string) => ({
   data: { titulo },
 });
 
-const escandallo = (path: string, titulo: string) => ({
+const escandallo = (path: string, titulo: string, guarda: CanActivateFn) => ({
   path,
   loadComponent: () => import('./menu/escandallo').then((m) => m.EscandalloPage),
-  canActivate: [conGestion],
+  canActivate: [guarda],
   canDeactivate: [(pagina: EscandalloPage) => pagina.puedeSalir()],
   title: `Scandalo · ${titulo}`,
 });
@@ -152,8 +154,14 @@ export const routes: Routes = [
             loadComponent: () => import('./menu/menu').then((m) => m.MenuPage),
             title: 'Scandalo · Menú',
           },
-          escandallo('menu/nuevo', 'Nuevo plato'),
-          escandallo('menu/:id', 'Escandallo'),
+          escandallo('menu/nuevo', 'Nuevo plato', conGestion),
+          escandallo('menu/:id', 'Escandallo', conEscandallo),
+          {
+            path: 'menu/:id/receta',
+            loadComponent: () => import('./menu/receta').then((m) => m.RecetaPage),
+            canActivate: [conReceta],
+            title: 'Scandalo · Receta',
+          },
           {
             path: 'facturas',
             loadComponent: () => import('./facturas/facturas').then((m) => m.FacturasPage),

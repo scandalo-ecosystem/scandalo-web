@@ -1,21 +1,27 @@
 <header class="encabezado">
   <div>
     <h1>Menú</h1>
-    <p class="subtitulo">Gestioná tus platos, recetas (escandallos) y precios.</p>
+    <p class="subtitulo">
+      {{
+        puedeGestionar
+          ? 'Gestioná tus platos, recetas (escandallos) y precios.'
+          : 'Las recetas de la carta: insumos y cantidades de cada plato.'
+      }}
+    </p>
   </div>
-  @if (puedeGestionar) {
-    <div class="herramientas">
-      <label class="buscador">
-        <app-icono nombre="buscar" />
-        <input
-          #caja
-          type="search"
-          aria-label="Buscar plato"
-          placeholder="Buscar plato..."
-          [value]="buscar()"
-          (input)="escribir(caja.value)"
-        />
-      </label>
+  <div class="herramientas">
+    <label class="buscador">
+      <app-icono nombre="buscar" />
+      <input
+        #caja
+        type="search"
+        aria-label="Buscar plato"
+        placeholder="Buscar plato..."
+        [value]="buscar()"
+        (input)="escribir(caja.value)"
+      />
+    </label>
+    @if (puedeGestionar) {
       <div class="filtros">
         <button
           type="button"
@@ -41,75 +47,79 @@
         }
       </div>
       <a routerLink="/menu/nuevo" class="boton nuevo"><app-icono nombre="agregar" /> Nuevo plato</a>
-    </div>
-  }
+    }
+  </div>
 </header>
 
-@if (!puedeGestionar) {
-  <p class="vacio">Las recetas para la cocina todavía no están disponibles.</p>
-} @else {
-  <div class="columnas">
-    <div class="principal">
-      <div class="categorias" role="group" aria-label="Categoría">
-        @for (c of categorias; track c.valor) {
-          <button
-            type="button"
-            [attr.aria-pressed]="categoria() === c.valor"
-            (click)="elegirCategoria(c.valor)"
-          >
-            {{ c.texto }}
-          </button>
-        }
-      </div>
-
-      @if (orden(); as o) {
-        <p class="orden" role="status">
-          Ordenados por margen, de {{ o === 'margen_asc' ? 'menor a mayor' : 'mayor a menor' }}.
-          <button type="button" class="enlace" (click)="ordenar('')">
-            Volver al orden habitual
-          </button>
-        </p>
+<div class="columnas">
+  <div class="principal">
+    <div class="categorias" role="group" aria-label="Categoría">
+      @for (c of categorias; track c.valor) {
+        <button
+          type="button"
+          [attr.aria-pressed]="categoria() === c.valor"
+          (click)="elegirCategoria(c.valor)"
+        >
+          {{ c.texto }}
+        </button>
       }
+    </div>
 
-      @if (error()) {
-        <p class="vacio" role="alert">
-          No pudimos cargar tus platos.
-          <button type="button" class="enlace" (click)="recargar()">Reintentar</button>
-        </p>
-      } @else if (datos(); as d) {
-        @if (!d.total) {
-          <div class="vacio" role="status">
-            @if (filtrando()) {
-              No encontramos platos con esa búsqueda.
-            } @else {
+    @if (orden(); as o) {
+      <p class="orden" role="status">
+        Ordenados por margen, de {{ o === 'margen_asc' ? 'menor a mayor' : 'mayor a menor' }}.
+        <button type="button" class="enlace" (click)="ordenar('')">Volver al orden habitual</button>
+      </p>
+    }
+
+    @if (error()) {
+      <p class="vacio" role="alert">
+        No pudimos cargar tus platos.
+        <button type="button" class="enlace" (click)="recargar()">Reintentar</button>
+      </p>
+    } @else if (datos(); as d) {
+      @if (!d.total) {
+        <div class="vacio" role="status">
+          @if (filtrando()) {
+            No encontramos platos con esa búsqueda.
+          } @else {
+            @if (puedeGestionar) {
               <p>Todavía no cargaste platos.</p>
               <a routerLink="/menu/nuevo" class="suave">Crear el primero</a>
+            } @else {
+              Todavía no hay platos en la carta.
             }
-          </div>
-        } @else {
-          <ul class="platos" aria-label="Platos">
-            @for (p of d.platos; track p.id) {
-              <li [class.inactivo]="!p.activo">
-                <div class="foto">
-                  @if (p.foto && !sinFoto().includes(p.id)) {
-                    <img
-                      [src]="p.foto"
-                      alt=""
-                      loading="lazy"
-                      (error)="sinFoto.set([...sinFoto(), p.id])"
-                    />
-                  } @else {
-                    <app-icono nombre="menu" />
-                  }
-                </div>
-                <div class="cuerpo">
-                  <p class="datos">
-                    <span>{{ nombreCategoria[p.categoria] }}</span>
+          }
+        </div>
+      } @else {
+        <ul class="platos" aria-label="Platos">
+          @for (p of d.platos; track p.id) {
+            <li [class.inactivo]="puedeGestionar && !p.activo">
+              <div class="foto">
+                @if (p.foto && !sinFoto().includes(p.id)) {
+                  <img
+                    [src]="p.foto"
+                    alt=""
+                    loading="lazy"
+                    (error)="sinFoto.set([...sinFoto(), p.id])"
+                  />
+                } @else {
+                  <app-icono nombre="menu" />
+                }
+              </div>
+              <div class="cuerpo">
+                <p class="datos">
+                  <span>{{ nombreCategoria[p.categoria] }}</span>
+                  @if (puedeGestionar) {
                     <span class="estado">{{ p.activo ? 'Activo' : 'Inactivo' }}</span>
-                  </p>
-                  <h2>
-                    <a [routerLink]="['/menu', p.id]">{{ p.nombre }}</a>
-                  </h2>
+                  } @else if (!p.conReceta) {
+                    <span>Sin receta</span>
+                  }
+                </p>
+                <h2>
+                  <a [routerLink]="['/menu', p.id]">{{ p.nombre }}</a>
+                </h2>
+                @if (puedeGestionar) {
                   <p class="costo">
                     <span>Costo</span>
                     <strong [class.sin]="p.costoPorPorcion === null">{{ costo(p) }}</strong>
@@ -128,22 +138,24 @@
                       <strong class="sin">—</strong>
                     }
                   </p>
-                </div>
-              </li>
-            }
-          </ul>
-          <app-paginado
-            [pagina]="pagina()"
-            [total]="d.total"
-            [porPagina]="porPagina"
-            [nombres]="['plato', 'platos']"
-            (ir)="irA($event)"
-          />
-        }
-      } @else {
-        <p class="vacio" role="status">Cargando…</p>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+        <app-paginado
+          [pagina]="pagina()"
+          [total]="d.total"
+          [porPagina]="porPagina"
+          [nombres]="['plato', 'platos']"
+          (ir)="irA($event)"
+        />
       }
+    } @else {
+      <p class="vacio" role="status">Cargando…</p>
+    }
 
+    @if (puedeGestionar) {
       <div class="atajos">
         <a routerLink="/menu/nuevo" class="atajo">
           <span class="redondo"><app-icono nombre="agregar" /></span>
@@ -158,10 +170,12 @@
           </button>
         }
       </div>
-    </div>
-    <app-margenes (verTodos)="ordenar($event)" />
+    }
   </div>
-}
+  @if (puedeGestionar) {
+    <app-margenes (verTodos)="ordenar($event)" />
+  }
+</div>
 
 @if (duplicando()) {
   <app-duplicar-plato (cerrado)="duplicando.set(false)" />

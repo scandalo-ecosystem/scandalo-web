@@ -15,6 +15,7 @@ export interface Margen {
   nivel: Nivel | null;
 }
 
+/** Al Cocinero le llegan solo `id`, `nombre`, `categoria`, `foto` y `conReceta` (PC-7). */
 export interface PlatoListado {
   id: string;
   nombre: string;
@@ -95,6 +96,22 @@ export interface Plato {
   variacion: number | null;
 }
 
+/** Lo que recibe el Cocinero de un plato, por orden alfabético de insumo (PC-7). */
+export interface Receta {
+  id: string;
+  nombre: string;
+  categoria: string;
+  foto: string | null;
+  porciones: number;
+  items: {
+    nombre: string;
+    cantidad: number;
+    unidad: Unidad;
+    /** Lo que queda después de la merma; null si el insumo no tiene. */
+    limpia: number | null;
+  }[];
+}
+
 /** Platos que se recalculan si cambian unos insumos: cuántos y los primeros nombres. */
 export interface PlatosAfectados {
   total: number;
@@ -169,6 +186,11 @@ export class ServicioPlatos {
 
   ver(id: string): Observable<Plato> {
     return this.http.get<Plato>(`${this.url}/${id}`);
+  }
+
+  /** El mismo plato, como lo recibe el Cocinero. */
+  receta(id: string): Observable<Receta> {
+    return this.http.get<Receta>(`${this.url}/${id}`);
   }
 
   /** Los activos con menor y con mayor margen. */

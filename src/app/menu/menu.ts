@@ -25,7 +25,7 @@ const ESTADOS: { valor: ConsultaPlatos['activo']; texto: string }[] = [
   { valor: 'false', texto: 'Inactivos' },
 ];
 
-/** Menú: los platos de la carta en tarjetas (Figma 09, Manual 8, CU-21, PC-1, PC-5). */
+/** Menú: los platos de la carta en tarjetas (Figma 09, Manual 8, CU-21, PC-1, PC-5). El Cocinero ve las recetas (CU-25, PC-7). */
 @Component({
   selector: 'app-menu',
   imports: [DuplicarPlato, Icono, MargenReal, Margenes, Paginado, RouterLink],
@@ -59,7 +59,7 @@ export class MenuPage {
   /** Fotos cuyo enlace no cargó. */
   readonly sinFoto = signal<string[]>([]);
 
-  /** Las recetas para la cocina llegan con CU-25. */
+  /** El Cocinero solo consulta: no le llegan costos ni precios. */
   readonly puedeGestionar = this.negocios.activo()?.rol !== 'COCINERO';
   readonly filtrando = computed(
     () => !!this.buscar().trim() || !!this.categoria() || !!this.activo() || !!this.orden(),
@@ -91,7 +91,7 @@ export class MenuPage {
         this.datos.set(p);
       });
     this.textos.pipe(debounceTime(300), takeUntilDestroyed()).subscribe(() => this.irA(1));
-    if (this.puedeGestionar) this.recargar();
+    this.recargar();
   }
 
   recargar(): void {

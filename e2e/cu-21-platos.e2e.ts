@@ -1,6 +1,6 @@
 import { Page, Route, expect, test } from './base';
 
-/** CU-21, CU-23, PC-1, PC-2, PC-3, PC-5, CP-07 y CP-08. Menú y escandallo, con el backend simulado. */
+/** CU-21, CU-23, PC-1, PC-2, PC-3, PC-5, PC-7, CU-25, CP-07, CP-08 y CP-11.1. Menú y escandallo, con el backend simulado. */
 const API = 'http://localhost:8080';
 const FOTO = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -15,6 +15,24 @@ const INSUMOS = [
     precio: 8400,
   },
   { id: 'papas', nombre: 'Papas', categoria: 'VERDURAS', unidad: 'KG', precio: 1000 },
+];
+
+/** Lo que el backend le manda al Cocinero; que no haya costos se prueba en PlatosIntegracionTest. */
+const RECETA = {
+  id: 'm',
+  nombre: 'Milanesa napolitana',
+  categoria: 'PRINCIPALES',
+  foto: null,
+  porciones: 4,
+  items: [
+    { nombre: 'Carne vacuna para milanesa', cantidad: 0.8, unidad: 'KG', limpia: null },
+    { nombre: 'Huevos', cantidad: 3, unidad: 'UNIDAD', limpia: null },
+    { nombre: 'Papas', cantidad: 0.25, unidad: 'KG', limpia: 0.2 },
+  ],
+};
+const DE_COCINA = [
+  { id: 'f', nombre: 'Flan casero', categoria: 'POSTRES', foto: null, conReceta: false },
+  { id: 'm', nombre: 'Milanesa napolitana', categoria: 'PRINCIPALES', foto: null, conReceta: true },
 ];
 
 interface Item {
@@ -158,6 +176,7 @@ async function entrar(page: Page, rol = 'DUENO') {
       platos.delete(id);
       return r.fulfill({ status: 204 });
     }
+    if (rol === 'COCINERO') return json(r, id ? RECETA : { platos: DE_COCINA, total: 2 });
     if (id) return json(r, ver(id));
     const activo = url.searchParams.get('activo');
     const lista = [...platos.keys()]
@@ -299,9 +318,19 @@ test('CP-07: los valores fuera de rango se marcan y no se guardan', async ({ pag
   await expect(page.getByText('Plato guardado.')).toBeVisible();
 });
 
-test('CU-21: el Cocinero no entra al escandallo', async ({ page }) => {
+test('CP-11.1: el Cocinero ve la receta sin costos ni precios', async ({ page }) => {
   await entrar(page, 'COCINERO');
-  await expect(page.getByText('Las recetas para la cocina todavía no')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Platos' }).getByRole('listitem')).toHaveCount(2);
+  await expect(page.getByText('Sin receta')).toBeVisible();
+  await expect(page.getByText('Nuevo plato')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Milanesa napolitana' }).click();
+  await expect(page).toHaveURL(/\/menu\/m\/receta$/);
+  await expect(page.getByText('Rinde 4 porciones')).toBeVisible();
+  await expect(page.locator('main')).toContainText('0,250 kg');
+  await expect(page.locator('main')).toContainText('limpio: 0,200 kg');
+  await expect(page.locator('main')).toContainText('3 unidades');
+  await expect(page.locator('main')).not.toContainText(/\$|costo|precio|margen/i);
+  expect(await desborde(page)).toBeLessThanOrEqual(0);
   await page.goto('/menu/nuevo');
   await expect(page).toHaveURL(/\/dashboard$/);
 });

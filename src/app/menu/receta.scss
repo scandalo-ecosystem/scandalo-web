@@ -1,0 +1,142 @@
+/* Receta para la cocina: se lee parado y a un brazo de distancia. */
+:host {
+  display: block;
+  max-width: 46rem;
+}
+
+.migas,
+.vacio,
+header p {
+  color: var(--texto-suave);
+}
+
+.migas {
+  margin: 0 0 0.8rem;
+  overflow-wrap: anywhere;
+
+  span {
+    margin: 0 0.4rem;
+  }
+}
+
+h1 {
+  font-size: 2.2rem;
+  margin: 0 0 0.3rem;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.4rem;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.4rem;
+  margin-bottom: 1.4rem;
+
+  p {
+    margin: 0;
+  }
+
+  .porciones {
+    margin-top: 0.4rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--texto);
+  }
+}
+
+.foto {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 9rem;
+  height: 9rem;
+  overflow: hidden;
+  font-size: 2rem;
+  color: var(--naranja-texto);
+  background: var(--durazno);
+  border-radius: 16px;
+
+  img {
+    width: 100%;
+    height: 9rem;
+    object-fit: cover;
+  }
+}
+
+.presentacion {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+section,
+.vacio {
+  padding: 1.3rem;
+  background: var(--superficie-suave);
+  border-radius: 16px;
+}
+
+.vacio {
+  text-align: center;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 0;
+  font-size: 1.1rem;
+  border-top: 1px solid var(--separador);
+
+  &:first-child {
+    border-top: none;
+  }
+}
+
+.nombre {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cantidad {
+  flex: none;
+  text-align: right;
+
+  small {
+    display: block;
+    margin-top: 0.2rem;
+    font-size: 0.9rem;
+    color: var(--texto-suave);
+  }
+}
+
+/* En el celular, la foto al lado del nombre deja los insumos a la vista. */
+@media (max-width: 600px) {
+  h1 {
+    font-size: 1.5rem;
+  }
+
+  header {
+    gap: 1rem;
+  }
+
+  .foto,
+  .foto img {
+    width: 5.5rem;
+    height: 5.5rem;
+  }
+
+  .presentacion {
+    flex-basis: 8rem;
+  }
+}

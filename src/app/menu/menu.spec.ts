@@ -64,8 +64,8 @@ describe('MenuPage', () => {
     fixture = TestBed.createComponent(MenuPage);
     el = fixture.nativeElement as HTMLElement;
     document.body.append(el);
-    if (rol === 'COCINERO') return;
     fixture.detectChanges();
+    if (rol === 'COCINERO') return;
     const margenes = http.expectOne(`${URL}/margenes`);
     if (paneles === 'falla') margenes.error(new ProgressEvent('error'));
     else margenes.flush(paneles ?? { menores: [], mayores: [] });
@@ -201,10 +201,27 @@ describe('MenuPage', () => {
     expect(ir).toHaveBeenCalledWith(['/menu', 'copia']);
   });
 
-  it('el Cocinero todavía no ve platos ni costos', () => {
+  /** Lo que le llega al Cocinero: sin costos, precios ni estado. */
+  const deCocina = (nombre: string, conReceta: boolean) =>
+    ({ id: nombre, nombre, categoria: 'POSTRES', foto: null, conReceta }) as PlatoListado;
+
+  it('PC-7: el Cocinero ve los platos sin costos ni precios, y solo puede consultarlos', async () => {
     abrir('COCINERO');
-    fixture.detectChanges();
-    expect(texto()).toContain('Las recetas para la cocina todavía no están disponibles.');
-    expect(texto()).not.toContain('Nuevo plato');
+    await responder([deCocina('Flan', true), deCocina('Budín', false)]);
+    const tarjetas = [...el.querySelectorAll('.platos li')].map((l) => l.textContent?.trim());
+    expect(tarjetas[0]).toMatch(/^Postres\s*Flan$/);
+    expect(tarjetas[1]).toMatch(/^Postres\s*Sin receta\s*Budín$/);
+    expect(texto()).toContain('Las recetas de la carta');
+    expect(texto()).not.toMatch(/Costo|Precio|Margen|Nuevo plato|Duplicar|Filtros|activo/i);
+  });
+
+  it('el Cocinero filtra por categoría y, sin platos, no se le ofrece crear', async () => {
+    abrir('COCINERO');
+    await responder([]);
+    expect(texto()).toContain('Todavía no hay platos en la carta.');
+    expect(texto()).not.toContain('Crear el primero');
+    await tocar('Postres');
+    expect((await responder([])).get('categoria')).toBe('POSTRES');
+    expect(texto()).toContain('No encontramos platos con esa búsqueda.');
   });
 });
