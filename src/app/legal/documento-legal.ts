@@ -10,7 +10,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
   imports: [RouterLink],
   template: `
     <main class="legal">
-      <a routerLink="/registro">← Volver</a>
+      <a routerLink="/">← Volver</a>
       <h1>{{ titulo }}</h1>
       <p>El texto de este documento se publica antes del lanzamiento de Scandalo.</p>
     </main>
