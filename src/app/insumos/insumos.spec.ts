@@ -210,7 +210,7 @@ describe('InsumosPage', () => {
   });
 
   it('el Cocinero no ve precios ni acciones', async () => {
-    await abrir('COCINERO');
+    await abrir('COCINERO', 'BASICO');
     await responder([{ id: 'i1', nombre: 'Queso', categoria: 'LACTEOS', unidad: 'KG' }]);
     expect(el.textContent).toContain('Queso');
     expect(el.textContent).not.toMatch(/precio|\$/i);
@@ -256,6 +256,44 @@ describe('InsumosPage', () => {
     await responder([queso], 1, true);
     expect(el.querySelector('.stock')?.textContent).toContain('7\u00a0kg');
     expect(el.textContent).not.toMatch(/precio|\$/i);
+    // Solo puede ajustar el stock (IN-6).
+    el.querySelector<HTMLButtonElement>('[aria-label="Acciones de Queso"]')!.click();
+    await estable();
+    expect([...el.querySelectorAll('.opciones button')].map((b) => b.textContent?.trim())).toEqual([
+      'Registrar merma',
+      'Hacer recuento',
+    ]);
+  });
+
+  it('registra una merma desde la fila, avisa y actualiza la lista (IN-6)', async () => {
+    await abrir();
+    const stock = { cantidad: 7, movido: '2026-12-20T15:00:00Z', bajo: false };
+    await responder([{ ...QUESO, stock }], 1, true);
+    await accion('Queso mozzarella', 'Registrar merma');
+    await escribir('cantidad', '2');
+    await escribir('motivo', 'Rotura');
+    await tocar('Guardar');
+    http
+      .expectOne({ url: `${environment.apiUrl}/ajustes`, method: 'POST' })
+      .flush({ stock: 5, cambio: -2 });
+    await responder([{ ...QUESO, stock: { ...stock, cantidad: 5 } }], 1, true);
+    expect(ventana()).toBeNull();
+    expect(el.querySelector('.hecho')?.textContent).toContain('Merma registrada');
+    expect(el.querySelector('.stock')?.textContent).toContain('5\u00a0kg');
+    await accion('Queso mozzarella', 'Hacer recuento');
+    expect(el.querySelector('.hecho')).toBeNull();
+    expect(ventana()?.textContent).toContain('¿Cuánto hay en realidad?');
+  });
+
+  it('con plan básico no ofrece mermas ni recuentos (SG-8)', async () => {
+    await abrir('DUENO', 'BASICO');
+    await responder([QUESO]);
+    el.querySelector<HTMLButtonElement>('[aria-label="Acciones de Queso mozzarella"]')!.click();
+    await estable();
+    expect([...el.querySelectorAll('.opciones button')].map((b) => b.textContent?.trim())).toEqual([
+      'Editar',
+      'Eliminar',
+    ]);
   });
 
   it('carga el stock inicial, y con movimientos ya no se escribe (IN-4)', async () => {

@@ -86,6 +86,27 @@ describe('StockInsumo', () => {
     await responder(DATOS, 2);
   });
 
+  it('RNF-12: dice el motivo de una merma y de un recuento', async () => {
+    await abrir();
+    const [, base] = DATOS.movimientos;
+    await responder({
+      ...DATOS,
+      movimientos: [
+        { ...base, tipo: 'AJUSTE_MERMA', cantidad: -2, motivo: 'Rotura' },
+        { ...base, motivo: 'Se contó dos veces' },
+        { ...base, motivo: 'Recuento físico' },
+      ],
+    });
+    const filas = [...el.querySelectorAll('.que')].map((l) =>
+      [...l.querySelectorAll('strong, span')].map((s) => s.textContent),
+    );
+    expect(filas).toEqual([
+      ['Merma', 'Rotura'],
+      ['Recuento', 'Se contó dos veces'],
+      ['Recuento físico'],
+    ]);
+  });
+
   it('IN-4: sin movimientos dice «Sin registrar», y en negativo pide revisarlo', async () => {
     await abrir();
     await responder({ ...DATOS, stock: null, movimientos: [], total: 0 });

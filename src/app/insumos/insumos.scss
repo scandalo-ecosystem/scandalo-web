@@ -157,6 +157,10 @@ button,
   &.sin-costos {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 1.2fr);
   }
+
+  &.sin-costos.con-menu {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 1.2fr) 2.8rem;
+  }
 }
 
 .stock {
@@ -239,6 +243,15 @@ button,
   padding: 0.3rem 0.6rem;
 }
 
+.hecho {
+  background: var(--exito-aviso-fondo);
+  color: var(--exito);
+  border-radius: var(--radio);
+  padding: 0.8rem 1rem;
+  margin: 0 0 1rem;
+  overflow-wrap: anywhere;
+}
+
 .menu-fila {
   position: relative;
 }
@@ -264,6 +277,7 @@ button,
     border: none;
     border-radius: 6px;
     padding: 0.6rem 0.8rem;
+    white-space: nowrap;
 
     &:hover {
       background: var(--superficie-hover);
@@ -348,7 +362,8 @@ button,
   .renglon,
   .renglon.sin-costos,
   .renglon.con-stock,
-  .renglon.con-stock.sin-costos {
+  .renglon.con-stock.sin-costos,
+  .renglon.con-stock.sin-costos.con-menu {
     grid-template-areas:
       'nombre menu'
       'categoria categoria'
@@ -369,9 +384,10 @@ button,
       'stock stock'
       'variacion fecha';
 
-    &.sin-costos {
+    &.sin-costos,
+    &.sin-costos.con-menu {
       grid-template-areas:
-        'nombre nombre'
+        'nombre menu'
         'categoria unidad'
         'stock stock';
     }

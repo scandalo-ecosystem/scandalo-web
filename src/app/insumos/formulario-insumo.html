@@ -83,7 +83,7 @@
     @if (conStock()) {
       @if (stock(); as s) {
         <p class="ayuda">
-          Stock actual: <strong>{{ s }}</strong>. Se actualiza solo con cada compra.
+          Stock actual: <strong>{{ s }}</strong>. Cambia con cada compra, merma o recuento.
         </p>
       } @else {
         <label for="actual"

@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, debounceTime, switchMap } from 'rxjs';
 import { Icono } from '../marco/icono';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
+import { AjusteStock } from './ajuste-stock';
 import { EliminarInsumo } from './eliminar-insumo';
 import { FormularioInsumo } from './formulario-insumo';
 import { cantidadConUnidad, precioEnMoneda } from './numeros';
@@ -18,6 +19,7 @@ import {
   PaginaInsumos,
   ResumenInsumos,
   ServicioInsumos,
+  TipoAjuste,
   conPropias,
   nombreCategoria,
 } from './servicio-insumos';
@@ -26,12 +28,14 @@ import { Evolucion, Variacion } from './variacion';
 type Ventana =
   | { tipo: 'formulario'; insumo: Insumo | null }
   | { tipo: 'eliminar'; insumo: Insumo }
+  | { tipo: 'ajuste'; insumo: Insumo; ajuste: TipoAjuste }
   | { tipo: 'precios' };
 
 /** Insumos (Figma 08, Manual 7, CU-17). */
 @Component({
   selector: 'app-insumos',
   imports: [
+    AjusteStock,
     DatePipe,
     EliminarInsumo,
     Evolucion,
@@ -77,11 +81,15 @@ export class InsumosPage {
   /** Insumo con el menú de tres puntos abierto. */
   readonly menu = signal<string | null>(null);
   readonly ventana = signal<Ventana | null>(null);
+  /** Cómo quedó el último ajuste de stock. */
+  readonly aviso = signal<string | null>(null);
 
   /** El Cocinero consulta sin costos ni cambios (tabla 6.1). */
   readonly puedeGestionar = computed(() => this.negocios.activo()?.rol !== 'COCINERO');
   readonly filtrando = computed(() => !!this.buscar().trim() || !!this.categoria());
   readonly avanzado = computed(() => this.negocios.activo()?.plan === 'AVANZADO');
+  /** Las mermas y los recuentos también son del Cocinero (tabla 6.1). */
+  readonly conMenu = computed(() => this.puedeGestionar() || this.avanzado());
 
   constructor() {
     this.consultas
@@ -183,8 +191,14 @@ export class InsumosPage {
   /** Abre una ventana; el foco vuelve antes al botón de la fila, que lo recupera al cerrarla. */
   abrir(ventana: Ventana, boton?: HTMLElement): void {
     this.menu.set(null);
+    this.aviso.set(null);
     boton?.focus();
     this.ventana.set(ventana);
+  }
+
+  ajustado(aviso: string): void {
+    this.aviso.set(aviso);
+    this.recargar();
   }
 
   protected cerrarMenuSiEsAfuera(e: Event): void {

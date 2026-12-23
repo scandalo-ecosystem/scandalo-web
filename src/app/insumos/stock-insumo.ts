@@ -21,6 +21,9 @@ const TIPOS: Record<TipoMovimiento, string> = {
   REVERSION_COMPRA: 'Compra anulada',
 };
 
+/** Motivos que pone el sistema en un recuento. */
+const PROPIOS = ['Stock inicial', 'Recuento físico'];
+
 /** Stock de un insumo y de dónde salió cada cambio (IN-4, RNF-12). Con el plan básico, solo si tuvo. */
 @Component({
   selector: 'app-stock-insumo',
@@ -66,6 +69,9 @@ const TIPOS: Record<TipoMovimiento, string> = {
               <li>
                 <span class="que">
                   <strong>{{ nombre(m) }}</strong>
+                  @if (motivo(m); as texto) {
+                    <span>{{ texto }}</span>
+                  }
                   @if (m.comprobante; as c) {
                     <a [routerLink]="['/facturas', c.id]"
                       >{{ c.tipo === 'FACTURA' ? 'Factura' : 'Remito' }} {{ c.numero
@@ -230,6 +236,11 @@ export class StockInsumo {
   }
 
   nombre(m: MovimientoStock): string {
-    return m.motivo ?? TIPOS[m.tipo];
+    return this.motivo(m) ? TIPOS[m.tipo] : (m.motivo ?? TIPOS[m.tipo]);
+  }
+
+  /** El que escribió o eligió el usuario; los que pone el sistema ya son el nombre. */
+  motivo(m: MovimientoStock): string | null {
+    return m.motivo && !PROPIOS.includes(m.motivo) ? m.motivo : null;
   }
 }

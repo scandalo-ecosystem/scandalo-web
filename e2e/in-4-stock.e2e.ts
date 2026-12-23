@@ -119,6 +119,20 @@ async function entrar(page: Page, camino: string, plan = 'AVANZADO', rol = 'DUEN
     const insumos = rol === 'COCINERO' ? todos.map((i) => sinPrecios(i as typeof SAL)) : todos;
     return r.fulfill({ json: { insumos, total: insumos.length, conStock: true } });
   });
+  await page.route(`${API}/ajustes`, (r) => {
+    const datos = r.request().postDataJSON() as Record<string, unknown>;
+    enviados.push(datos);
+    // La primera vez, el stock cambió mientras tanto.
+    return datos['stockVisto'] === 1234.567
+      ? r.fulfill({
+          status: 409,
+          json: {
+            mensaje: 'El stock cambió mientras tanto. Revisá la cantidad y guardá de nuevo.',
+            detalles: ['stockVisto', '3.000'],
+          },
+        })
+      : r.fulfill({ json: { stock: -2, cambio: -5 } });
+  });
   await page.route(/:8080\/comprobantes/, (r) => {
     const que = new URL(r.request().url()).pathname.replace('/comprobantes/c1', '');
     if (que === '/confirmar') {
@@ -208,6 +222,45 @@ test('CP-11: el Cocinero ve el stock y no los precios', async ({ page }) => {
   await expect(page.getByRole('row', { name: /Queso/ })).toContainText(/1\.234,567\skg/);
   await expect(page.getByText('Precio')).toHaveCount(0);
   await sinDesborde(page);
+});
+
+test('IN-6: el Cocinero registra una merma', async ({ page, isMobile }, info) => {
+  const enviados = await entrar(page, '/insumos', 'AVANZADO', 'COCINERO');
+  if (isMobile) await page.setViewportSize({ width: 360, height: 740 });
+  await page.getByRole('button', { name: 'Acciones de Queso mozzarella en barra' }).click();
+  await expect(page.getByRole('button', { name: 'Editar' })).toHaveCount(0);
+  await sinDesborde(page);
+  // En la tarjeta del celular, los tres puntos quedan contra el borde y el stock a la izquierda.
+  const fila = page.getByRole('row', { name: /Queso/ });
+  const [f, puntos, stock] = await Promise.all(
+    [fila, fila.locator('.menu-fila'), fila.locator('.stock')].map((l) => l.boundingBox()),
+  );
+  expect(f!.x + f!.width - puntos!.x - puntos!.width).toBeLessThan(30);
+  if (isMobile) expect(stock!.x - f!.x).toBeLessThan(30);
+  await page.screenshot({ path: info.outputPath('menu.png'), fullPage: true });
+  await page.getByRole('button', { name: 'Registrar merma' }).click();
+  const ventana = page.getByRole('dialog', { name: 'Registrar merma' });
+  await ventana.getByLabel('¿Cuánto se perdió?').fill('5');
+  await ventana.getByLabel('Motivo').selectOption('Otra');
+  await ventana.getByLabel('¿Cuál?').fill('Se cortó la luz');
+  await ventana.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(ventana.getByRole('alert').last()).toContainText('El stock cambió mientras tanto');
+  await expect(ventana).toContainText(/queda en -2\skg/);
+  await sinDesborde(page);
+  await page.screenshot({ path: info.outputPath('merma.png') });
+  await ventana.getByRole('button', { name: 'Guardar igual' }).click();
+  await expect(ventana).toBeHidden();
+  await expect(
+    page.getByText(/Merma registrada: Queso mozzarella en barra queda en -2\skg/),
+  ).toBeVisible();
+  expect(enviados.at(-1)).toEqual({
+    ingredienteId: 'queso',
+    tipo: 'MERMA',
+    cantidad: '5',
+    unidad: 'KG',
+    motivo: 'Se cortó la luz',
+    stockVisto: 3,
+  });
 });
 
 test('RNF-12: un movimiento lleva a su comprobante', async ({ page, isMobile }, info) => {

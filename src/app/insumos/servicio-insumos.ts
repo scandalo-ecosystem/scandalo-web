@@ -58,6 +58,20 @@ export interface StockDeInsumo {
   total: number;
 }
 
+export type TipoAjuste = 'MERMA' | 'RECUENTO';
+
+/** Merma o recuento (IN-6). */
+export interface Ajuste {
+  ingredienteId: string;
+  tipo: TipoAjuste;
+  /** Como texto con punto decimal. */
+  cantidad: string;
+  unidad: Unidad;
+  motivo: string | null;
+  /** El que veía el usuario: si cambió, el backend no guarda. */
+  stockVisto: number | null;
+}
+
 export interface PuntoPrecio {
   fecha: string;
   precio: number;
@@ -203,6 +217,14 @@ export class ServicioInsumos {
 
   movimientos(id: string, pagina: number): Observable<StockDeInsumo> {
     return this.http.get<StockDeInsumo>(`${this.url}/${id}/movimientos`, { params: { pagina } });
+  }
+
+  /** `cambio` es 0 si el recuento coincide. */
+  ajustar(ajuste: Ajuste): Observable<{ stock: number; cambio: number }> {
+    return this.http.post<{ stock: number; cambio: number }>(
+      `${environment.apiUrl}/ajustes`,
+      ajuste,
+    );
   }
 
   guardar(id: string | null, datos: DatosInsumo): Observable<unknown> {
