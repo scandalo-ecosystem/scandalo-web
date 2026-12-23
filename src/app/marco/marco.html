@@ -35,6 +35,9 @@
             <a [routerLink]="s.ruta" routerLinkActive="activo">
               <svg viewBox="0 0 24 24" aria-hidden="true" [innerHTML]="icono(s.icono)"></svg>
               {{ s.texto }}
+              @if (s.ruta === '/reportes' && sinLeer(); as n) {
+                <span class="cuenta">{{ n }}<span class="oculto"> sin leer</span></span>
+              }
             </a>
           </li>
         }
@@ -111,9 +114,15 @@
     <a routerLink="/perfil" class="avatar" aria-label="Mi perfil"
       ><app-foto [nombre]="usuario()?.nombre" [url]="usuario()?.foto"
     /></a>
-    <button type="button" aria-label="Cerrar sesión" title="Cerrar sesión" (click)="sesion.salir()">
-      <svg viewBox="0 0 24 24" aria-hidden="true" [innerHTML]="icono('salir')"></svg>
-    </button>
+    @if (!sinNegocios() && conAlertas()) {
+      <a routerLink="/reportes" class="campana" title="Alertas">
+        <svg viewBox="0 0 24 24" aria-hidden="true" [innerHTML]="icono('alertas')"></svg>
+        <span class="oculto">Alertas</span>
+        @if (sinLeer(); as n) {
+          <span class="cuenta">{{ n }}<span class="oculto"> sin leer</span></span>
+        }
+      </a>
+    }
   </header>
 
   <div class="contenido">
@@ -129,6 +138,9 @@
         <a [routerLink]="s.ruta" routerLinkActive="activo">
           <svg viewBox="0 0 24 24" aria-hidden="true" [innerHTML]="icono(s.icono)"></svg>
           {{ s.texto }}
+          @if (s.ruta === '/reportes' && sinLeer(); as n) {
+            <span class="cuenta">{{ n }}<span class="oculto"> sin leer</span></span>
+          }
         </a>
       }
     </nav>

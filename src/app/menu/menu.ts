@@ -1,7 +1,7 @@
 import { Location } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, debounceTime, switchMap } from 'rxjs';
 import { precioEnMoneda } from '../insumos/numeros';
 import { Paginado } from '../insumos/paginado';
@@ -53,6 +53,8 @@ export class MenuPage {
   readonly categoria = signal('');
   readonly activo = signal<ConsultaPlatos['activo']>('');
   readonly orden = signal<ConsultaPlatos['orden']>('');
+  /** Llega en la dirección desde una alerta de aumento (AN-2). */
+  readonly insumo = signal('');
   readonly pagina = signal(1);
   readonly datos = signal<PaginaPlatos | null>(null);
   readonly error = signal(false);
@@ -84,6 +86,7 @@ export class MenuPage {
               activo: this.activo(),
               orden: this.orden(),
               pagina: this.pagina(),
+              insumo: this.insumo(),
             })
             .pipe(
               catchError(() => {
@@ -99,7 +102,12 @@ export class MenuPage {
         this.datos.set(p);
       });
     this.textos.pipe(debounceTime(300), takeUntilDestroyed()).subscribe(() => this.irA(1));
-    this.recargar();
+    inject(ActivatedRoute)
+      .queryParamMap.pipe(takeUntilDestroyed())
+      .subscribe((p) => {
+        this.insumo.set(p.get('insumo') ?? '');
+        this.irA(1);
+      });
   }
 
   recargar(): void {

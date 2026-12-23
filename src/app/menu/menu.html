@@ -72,6 +72,12 @@
       }
     </div>
 
+    @if (insumo() && datos()?.insumo; as nombre) {
+      <p class="orden" role="status">
+        Platos que usan {{ nombre }}.
+        <a routerLink="/menu" class="enlace">Ver todos los platos</a>
+      </p>
+    }
     @if (orden(); as o) {
       <p class="orden" role="status">
         Ordenados por margen, de {{ o === 'margen_asc' ? 'menor a mayor' : 'mayor a menor' }}.
@@ -87,7 +93,9 @@
     } @else if (datos(); as d) {
       @if (!d.total) {
         <div class="vacio" role="status">
-          @if (filtrando()) {
+          @if (insumo() && !filtrando()) {
+            Ningún plato usa este insumo.
+          } @else if (filtrando()) {
             No encontramos platos con esa búsqueda.
           } @else {
             @if (puedeGestionar) {

@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { of } from 'rxjs';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { environment } from '../../environments/environment';
 import { Rol, ServicioNegocios } from '../negocios/servicio-negocios';
 import { MenuPage } from './menu';
@@ -53,6 +54,7 @@ describe('MenuPage', () => {
     rol: Rol = 'ENCARGADO',
     paneles?: PanelesDeMargen | 'falla',
     carta: CartaEnCurso | null = null,
+    insumo?: string,
   ): void {
     localStorage.clear();
     HTMLDialogElement.prototype.showModal = vi.fn();
@@ -62,6 +64,11 @@ describe('MenuPage', () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
+    if (insumo) {
+      TestBed.overrideProvider(ActivatedRoute, {
+        useValue: { queryParamMap: of(convertToParamMap({ insumo })) },
+      });
+    }
     TestBed.inject(ServicioNegocios).lista.set([
       { id: 'n1', nombre: 'Donato', rubro: 'BAR', cuit: null, moneda: 'ARS', plan: 'BASICO', rol },
     ]);
@@ -205,6 +212,16 @@ describe('MenuPage', () => {
     el.querySelector<HTMLButtonElement>('dialog .principal')!.click();
     http.expectOne({ method: 'POST', url: `${URL}/m/duplicar` }).flush({ id: 'copia' });
     expect(ir).toHaveBeenCalledWith(['/menu', 'copia']);
+  });
+
+  it('AN-2: con un insumo en la dirección, muestra los platos que lo usan', async () => {
+    abrir('ENCARGADO', undefined, null, 'aceite');
+    const r = pedido();
+    expect(r.request.params.get('insumo')).toBe('aceite');
+    r.flush({ platos: [], total: 0, insumo: 'Aceite de girasol' });
+    await fixture.whenStable();
+    expect(texto()).toContain('Platos que usan Aceite de girasol. Ver todos los platos');
+    expect(texto()).toContain('Ningún plato usa este insumo.');
   });
 
   /** Lo que le llega al Cocinero: sin costos, precios ni estado. */

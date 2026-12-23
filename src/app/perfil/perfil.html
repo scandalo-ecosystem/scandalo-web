@@ -8,6 +8,8 @@
   <p class="aviso error" role="alert">
     No pudimos cargar tu perfil. Intentá nuevamente en unos minutos.
   </p>
+  <!-- En el celular se cierra la sesión solo desde acá. -->
+  <button type="button" class="secundario" (click)="sesion.salir()">Cerrar sesión</button>
 }
 
 @if (perfil(); as p) {

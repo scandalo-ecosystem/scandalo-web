@@ -1,0 +1,87 @@
+<h2 id="configurar">Configurar alertas</h2>
+@if (datos(); as d) {
+  <div class="opcion">
+    <span>
+      <strong>Aumento de precio de un insumo</strong>
+      <small>{{ escribir(d.umbral) }}% o más</small>
+    </span>
+    <input
+      #precio
+      type="checkbox"
+      role="switch"
+      aria-label="Aumento de precio de un insumo"
+      [checked]="d.precio"
+      [disabled]="guardando()"
+      (change)="alternar('precio', precio)"
+    />
+    <form (submit)="$event.preventDefault(); cambiarUmbral(umbral.value)">
+      <label for="umbral">Avisar desde un aumento del</label>
+      <span class="porcentaje">
+        <input
+          #umbral
+          id="umbral"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          maxlength="6"
+          [value]="escribir(d.umbral)"
+          [disabled]="!d.precio"
+          [attr.aria-invalid]="umbralMal()"
+          [attr.aria-describedby]="umbralMal() ? 'umbral-mal' : null"
+        />
+        %
+      </span>
+      <button type="submit" [disabled]="!d.precio || guardando()">Guardar</button>
+      @if (umbralMal()) {
+        <p class="aviso" id="umbral-mal" role="alert">{{ invalido }}</p>
+      }
+    </form>
+  </div>
+  <div class="opcion">
+    <span>
+      <strong>Margen debajo del objetivo</strong>
+      <small>Según cada plato</small>
+    </span>
+    <input
+      #margen
+      type="checkbox"
+      role="switch"
+      aria-label="Margen debajo del objetivo"
+      [checked]="d.margen"
+      [disabled]="guardando()"
+      (change)="alternar('margen', margen)"
+    />
+  </div>
+  <div class="opcion">
+    <span>
+      <strong>Facturas y remitos</strong>
+      <small>Siempre activos</small>
+    </span>
+  </div>
+  <div class="opcion">
+    <span>
+      <strong>Resumen diario por correo</strong>
+      <small>Todos los días, 08:00, si hay alertas críticas nuevas</small>
+    </span>
+    <input
+      #resumen
+      type="checkbox"
+      role="switch"
+      aria-label="Resumen diario por correo"
+      [checked]="d.resumen"
+      [disabled]="guardando()"
+      (change)="alternar('resumen', resumen)"
+    />
+  </div>
+  @if (aviso(); as a) {
+    <p class="aviso" role="alert">{{ a }}</p>
+  }
+  <p class="listo" role="status">
+    {{ listo() ? 'Guardado. Vale para los próximos cambios.' : '' }}
+  </p>
+} @else if (error()) {
+  <p class="aviso" role="alert">No pudimos cargar la configuración.</p>
+  <button type="button" (click)="cargar()">Reintentar</button>
+} @else {
+  <p role="status">Cargando…</p>
+}

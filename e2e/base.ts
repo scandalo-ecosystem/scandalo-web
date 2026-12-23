@@ -18,6 +18,8 @@ export async function sinGasto(page: Page): Promise<void> {
 export const test = base.extend({
   page: async ({ page }, use) => {
     await page.route('http://localhost:8080/**', (route) => route.abort());
+    // Lo consulta el marco en todas las pantallas.
+    await page.route(/:8080\/alertas\/sin-leer$/, (r) => r.fulfill({ json: { cantidad: 0 } }));
     await use(page);
   },
 });

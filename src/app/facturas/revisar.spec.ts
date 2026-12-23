@@ -166,6 +166,9 @@ describe('RevisarPage', () => {
     await abrir();
     expect(await afectados(2, ['Milanesa', 'Pizza'])).toEqual([['aceite', 'harina']]);
     expect(recuadro()).toContain('Se recalculan 2 platos: Milanesa y Pizza.');
+    expect(recuadro()).toContain(
+      'Si alguno queda debajo del margen objetivo, se genera una alerta.',
+    );
 
     await poner(deItem('Precio unitario', 'HARINA 000 X 25 KG'), '990');
     expect(await afectados(0, [])).toEqual([]);

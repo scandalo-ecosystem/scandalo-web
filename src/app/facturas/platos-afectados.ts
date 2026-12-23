@@ -18,7 +18,12 @@ export function textoAfectados({ total, nombres }: PlatosAfectados): string | nu
   selector: 'app-platos-afectados',
   template: `
     @if (texto(); as t) {
-      <p>{{ t }}</p>
+      <p>
+        {{ t }}
+        @if (conAlerta()) {
+          Si alguno queda debajo del margen objetivo, se genera una alerta.
+        }
+      </p>
     }
   `,
   styles: `
@@ -31,6 +36,8 @@ export function textoAfectados({ total, nombres }: PlatosAfectados): string | nu
 export class AvisoPlatos {
   private readonly servicio = inject(ServicioPlatos);
   readonly insumos = input.required<string[]>();
+  /** Suma que puede generarse una alerta de margen (AN-1, Figma 07); al anular no hace falta. */
+  readonly conAlerta = input(false);
   /** Como texto, para volver a preguntar solo si cambian los insumos y no cada vez que cambia un precio. */
   private readonly clave = computed(() => [...this.insumos()].sort().join());
 

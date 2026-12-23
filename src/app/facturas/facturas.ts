@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, debounceTime, interval, switchMap } from 'rxjs';
+import { ServicioAlertas } from '../alertas/servicio-alertas';
 import { precioEnMoneda } from '../insumos/numeros';
 import { Paginado } from '../insumos/paginado';
 import { Icono } from '../marco/icono';
@@ -40,6 +41,7 @@ const ORIGENES = {
 export class FacturasPage {
   private readonly servicio = inject(ServicioComprobantes);
   private readonly negocios = inject(ServicioNegocios);
+  private readonly alertas = inject(ServicioAlertas);
   private readonly consultas = new Subject<void>();
   private readonly textos = new Subject<void>();
 
@@ -159,8 +161,21 @@ export class FacturasPage {
     this.servicio.abrirOriginal(c.id, (texto) => this.aviso.set(texto));
   }
 
+  /** Se fue también su alerta. */
+  descartado(): void {
+    this.recargar();
+    this.alertas.actualizar();
+  }
+
   private mostrar(p: PaginaComprobantes): void {
     this.error.set(false);
+    // Terminó una lectura: hay un aviso nuevo (AN-1).
+    const termino = this.datos()?.comprobantes.some((c) => {
+      if (c.estado !== 'EN_PROCESO') return false;
+      const ahora = p.comprobantes.find((x) => x.id === c.id);
+      return ahora ? ahora.estado !== 'EN_PROCESO' : this.estado() === 'EN_PROCESO';
+    });
+    if (termino) this.alertas.actualizar();
     // Se fue el último de la página (cambió de estado): se muestra la anterior.
     if (!p.comprobantes.length && p.encontrados) {
       this.irA(Math.ceil(p.encontrados / POR_PAGINA));

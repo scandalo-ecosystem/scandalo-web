@@ -109,6 +109,13 @@ describe('FacturasPage', () => {
 
   beforeEach(() => abrir());
 
+  /** Responde lo que se haya pedido del contador de alertas y dice cuántas veces fue. */
+  const contador = () => {
+    const pedidos = http.match(`${environment.apiUrl}/alertas/sin-leer`);
+    pedidos.filter((r) => !r.cancelled).forEach((r) => r.flush({ cantidad: 1 }));
+    return pedidos.length;
+  };
+
   afterEach(() => {
     http.verify();
     vi.useRealTimers();
@@ -234,6 +241,8 @@ describe('FacturasPage', () => {
     await estable();
     expect(el.querySelector('dialog')).toBeNull();
     expect(texto()).not.toContain(motivo);
+    // Se fue también su alerta.
+    expect(contador()).toBe(1);
   });
 
   it('CP-03.2 y CP-03.3: lo que no sirve no se agrega y dice cuál es', async () => {
@@ -314,6 +323,8 @@ describe('FacturasPage', () => {
     vi.advanceTimersByTime(ESPERA_MS);
     lista({ comprobantes: [{ ...SIN_LEER, estado: 'POR_REVISAR' }], encontrados: 1 });
     expect(pagina.datos()?.comprobantes[0].estado).toBe('POR_REVISAR');
+    // AN-1: el contador de alertas se entera.
+    expect(contador()).toBeGreaterThan(0);
     vi.advanceTimersByTime(ESPERA_MS * 3);
     http.expectNone((q) => q.url === URL_API);
   });

@@ -107,5 +107,5 @@ test('el menú muestra el negocio, las secciones y el rol', async ({ page, isMob
     await expect(page).toHaveURL(/\/facturas$/);
     await menu.getByRole('link', { name: 'Reportes y alertas' }).click();
   }
-  await expect(page.getByText('Esta sección todavía no está disponible.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Reportes y alertas' })).toBeVisible();
 });
