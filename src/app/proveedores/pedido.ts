@@ -36,6 +36,7 @@ import {
   InsumoDelPedido,
   PAGOS,
   ServicioPedidos,
+  textoDiferencia,
 } from './servicio-pedidos';
 import { DetalleProveedor, ServicioProveedores } from './servicio-proveedores';
 import { UltimosPedidos } from './ultimos-pedidos';
@@ -51,7 +52,7 @@ interface Fila extends InsumoDelPedido {
 
 type Ventana = 'agregar' | 'eliminar' | 'salir' | DetalleProveedor;
 
-/** Nuevo pedido, borrador y pedido enviado (Figma 12, Manual 9.2, CU-14, CU-15). Los cálculos los hace el backend. */
+/** Nuevo pedido, borrador y pedido enviado o recibido (Figma 12, Manual 9.2, CU-14 a CU-16). Los cálculos los hace el backend. */
 @Component({
   selector: 'app-pedido',
   imports: [
@@ -109,9 +110,14 @@ export class PedidoPage {
   readonly cambiado = signal(false);
   readonly ocupado = signal<'guardar' | CanalEnvio | 'otro' | null>(null);
   readonly aviso = signal<string | null>(null);
-  readonly hecho = signal<string | null>(null);
+  /** Al llegar desde la confirmación de un comprobante, lo que se hizo. */
+  readonly hecho = signal<string | null>(
+    (this.direccion.getState() as { aviso?: string } | null)?.aviso ?? null,
+  );
   readonly ventana = signal<Ventana | null>(null);
 
+  readonly recibido = computed(() => this.pedido()?.estado === 'COMPLETADO');
+  readonly diferencia = textoDiferencia;
   readonly editable = computed(
     () => this.avanzado && (this.pedido()?.estado ?? 'BORRADOR') === 'BORRADOR',
   );
@@ -210,6 +216,8 @@ export class PedidoPage {
           cantidad: null,
           precio: i.precio ?? null,
           subtotal: null,
+          recibida: null,
+          diferencia: null,
           texto: '',
         },
       ]);
@@ -321,7 +329,7 @@ export class PedidoPage {
     return precioEnMoneda(valor, this.moneda);
   }
 
-  cantidad(valor: number | null, f: InsumoDelPedido): string {
+  cantidad(valor: number | null, f: Pick<InsumoDelPedido, 'unidad'>): string {
     return valor === null ? '—' : cantidadConUnidad(valor, f.unidad);
   }
 

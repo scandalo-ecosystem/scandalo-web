@@ -81,6 +81,8 @@ export interface Revision {
   insumos: InsumoVinculable[];
   /** No hay datos leídos: los completa el usuario (ID-4). */
   aMano: boolean;
+  /** El pedido elegido la última vez que se guardó (PP-5). */
+  pedidoId: string | null;
 }
 
 /** Los números van como texto con punto decimal. */
@@ -103,6 +105,8 @@ export interface DatosRevision {
   }[];
   /** Si la mercadería ya sumó stock con otro comprobante; se pregunta solo si hace falta (IN-4). */
   yaEntro?: boolean;
+  /** El pedido que completa, o null. */
+  pedidoId: string | null;
 }
 
 /** Quién confirmó o anuló y cuándo. */
@@ -157,6 +161,8 @@ export interface DetalleComprobante {
   precios: PrecioDeCompra[];
   /** Vacío si no movió el stock. */
   stock: StockDeCompra[];
+  /** El pedido que completó. */
+  pedido: { id: string; enviado: string } | null;
 }
 
 export interface GastoDelMes {

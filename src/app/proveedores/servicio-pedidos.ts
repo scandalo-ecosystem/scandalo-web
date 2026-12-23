@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { cantidadConUnidad } from '../insumos/numeros';
 import { Unidad } from '../insumos/servicio-insumos';
 
 export type CanalEnvio = 'WHATSAPP' | 'EMAIL';
@@ -42,6 +43,10 @@ export interface InsumoDelPedido {
   cantidad: number | null;
   precio: number | null;
   subtotal: number | null;
+  /** null hasta que llega el pedido. */
+  recibida: number | null;
+  /** Lo recibido menos lo pedido. */
+  diferencia: number | null;
 }
 
 export interface Sugerencia {
@@ -62,8 +67,18 @@ export interface DetallePedido {
   observaciones: string | null;
   creado: string;
   enviado: string | null;
+  recibido: string | null;
   total: number;
   insumos: InsumoDelPedido[];
+  /** Lo que llegó sin haberlo pedido. */
+  agregados: { id: string; nombre: string; unidad: Unidad; cantidad: number }[];
+  /** El que lo completó. */
+  comprobante: {
+    id: string;
+    tipo: 'FACTURA' | 'REMITO';
+    numero: string;
+    fecha: string;
+  } | null;
   mensaje: string;
   /** Solo si se mandó por WhatsApp. */
   enlace: string | null;
@@ -93,7 +108,27 @@ export interface ResumenPedido {
   insumos: number;
 }
 
-/** Pedidos a proveedores del negocio activo (CU-14, CU-15, PP-3, PP-4). */
+/** Enviado que todavía no llegó; `insumos` son los pedidos. */
+export interface PedidoPendiente {
+  id: string;
+  enviado: string;
+  total: number;
+  insumos: string[];
+}
+
+/** Lo que llegó de un insumo comparado con lo pedido. */
+export function textoDiferencia(i: InsumoDelPedido): string {
+  if (i.recibida === null || i.diferencia === null) return '—';
+  if (i.recibida === 0) return 'No vino';
+  if (i.diferencia === 0) return 'Completo';
+  const cuanto = cantidadConUnidad(Math.abs(i.diferencia), i.unidad);
+  const uno = Math.abs(i.diferencia) === 1;
+  return i.diferencia < 0
+    ? `${uno ? 'Faltó' : 'Faltaron'} ${cuanto}`
+    : `${uno ? 'Vino' : 'Vinieron'} ${cuanto} de más`;
+}
+
+/** Pedidos a proveedores del negocio activo (CU-14 a CU-16, PP-3 a PP-5). */
 @Injectable({ providedIn: 'root' })
 export class ServicioPedidos {
   private readonly http = inject(HttpClient);
@@ -109,6 +144,11 @@ export class ServicioPedidos {
 
   ultimos(proveedorId: string): Observable<ResumenPedido[]> {
     return this.http.get<ResumenPedido[]>(this.url, { params: { proveedorId } });
+  }
+
+  /** Los que puede completar un comprobante de ese proveedor. */
+  pendientes(proveedorId: string): Observable<PedidoPendiente[]> {
+    return this.http.get<PedidoPendiente[]>(`${this.url}/pendientes`, { params: { proveedorId } });
   }
 
   ver(id: string): Observable<DetallePedido> {

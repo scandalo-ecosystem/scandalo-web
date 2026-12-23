@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -40,7 +41,7 @@ export function bajaDeStock(s: StockDeCompra): string {
 /** Confirmación para anular un comprobante, con los precios y el stock que cambian (ID-5, CP-06). */
 @Component({
   selector: 'app-anular',
-  imports: [AvisoPlatos],
+  imports: [AvisoPlatos, DatePipe],
   template: `
     <dialog #ventana aria-labelledby="titulo-anular" (close)="cerrado.emit()">
       <h2 id="titulo-anular">¿Anular «{{ nombre() }}»?</h2>
@@ -61,6 +62,12 @@ export function bajaDeStock(s: StockDeCompra): string {
             <li>{{ b }}</li>
           }
         </ul>
+      }
+      @if (pedido(); as p) {
+        <p>
+          El pedido del {{ p.enviado | date: 'dd/MM/yyyy' }} vuelve a «Enviado» y se borra lo
+          recibido.
+        </p>
       }
       <p class="ayuda">
         El comprobante queda en la lista como «Anulado». No se puede deshacer; si hace falta, lo
@@ -107,6 +114,7 @@ export class Anular {
   readonly precios = input.required<PrecioDeCompra[]>();
   readonly stock = input.required<StockDeCompra[]>();
   readonly moneda = input.required<string>();
+  readonly pedido = input<{ enviado: string } | null>(null);
   readonly hecho = output<void>();
   readonly cerrado = output<void>();
   readonly trabajando = signal(false);

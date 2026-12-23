@@ -156,6 +156,10 @@ select {
   }
 }
 
+.pedido {
+  margin-bottom: 1.2rem;
+}
+
 .duda :is(input, select) {
   background: var(--ambar-suave);
   border-color: var(--ambar-borde);

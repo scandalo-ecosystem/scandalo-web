@@ -142,6 +142,10 @@ textarea {
   }
 }
 
+.recibido .fila {
+  grid-template-columns: minmax(0, 1fr) 6rem 6rem 11rem;
+}
+
 .titulos .fila {
   font-size: 0.78rem;
   font-weight: 600;
@@ -169,6 +173,11 @@ textarea {
 
 .bajo {
   color: var(--error);
+  font-weight: 600;
+}
+
+.mas {
+  color: var(--ambar);
   font-weight: 600;
 }
 
@@ -363,12 +372,14 @@ app-plan-avanzado {
     display: none;
   }
 
-  .fila {
+  .fila,
+  .recibido .fila {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.4rem 0.8rem;
   }
 
-  .nombre {
+  .nombre,
+  .diferencia {
     grid-column: 1 / -1;
   }
 

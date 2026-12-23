@@ -16,6 +16,15 @@
     <p class="suave">
       Enviado el {{ pedido()!.enviado | date: 'dd/MM/yyyy, HH:mm' }} por
       {{ c === 'EMAIL' ? 'correo' : 'WhatsApp' }}.
+      @if (pedido()!.recibido; as r) {
+        Recibido el {{ r | date: 'dd/MM/yyyy' }}
+        @if (pedido()!.comprobante; as k) {
+          con
+          <a class="enlace" [routerLink]="['/facturas', k.id]"
+            >{{ k.tipo === 'FACTURA' ? 'la factura' : 'el remito' }} {{ k.numero }}</a
+          >.
+        }
+      }
     </p>
   }
 </header>
@@ -111,7 +120,48 @@
 
       @if (proveedor() || filas().length) {
         <h2>{{ editable() ? 'Insumos a reponer' : 'Insumos' }}</h2>
-        @if (filas().length) {
+        @if (recibido()) {
+          <div role="table" aria-label="Insumos del pedido" class="tabla recibido">
+            <div role="rowgroup" class="titulos">
+              <div role="row" class="fila">
+                <span role="columnheader">Insumo</span>
+                <span role="columnheader">Pedido</span>
+                <span role="columnheader">Recibido</span>
+                <span role="columnheader">Diferencia</span>
+              </div>
+            </div>
+            <div role="rowgroup">
+              @for (f of filas(); track f.id) {
+                <div role="row" class="fila">
+                  <strong role="cell" class="nombre">{{ f.nombre }}</strong>
+                  <span role="cell"
+                    ><span class="chica">Pedido: </span>{{ cantidad(f.cantidad, f) }}</span
+                  >
+                  <span role="cell"
+                    ><span class="chica">Recibido: </span>{{ cantidad(f.recibida, f) }}</span
+                  >
+                  <span
+                    role="cell"
+                    class="diferencia"
+                    [class.bajo]="(f.diferencia ?? 0) < 0"
+                    [class.mas]="(f.diferencia ?? 0) > 0"
+                    >{{ diferencia(f) }}</span
+                  >
+                </div>
+              }
+              @for (a of pedido()!.agregados; track a.id) {
+                <div role="row" class="fila">
+                  <strong role="cell" class="nombre">{{ a.nombre }}</strong>
+                  <span role="cell"><span class="chica">Pedido: </span>—</span>
+                  <span role="cell"
+                    ><span class="chica">Recibido: </span>{{ cantidad(a.cantidad, a) }}</span
+                  >
+                  <span role="cell" class="diferencia mas">No lo habías pedido</span>
+                </div>
+              }
+            </div>
+          </div>
+        } @else if (filas().length) {
           <div role="table" aria-label="Insumos del pedido" class="tabla">
             <div role="rowgroup" class="titulos">
               <div role="row" class="fila">

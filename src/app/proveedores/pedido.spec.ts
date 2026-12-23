@@ -7,7 +7,7 @@ import { environment } from '../../environments/environment';
 import { CANTIDAD_INVALIDA } from '../insumos/errores';
 import { Plan, ServicioNegocios } from '../negocios/servicio-negocios';
 import { NO_EXISTE, PedidoPage, SIN_INSUMOS } from './pedido';
-import { DetallePedido, InsumoDelPedido, Sugerencia } from './servicio-pedidos';
+import { DetallePedido, InsumoDelPedido, Sugerencia, textoDiferencia } from './servicio-pedidos';
 
 const API = environment.apiUrl;
 const URL = `${API}/pedidos`;
@@ -29,6 +29,8 @@ const QUESO: InsumoDelPedido = {
   cantidad: 12,
   precio: 6330,
   subtotal: 75960,
+  recibida: null,
+  diferencia: null,
 };
 const RICOTA = { ...QUESO, id: 'r', nombre: 'Ricota', stock: null, elegido: false, cantidad: null };
 const SUGERENCIA: Sugerencia = { proveedor: SUR, insumos: [QUESO, RICOTA], sinRecibir: null };
@@ -44,7 +46,10 @@ const PEDIDO: DetallePedido = {
   creado: '2026-12-23T12:00:00Z',
   enviado: null,
   total: 75960,
+  recibido: null,
   insumos: [QUESO, RICOTA],
+  agregados: [],
+  comprobante: null,
   mensaje: 'Hola, 12 kg',
   enlace: null,
 };
@@ -337,6 +342,44 @@ describe('PedidoPage', () => {
     expect(texto()).toContain('Queso mozzarella');
     expect(texto()).toMatch(/\$\s75\.960/);
     expect(boton('No lo mandé')).toBeUndefined();
+  });
+
+  it('PP-5: uno recibido muestra las diferencias y el comprobante, en cualquier plan', async () => {
+    await abrir('/pedidos/p1', 'BASICO');
+    await responder('GET', '/p1', {
+      ...ENVIADO,
+      estado: 'COMPLETADO',
+      recibido: '2026-12-24T13:00:00Z',
+      insumos: [
+        { ...QUESO, recibida: 10, diferencia: -2 },
+        { ...QUESO, id: 'r', nombre: 'Ricota', cantidad: 3, recibida: 0, diferencia: -3 },
+      ],
+      agregados: [{ id: 'c', nombre: 'Crema', unidad: 'L', cantidad: 1.5 }],
+      comprobante: { id: 'c9', tipo: 'REMITO', numero: 'R-1', fecha: '2026-12-24' },
+    });
+    expect(texto()).toContain('Recibido el 24/12/2026 con el remito R-1');
+    expect(el.querySelector('a[href="/facturas/c9"]')).not.toBeNull();
+    const filas = [...el.querySelectorAll('.recibido [role=row]')].map((f) =>
+      [...f.children].map((c) => c.textContent!.replace(/\s+/g, ' ').trim()).join(' '),
+    );
+    expect(filas.slice(1)).toEqual([
+      'Queso mozzarella Pedido: 12 kg Recibido: 10 kg Faltaron 2 kg',
+      'Ricota Pedido: 3 kg Recibido: 0 kg No vino',
+      'Crema Pedido: — Recibido: 1,5 L No lo habías pedido',
+    ]);
+    expect(texto()).not.toContain('Abrir WhatsApp de nuevo');
+  });
+
+  it('PP-5: dice la diferencia con palabras', () => {
+    const con = (recibida: number | null, diferencia: number | null) =>
+      textoDiferencia({ ...QUESO, recibida, diferencia });
+    expect([con(null, null), con(12, 0), con(11, -1), con(13, 1), con(14.5, 2.5)]).toEqual([
+      '—',
+      'Completo',
+      'Faltó 1\u00a0kg',
+      'Vino 1\u00a0kg de más',
+      'Vinieron 2,5\u00a0kg de más',
+    ]);
   });
 
   it('un pedido que no existe lo dice', async () => {

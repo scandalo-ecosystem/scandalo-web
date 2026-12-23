@@ -66,6 +66,16 @@
             </dd>
           </div>
         }
+        @if (d.pedido; as p) {
+          <div class="ancho">
+            <dt>Pedido</dt>
+            <dd>
+              <a [routerLink]="['/proveedores/pedidos', p.id]"
+                >Pedido del {{ p.enviado | date: 'dd/MM/yyyy' }}</a
+              >
+            </dd>
+          </div>
+        }
         @if (d.anulado; as a) {
           <div class="ancho">
             <dt>Anulado</dt>
@@ -144,6 +154,7 @@
       [nombre]="nombre()"
       [precios]="d.precios"
       [stock]="d.stock"
+      [pedido]="d.pedido"
       [moneda]="moneda()"
       (hecho)="anulado()"
       (cerrado)="anulando.set(false)"
