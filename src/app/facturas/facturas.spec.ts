@@ -39,10 +39,12 @@ const LEIDA: Comprobante = {
   origen: 'PDF',
 };
 const GASTO: GastoDelMes = {
-  total: 1000,
+  total: 1250,
+  otrosConceptos: 250,
+  porcentajeOtrosConceptos: 20,
   partes: [
-    { categoria: 'DESPENSA', monto: 600, porcentaje: 60 },
-    { categoria: 'LACTEOS', monto: 400, porcentaje: 40 },
+    { categoria: 'DESPENSA', monto: 600, porcentaje: 48 },
+    { categoria: 'LACTEOS', monto: 400, porcentaje: 32 },
   ],
 };
 const PAGINA: PaginaComprobantes = { comprobantes: [SIN_LEER, LEIDA], encontrados: 2 };
@@ -130,9 +132,11 @@ describe('FacturasPage', () => {
     await estable();
     const panel = el.querySelector('app-gasto')!;
     const renglones = [...panel.querySelectorAll('li')].map((l) => l.textContent?.trim());
-    expect(renglones[0]).toMatch(/Despensa: \$\s?600 \(60%\)/);
-    expect(renglones[1]).toMatch(/Lácteos: \$\s?400 \(40%\)/);
-    expect(panel.querySelectorAll('circle')).toHaveLength(2);
+    expect(renglones[0]).toMatch(/Almacén: \$\s?600 \(48%\)/);
+    expect(renglones[1]).toMatch(/Lácteos: \$\s?400 \(32%\)/);
+    expect(renglones[2]).toMatch(/IVA y otros conceptos: \$\s?250 \(20%\)/);
+    expect(panel.querySelectorAll('circle')).toHaveLength(3);
+    expect(panel.textContent).toMatch(/Total facturado:\s+\$\s?1\.250/);
   });
 
   it('ID-5: filtra por fecha y proveedor, y avisa si las fechas están al revés', async () => {

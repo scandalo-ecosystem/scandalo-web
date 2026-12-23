@@ -2,14 +2,15 @@ import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError } from 'rxjs';
 import { precioEnMoneda } from '../insumos/numeros';
-import { NOMBRE_CATEGORIA } from '../insumos/servicio-insumos';
+import { nombreCategoria } from '../insumos/servicio-insumos';
 import { Rosca } from '../marco/rosca';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { ServicioComprobantes } from './servicio-comprobantes';
 
-/** De mayor a menor gasto; validados para daltonismo. El gris queda para «Otros». */
-const COLORES = ['var(--grafico-verde)', 'var(--grafico-ambar)', 'var(--grafico-rojo)'];
+/** De mayor a menor gasto. «Otros» y los impuestos van en gris: no son una categoría. */
+const COLORES = [1, 2, 3, 4, 5, 6].map((n) => `var(--serie-${n})`);
 const GRIS = 'var(--grafico-gris)';
+const GRIS_FUERTE = 'var(--grafico-trazo)';
 
 /** Gasto del mes por categoría (Figma 06, ID-5). Si no carga, el panel no aparece. */
 @Component({
@@ -19,7 +20,7 @@ const GRIS = 'var(--grafico-gris)';
     @if (datos(); as d) {
       <section aria-labelledby="titulo-gasto">
         <h2 id="titulo-gasto">Gasto por categoría (este mes)</h2>
-        @if (d.partes.length) {
+        @if (d.total || d.partes.length) {
           <div class="circular">
             <app-rosca [partes]="partes()" />
             <ul>
@@ -31,7 +32,13 @@ const GRIS = 'var(--grafico-gris)';
               }
             </ul>
           </div>
-          <p>Total: {{ importe(d.total) }}. Según los ítems, sin otros impuestos.</p>
+          <p class="total">
+            Total facturado: <strong>{{ importe(d.total) }}</strong>
+          </p>
+          @if (d.otrosConceptos < 0) {
+            <p>Incluye {{ importe(-d.otrosConceptos) }} de descuentos.</p>
+          }
+          <p>Suma de las facturas confirmadas con fecha de este mes.</p>
         } @else {
           <p>Todavía no hay facturas confirmadas con fecha de este mes.</p>
         }
@@ -74,6 +81,10 @@ const GRIS = 'var(--grafico-gris)';
       height: 0.7rem;
       border-radius: 50%;
     }
+    .total {
+      font-size: 1rem;
+      color: var(--texto);
+    }
     p {
       margin: 0;
       font-size: 0.88rem;
@@ -90,14 +101,25 @@ export class Gasto {
       .pipe(catchError(() => EMPTY)),
   );
 
-  readonly partes = computed(() =>
-    (this.datos()?.partes ?? []).map((p, i) => ({
-      nombre: NOMBRE_CATEGORIA[p.categoria],
+  readonly partes = computed(() => {
+    const d = this.datos();
+    if (!d) return [];
+    const partes = d.partes.map((p, i) => ({
+      nombre: nombreCategoria(p.categoria),
       color: p.categoria === 'OTROS' ? GRIS : COLORES[i],
       valor: p.monto,
       porcentaje: p.porcentaje,
-    })),
-  );
+    }));
+    if (d.otrosConceptos > 0) {
+      partes.push({
+        nombre: 'IVA y otros conceptos',
+        color: GRIS_FUERTE,
+        valor: d.otrosConceptos,
+        porcentaje: d.porcentajeOtrosConceptos,
+      });
+    }
+    return partes;
+  });
 
   importe(monto: number): string {
     return precioEnMoneda(monto, this.negocios.activo()?.moneda ?? 'ARS');

@@ -15,6 +15,7 @@ import {
   PRECIO_INVALIDO,
   STOCK_INVALIDO,
 } from './errores';
+import { FALTA_CATEGORIA } from './formulario-insumo';
 import { InsumosPage } from './insumos';
 import { paginasVisibles } from './paginado';
 import { Insumo, ResumenInsumos } from './servicio-insumos';
@@ -92,9 +93,11 @@ describe('InsumosPage', () => {
   }
 
   const resumenes = () => http.match(`${URL}/resumen`);
+  const propias = () => http.match(`${URL}/categorias`);
 
   afterEach(() => {
     resumenes();
+    propias();
     http?.verify();
     el?.remove();
   });
@@ -246,6 +249,57 @@ describe('InsumosPage', () => {
     await estable();
     expect(ventana()).toBeNull();
     await responder([PEREJIL]);
+  });
+
+  it('crea una categoría propia y la ofrece en el filtro (IN-1)', async () => {
+    await abrir();
+    await responder([]);
+    propias().forEach((r) => r.flush(['Frutos secos']));
+    await estable();
+    const opciones = () =>
+      [...el.querySelectorAll('[aria-label="Categoría"] option')].map((o) => o.textContent?.trim());
+    expect(opciones()).toContain('Especias y condimentos');
+    expect(opciones().slice(-2)).toEqual(['Frutos secos', 'Otros']);
+
+    await tocar('Nuevo insumo');
+    propias().forEach((r) => r.flush(['Frutos secos']));
+    await estable();
+    expect(el.querySelector('#nueva-categoria')).toBeNull();
+    await escribir('nombre', 'Servilletas');
+    await escribir('unidad', 'UNIDAD');
+    await escribir('categoria', '+');
+    await tocar('Guardar');
+    expect(avisos()).toEqual([FALTA_CATEGORIA]);
+    await escribir('nueva-categoria', ' Descartables ');
+    await tocar('Guardar');
+    const alta = http.expectOne({ url: URL, method: 'POST' });
+    expect(alta.request.body).toMatchObject({ categoria: 'Descartables' });
+    alta.flush({ id: 'i9' });
+    await responder([{ ...PEREJIL, categoria: 'Descartables' }]);
+    propias().forEach((r) => r.flush(['Descartables', 'Frutos secos']));
+    await estable();
+    expect(el.querySelector('.renglones .etiqueta')?.textContent).toBe('Descartables');
+    expect(opciones()).toContain('Descartables');
+  });
+
+  it('al editar conserva la categoría propia, y si dejó de existir saca el filtro', async () => {
+    await abrir();
+    const nuez = { ...PEREJIL, nombre: 'Nuez', categoria: 'Frutos secos' };
+    await responder([nuez]);
+    propias().forEach((r) => r.flush(['Frutos secos']));
+    fixture.componentInstance.filtrar('Frutos secos');
+    await responder([nuez]);
+    await accion('Nuez', 'Editar');
+    // Sin la lista de propias, la del insumo está igual.
+    expect(el.querySelector<HTMLSelectElement>('#categoria')!.value).toBe('Frutos secos');
+    propias().forEach((r) => r.error(new ProgressEvent('error')));
+    await escribir('categoria', 'VERDURAS');
+    await tocar('Guardar');
+    http.expectOne({ url: `${URL}/i2`, method: 'PUT' }).flush(null, VACIO);
+    lista().flush({ insumos: [], total: 0 });
+    propias().forEach((r) => r.flush([]));
+    const req = await responder([nuez]);
+    expect(req.request.params.get('categoria')).toBe('');
   });
 
   it('muestra el nombre repetido en su casillero y deja corregirlo', async () => {

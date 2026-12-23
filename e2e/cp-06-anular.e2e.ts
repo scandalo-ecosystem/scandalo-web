@@ -55,13 +55,15 @@ async function entrar(page: Page) {
       case '/gasto':
         return r.fulfill({
           json: {
-            total: 2458000,
+            total: 2890000,
             partes: [
-              { categoria: 'DESPENSA', monto: 1284000, porcentaje: 52 },
-              { categoria: 'LACTEOS', monto: 458000, porcentaje: 19 },
-              { categoria: 'CARNES', monto: 320000, porcentaje: 13 },
-              { categoria: 'OTROS', monto: 396000, porcentaje: 16 },
+              { categoria: 'DESPENSA', monto: 1284000, porcentaje: 44 },
+              { categoria: 'LACTEOS', monto: 458000, porcentaje: 16 },
+              { categoria: 'CARNES', monto: 320000, porcentaje: 11 },
+              { categoria: 'OTROS', monto: 396000, porcentaje: 14 },
             ],
+            otrosConceptos: 432000,
+            porcentajeOtrosConceptos: 15,
           },
         });
       case '/proveedores':
@@ -177,8 +179,10 @@ test('ID-5: el gasto del mes se ve en la computadora', async ({ page, isMobile }
     await expect(panel).toBeHidden();
     return;
   }
-  await expect(panel.getByText(/Despensa: \$\s?1\.284\.000 \(52%\)/)).toBeVisible();
+  await expect(panel.getByText(/Almacén: \$\s?1\.284\.000 \(44%\)/)).toBeVisible();
   expect((await panel.locator('app-rosca').boundingBox())!.width).toBeGreaterThan(100);
-  await expect(panel.getByText(/Otros: \$\s?396\.000 \(16%\)/)).toBeVisible();
+  await expect(panel.getByText(/Otros: \$\s?396\.000 \(14%\)/)).toBeVisible();
+  await expect(panel.getByText(/IVA y otros conceptos: \$\s?432\.000 \(15%\)/)).toBeVisible();
+  await expect(panel.getByText(/Total facturado: \$\s?2\.890\.000/)).toBeVisible();
   await sinDesborde(page);
 });

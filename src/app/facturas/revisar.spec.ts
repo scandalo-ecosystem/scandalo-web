@@ -365,6 +365,7 @@ describe('RevisarPage', () => {
   it('crea el insumo con el nombre y la unidad del ítem y lo vincula', async () => {
     await abrir();
     await tocar('Crear insumo para SAL FINA 500 G');
+    http.expectOne(`${API}/ingredientes/categorias`).flush([]);
     expect(campo('#nombre').value).toBe('Sal fina');
     expect(campo('#unidad').value).toBe('KG');
     await tocar('Guardar');

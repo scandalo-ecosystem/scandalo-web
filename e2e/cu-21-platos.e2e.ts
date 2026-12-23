@@ -121,6 +121,7 @@ async function entrar(page: Page, rol = 'DUENO') {
     json(r, [{ id: 'n1', nombre: 'Donato', moneda: 'ARS', plan: 'BASICO', rol }]),
   );
   await page.route(/:8080\/ingredientes/, (r) => {
+    if (r.request().url().endsWith('/categorias')) return json(r, []);
     const buscar = new URL(r.request().url()).searchParams.get('buscar')!.toLowerCase();
     const insumos = INSUMOS.filter((i) => i.nombre.toLowerCase().includes(buscar));
     return json(r, { insumos, total: insumos.length });

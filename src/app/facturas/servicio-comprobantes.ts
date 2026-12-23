@@ -146,8 +146,12 @@ export interface DetalleComprobante {
 }
 
 export interface GastoDelMes {
+  /** Lo que suman los totales de las facturas confirmadas del mes. */
   total: number;
   partes: { categoria: string; monto: number; porcentaje: number }[];
+  /** Impuestos y lo que no es de ningún insumo; negativo si las facturas tienen descuentos. */
+  otrosConceptos: number;
+  porcentajeOtrosConceptos: number;
 }
 
 /** Las fechas van como «2026-01-31»; vacío no filtra. */

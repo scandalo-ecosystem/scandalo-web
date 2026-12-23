@@ -11,10 +11,10 @@ import { precioEnMoneda } from './numeros';
 import { Paginado } from './paginado';
 import {
   Historial,
-  NOMBRE_CATEGORIA,
   NOMBRE_UNIDAD,
   RenglonHistorial,
   ServicioInsumos,
+  nombreCategoria,
 } from './servicio-insumos';
 import { Variacion } from './variacion';
 
@@ -40,7 +40,7 @@ export class HistorialPage {
   readonly moneda = computed(() => this.negocios.activo()?.moneda ?? 'ARS');
   readonly detalle = computed(() => {
     const h = this.historial();
-    return h ? `${NOMBRE_CATEGORIA[h.categoria]} · por ${NOMBRE_UNIDAD[h.unidad]}` : '';
+    return h ? `${nombreCategoria(h.categoria)} · por ${NOMBRE_UNIDAD[h.unidad]}` : '';
   });
 
   constructor() {

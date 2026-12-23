@@ -50,6 +50,12 @@ async function abrir(page: Page, cantidad: number, rol = 'DUENO') {
         mayores: [],
       });
     }
+    if (id === 'categorias') {
+      const base = /^[A-Z]+$/;
+      return json(route, [
+        ...new Set(insumos.map((i) => i.categoria).filter((c) => !base.test(c))),
+      ]);
+    }
     if (req.method() === 'GET') {
       const q = url.searchParams;
       const tamano = Number(q.get('tamano'));

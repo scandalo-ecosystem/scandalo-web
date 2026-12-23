@@ -12,14 +12,14 @@ import { Paginado } from './paginado';
 import { Precios } from './precios';
 import { ResumenDeInsumos } from './resumen';
 import {
-  CATEGORIAS,
   Insumo,
-  NOMBRE_CATEGORIA,
   NOMBRE_UNIDAD,
   POR_PAGINA,
   PaginaInsumos,
   ResumenInsumos,
   ServicioInsumos,
+  conPropias,
+  nombreCategoria,
 } from './servicio-insumos';
 import { Evolucion, Variacion } from './variacion';
 
@@ -57,8 +57,9 @@ export class InsumosPage {
   private readonly textos = new Subject<void>();
   private readonly resumenes = new Subject<void>();
 
-  readonly categorias = CATEGORIAS;
-  readonly nombreCategoria = NOMBRE_CATEGORIA;
+  private readonly propias = signal<string[]>([]);
+  readonly categorias = computed(() => conPropias(this.propias()));
+  readonly nombreCategoria = nombreCategoria;
   readonly nombreUnidad = NOMBRE_UNIDAD;
 
   readonly buscar = signal('');
@@ -118,6 +119,17 @@ export class InsumosPage {
   /** Lista y resumen, al abrir y después de cada cambio. */
   actualizar(): void {
     this.recargar();
+    this.servicio.categoriasPropias().subscribe({
+      next: (propias) => {
+        this.propias.set(propias);
+        // Se borró el último insumo de la categoría elegida: ya no existe.
+        if (!this.categorias().some((c) => c.valor === this.categoria()) && this.categoria()) {
+          this.filtrar('');
+        }
+      },
+      // Sin las propias, el filtro sirve igual con las de base.
+      error: () => undefined,
+    });
     if (this.puedeGestionar()) this.resumenes.next();
   }
 
