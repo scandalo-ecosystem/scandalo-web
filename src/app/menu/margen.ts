@@ -22,10 +22,10 @@ export const COMPARACION: Record<Nivel, string> = {
       color: var(--texto);
     }
     .EN_RANGO {
-      color: #0b6b25;
+      color: var(--exito);
     }
     .BAJO {
-      color: #b84300;
+      color: var(--naranja-texto);
     }
     .CRITICO {
       color: var(--error);

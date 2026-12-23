@@ -46,7 +46,7 @@ header {
   height: 6.4rem;
   overflow: hidden;
   font-size: 1.6rem;
-  color: #b84300;
+  color: var(--naranja-texto);
   background: var(--durazno);
   border-radius: 14px;
 
@@ -82,7 +82,7 @@ button {
   min-height: 2.2rem;
   padding: 0;
   font-size: 0.9rem;
-  color: #b84300;
+  color: var(--naranja-texto);
   text-decoration: underline;
   background: none;
   border: none;
@@ -106,13 +106,13 @@ button {
   padding: 0 1.5rem;
   font-weight: 600;
   color: var(--texto);
-  background: #fff;
+  background: var(--superficie);
   border: 1px solid var(--borde);
   border-radius: var(--radio);
 
   &.principal {
     color: #fff;
-    background: var(--naranja);
+    background: var(--naranja-boton);
     border-color: transparent;
   }
 }
@@ -121,19 +121,19 @@ button {
   margin: 1rem 0;
   padding: 0.8rem 1rem;
   line-height: 1.5;
-  color: #5f3c00;
-  background: #fdf0c4;
+  color: var(--ambar-oscuro);
+  background: var(--ambar-fondo);
   border-radius: 10px;
   overflow-wrap: anywhere;
 
   &.mala {
     color: var(--error);
-    background: #fdecea;
+    background: var(--error-fondo);
   }
 
   &.buena {
-    color: #0b6b25;
-    background: #e4f3e6;
+    color: var(--exito);
+    background: var(--exito-fondo);
   }
 
   &:empty {
@@ -168,7 +168,7 @@ button {
 .panel {
   min-width: 0;
   padding: 1.3rem;
-  background: #faf9f8;
+  background: var(--superficie-suave);
   border-radius: 16px;
 }
 
@@ -244,7 +244,7 @@ select {
   padding: 0.4rem 0.7rem;
   font: inherit;
   color: inherit;
-  background: #fff;
+  background: var(--superficie);
   border: 1px solid var(--borde);
   border-radius: var(--radio);
 
@@ -255,7 +255,7 @@ select {
 
   &:read-only:not(select, [type='checkbox']) {
     color: var(--texto-suave);
-    background: #f1efed;
+    background: var(--superficie-tenue);
   }
 
   &[aria-invalid='true'] {
@@ -294,7 +294,7 @@ select {
   min-height: 2.6rem;
   padding: 0 1.1rem;
   font-weight: 600;
-  color: #b84300;
+  color: var(--naranja-texto);
   background: var(--durazno);
   border: none;
   border-radius: var(--radio);
@@ -309,12 +309,12 @@ select {
   gap: 0.3rem 0.6rem;
   margin-bottom: 0.5rem;
   padding: 0.6rem 0.7rem;
-  background: #fff;
+  background: var(--superficie);
   border-radius: 10px;
   overflow-wrap: anywhere;
 
   &.falta {
-    background: #fdf6d8;
+    background: var(--ambar-suave);
   }
 
   :is(input, select) {
@@ -346,7 +346,7 @@ select {
   height: 0.4rem;
   margin-bottom: 0.2rem;
   overflow: hidden;
-  background: #e4e1de;
+  background: var(--pista);
   border-radius: 999px;
 
   span {
@@ -405,7 +405,7 @@ select {
   .renglon {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: end;
-    border: 1px solid #ebe7e4;
+    border: 1px solid var(--separador);
 
     [data-titulo]::before {
       content: attr(data-titulo);

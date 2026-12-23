@@ -49,7 +49,7 @@ import { ConsultaPlatos, PanelesDeMargen, ServicioPlatos } from './servicio-plat
     section {
       min-width: 0;
       padding: 1.2rem 1.2rem 0.5rem;
-      background: #faf9f8;
+      background: var(--superficie-suave);
       border-radius: 16px;
     }
     h2 {
@@ -81,7 +81,7 @@ import { ConsultaPlatos, PanelesDeMargen, ServicioPlatos } from './servicio-plat
       width: 2rem;
       height: 2rem;
       overflow: hidden;
-      color: #b84300;
+      color: var(--naranja-texto);
       background: var(--durazno);
       border-radius: 50%;
     }
@@ -97,7 +97,7 @@ import { ConsultaPlatos, PanelesDeMargen, ServicioPlatos } from './servicio-plat
       font: inherit;
       font-size: 0.9rem;
       font-weight: 600;
-      color: #b84300;
+      color: var(--naranja-texto);
       background: none;
       border: none;
       border-top: 1px solid var(--borde);

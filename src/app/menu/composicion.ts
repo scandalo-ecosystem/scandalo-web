@@ -4,8 +4,13 @@ import { porcentaje } from './porcentaje';
 import { ItemCosteado } from './servicio-platos';
 
 /** Los que más pesan, en este orden; validados para daltonismo. El gris queda para «Otros». */
-const COLORES = ['#0d7fa8', '#e8590c', '#5fbf7f', '#c98500'];
-const GRIS = '#c9c5c1';
+const COLORES = [
+  'var(--grafico-azul)',
+  'var(--grafico-naranja)',
+  'var(--grafico-verde)',
+  'var(--grafico-ambar)',
+];
+const GRIS = 'var(--grafico-gris)';
 
 /** Qué insumos pesan más en el costo del plato (Figma 10, Manual 8.2). */
 @Component({

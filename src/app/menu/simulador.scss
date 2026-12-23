@@ -24,7 +24,7 @@ p {
 }
 
 .listo {
-  color: #0b6b25;
+  color: var(--exito);
 }
 
 label {
@@ -40,7 +40,7 @@ input {
   padding: 0.4rem 0.7rem;
   font: inherit;
   color: inherit;
-  background: #fff;
+  background: var(--superficie);
   border: 1px solid var(--borde);
   border-radius: var(--radio);
 
@@ -68,7 +68,7 @@ button {
   min-height: 2.2rem;
   padding: 0;
   font-size: 0.9rem;
-  color: #b84300;
+  color: var(--naranja-texto);
   text-decoration: underline;
   background: none;
   border: none;
@@ -83,7 +83,7 @@ button {
   margin-top: 0.7rem;
   padding: 0.8rem 0.9rem;
   font-size: 0.9rem;
-  background: #fff;
+  background: var(--superficie);
   border-radius: 10px;
 
   > :first-child:not(:nth-last-child(2)) {
