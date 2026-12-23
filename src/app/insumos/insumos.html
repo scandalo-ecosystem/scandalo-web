@@ -39,6 +39,16 @@
           Ver todos los insumos
         </button>
       }
+      @if (avanzado()) {
+        <button
+          type="button"
+          class="filtro"
+          [attr.aria-pressed]="soloBajos()"
+          (click)="alternarBajos()"
+        >
+          Stock bajo
+        </button>
+      }
       <select #filtro aria-label="Categoría" [value]="categoria()" (change)="filtrar(filtro.value)">
         <option value="">Todas las categorías</option>
         @for (c of categorias(); track c.valor) {
@@ -65,6 +75,9 @@
       </div>
     </div>
 
+    @if (aviso(); as a) {
+      <p class="hecho" role="status">{{ a }}</p>
+    }
     @if (error()) {
       <p class="vacio" role="alert">
         No pudimos cargar tus insumos.
@@ -75,6 +88,8 @@
         <div class="vacio" role="status">
           @if (filtrando()) {
             No encontramos insumos con esa búsqueda.
+          } @else if (soloBajos()) {
+            Ningún insumo está debajo de su mínimo.
           } @else if (soloAumentos()) {
             Ningún insumo aumentó en los últimos 30 días.
           } @else {
@@ -95,21 +110,38 @@
         <!-- Una sola lista: con columnas o en tarjetas (cuadrícula y celular). -->
         <div class="listado" [class.cuadricula]="cuadricula()" role="table" aria-label="Insumos">
           <div role="rowgroup" class="titulos">
-            <div role="row" class="renglon" [class.sin-costos]="!puedeGestionar()">
+            <div
+              role="row"
+              class="renglon"
+              [class.sin-costos]="!puedeGestionar()"
+              [class.con-stock]="d.conStock"
+              [class.con-menu]="conMenu()"
+            >
               <span role="columnheader">Insumo</span>
               <span role="columnheader">Categoría</span>
               <span role="columnheader">Unidad</span>
+              @if (d.conStock) {
+                <span role="columnheader">Stock</span>
+              }
               @if (puedeGestionar()) {
                 <span role="columnheader">Precio actual</span>
                 <span role="columnheader">Variación</span>
                 <span role="columnheader">Última act.</span>
+              }
+              @if (conMenu()) {
                 <span role="columnheader" aria-label="Acciones">Acc.</span>
               }
             </div>
           </div>
           <div role="rowgroup" class="renglones">
             @for (i of d.insumos; track i.id) {
-              <div role="row" class="renglon" [class.sin-costos]="!puedeGestionar()">
+              <div
+                role="row"
+                class="renglon"
+                [class.sin-costos]="!puedeGestionar()"
+                [class.con-stock]="d.conStock"
+                [class.con-menu]="conMenu()"
+              >
                 <strong role="cell" class="nombre">
                   @if (puedeGestionar()) {
                     <a [routerLink]="['/insumos', i.id]">{{ i.nombre }}</a>
@@ -121,6 +153,21 @@
                   ><span class="etiqueta">{{ nombreCategoria(i.categoria) }}</span></span
                 >
                 <span role="cell" class="unidad">{{ nombreUnidad[i.unidad] }}</span>
+                @if (d.conStock) {
+                  <span
+                    role="cell"
+                    class="stock"
+                    [class.sin]="!i.stock"
+                    [class.mal]="i.stock && (i.stock.bajo || i.stock.cantidad < 0)"
+                  >
+                    {{ stock(i) }}
+                    @if (i.stock && i.stock.cantidad < 0) {
+                      <small>Revisá el stock: quedó en negativo.</small>
+                    } @else if (i.stock?.bajo) {
+                      <small>Stock bajo</small>
+                    }
+                  </span>
+                }
                 @if (puedeGestionar()) {
                   <span role="cell" class="precio" [class.sin]="!i.precio">{{ precio(i) }}</span>
                   <span role="cell" class="variacion">
@@ -130,6 +177,8 @@
                   <span role="cell" class="fecha">{{
                     i.actualizado ? (i.actualizado | date: 'dd/MM/yyyy') : '—'
                   }}</span>
+                }
+                @if (conMenu()) {
                   <span role="cell" class="menu-fila">
                     <button
                       #puntos
@@ -143,18 +192,36 @@
                     </button>
                     @if (menu() === i.id) {
                       <span class="opciones">
-                        <button
-                          type="button"
-                          (click)="abrir({ tipo: 'formulario', insumo: i }, puntos)"
-                        >
-                          Editar
-                        </button>
-                        <button
-                          type="button"
-                          (click)="abrir({ tipo: 'eliminar', insumo: i }, puntos)"
-                        >
-                          Eliminar
-                        </button>
+                        @if (avanzado()) {
+                          <button
+                            type="button"
+                            (click)="abrir({ tipo: 'ajuste', insumo: i, ajuste: 'MERMA' }, puntos)"
+                          >
+                            Registrar merma
+                          </button>
+                          <button
+                            type="button"
+                            (click)="
+                              abrir({ tipo: 'ajuste', insumo: i, ajuste: 'RECUENTO' }, puntos)
+                            "
+                          >
+                            Hacer recuento
+                          </button>
+                        }
+                        @if (puedeGestionar()) {
+                          <button
+                            type="button"
+                            (click)="abrir({ tipo: 'formulario', insumo: i }, puntos)"
+                          >
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            (click)="abrir({ tipo: 'eliminar', insumo: i }, puntos)"
+                          >
+                            Eliminar
+                          </button>
+                        }
                       </span>
                     }
                   </span>
@@ -237,6 +304,15 @@
       <app-eliminar-insumo
         [insumo]="v.insumo"
         (eliminado)="actualizar()"
+        (cerrado)="ventana.set(null)"
+      />
+    }
+    @case ('ajuste') {
+      <app-ajuste-stock
+        [insumo]="v.insumo"
+        [tipo]="v.ajuste"
+        (guardado)="ajustado($event)"
+        (desactualizado)="recargar()"
         (cerrado)="ventana.set(null)"
       />
     }

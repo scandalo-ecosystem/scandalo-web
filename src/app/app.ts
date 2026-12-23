@@ -1,12 +1,13 @@
 import { Component, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, take } from 'rxjs';
+import { AvisoSinAcceso } from './negocios/aviso-sin-acceso';
 import { ServicioTema } from './tema/servicio-tema';
 
 export const ESPERA_MS = 1500;
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [AvisoSinAcceso, RouterOutlet],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',

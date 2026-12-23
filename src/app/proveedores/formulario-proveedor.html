@@ -1,6 +1,9 @@
 <dialog #ventana aria-labelledby="titulo-formulario" (close)="cerrado.emit()">
   <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
     <h2 id="titulo-formulario">{{ proveedor() ? 'Editar proveedor' : 'Nuevo proveedor' }}</h2>
+    @if (aviso(); as a) {
+      <p class="ayuda">{{ a }}</p>
+    }
 
     <label for="razon">Razón social</label>
     <input

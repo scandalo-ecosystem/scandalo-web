@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
+import { RespuestaError } from '../cuenta/servicio-cuenta';
 import { Falla, fallaDe } from '../insumos/errores';
 import { FormularioInsumo } from '../insumos/formulario-insumo';
 import { escribirNumero, leerNumero, precioEnMoneda } from '../insumos/numeros';
@@ -18,6 +19,7 @@ import { NOMBRE_UNIDAD, Unidad } from '../insumos/servicio-insumos';
 import { textoVariacion } from '../insumos/variacion';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { FormularioProveedor } from '../proveedores/formulario-proveedor';
+import { PedidoPendiente, ServicioPedidos } from '../proveedores/servicio-pedidos';
 import { ServicioProveedores } from '../proveedores/servicio-proveedores';
 import {
   Compra,
@@ -41,6 +43,7 @@ import {
   ServicioComprobantes,
   TipoComprobante,
 } from './servicio-comprobantes';
+import { YaEntro } from './ya-entro';
 
 export const NO_EXISTE = 'No encontramos este comprobante.';
 export const FALTA_PROVEEDOR = 'Elegí el proveedor.';
@@ -118,6 +121,7 @@ export function nombreSugerido(descripcion: string): string {
     Original,
     RouterLink,
     Salir,
+    YaEntro,
   ],
   templateUrl: './revisar.html',
   styleUrl: './revisar.scss',
@@ -126,6 +130,7 @@ export function nombreSugerido(descripcion: string): string {
 export class RevisarPage {
   private readonly servicio = inject(ServicioComprobantes);
   private readonly proveedoresApi = inject(ServicioProveedores);
+  private readonly pedidosApi = inject(ServicioPedidos);
   private readonly negocios = inject(ServicioNegocios);
   private readonly router = inject(Router);
   private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -156,18 +161,25 @@ export class RevisarPage {
   readonly items = signal<Item[]>([]);
   readonly dudas = signal<string[]>([]);
   readonly repetido = signal<string | null>(null);
+  /** Pedidos a ese proveedor que todavía no llegaron; null si no se pudieron traer. */
+  readonly pedidos = signal<PedidoPendiente[] | null>([]);
+  /** Lo que eligió el usuario; undefined si no tocó nada. */
+  private readonly pedidoElegido = signal<string | null | undefined>(undefined);
 
   readonly sucio = signal(false);
   readonly trabajando = signal<'guardar' | 'confirmar' | null>(null);
   readonly falla = signal<Falla | null>(null);
   readonly guardado = signal(false);
-  readonly ventana = signal<'descartar' | 'proveedor' | 'salir' | null>(null);
+  readonly ventana = signal<'descartar' | 'proveedor' | 'salir' | 'yaEntro' | null>(null);
+  /** La que manda el servidor si la mercadería puede haber entrado con otro comprobante (IN-4). */
+  readonly pregunta = signal('');
   /** Renglón para el que se está creando un insumo. */
   readonly nuevoPara = signal<Item | null>(null);
   private responder: ((sale: boolean) => void) | null = null;
 
   readonly aMano = computed(() => this.leido()?.aMano ?? !this.id);
   readonly factura = computed(() => this.tipo() === 'FACTURA');
+  readonly avanzado = computed(() => this.negocios.activo()?.plan === 'AVANZADO');
   readonly palabra = computed(() => (this.factura() ? 'factura' : 'remito'));
   readonly cuit = computed(
     () =>
@@ -175,6 +187,16 @@ export class RevisarPage {
       this.leido()?.cuitLeido ??
       '',
   );
+  /** Si hay un solo pedido y comparte algún insumo, viene elegido (PP-5). */
+  readonly pedidoId = computed<string | null | undefined>(() => {
+    const [unico, ...otros] = this.pedidos() ?? [];
+    const elegido = this.pedidoElegido();
+    if (elegido !== undefined) return elegido;
+    const comparte = this.items().some(
+      (i) => !i.excluido && unico?.insumos.includes(i.ingredienteId),
+    );
+    return unico && !otros.length && comparte ? unico.id : undefined;
+  });
   readonly sinDudas = computed(() => this.items().filter((i) => !i.dudoso).length);
   private readonly porId = computed(() => new Map(this.insumos().map((i) => [i.id, i])));
 
@@ -253,6 +275,8 @@ export class RevisarPage {
     // Reconocido por el CUIT, el proveedor ya no es una duda.
     this.dudas.set(r.dudas.filter((d) => !(r.proveedorId && (d === 'proveedor' || d === 'cuit'))));
     this.repetido.set(r.repetido);
+    this.pedidoElegido.set(r.pedidoId ?? undefined);
+    this.cargarPedidos();
     this.items.set(r.items.map((i) => this.renglon(i)));
     if (r.aMano && !r.items.length) this.items.set([this.enBlanco()]);
     if (this.recienCreado) {
@@ -260,6 +284,31 @@ export class RevisarPage {
       // Sigue donde estaba: el formulario se volvió a abrir con la dirección del borrador.
       afterNextRender(() => this.buscar('#guardar')?.focus(), { injector: this.inyector });
     }
+  }
+
+  cargarPedidos(): void {
+    const proveedorId = this.proveedorId();
+    this.pedidos.set([]);
+    if (!proveedorId || !this.avanzado()) {
+      this.pedidoElegido.set(undefined);
+      return;
+    }
+    this.pedidosApi.pendientes(proveedorId).subscribe({
+      next: (pedidos) => {
+        if (this.proveedorId() !== proveedorId) return;
+        this.pedidos.set(pedidos);
+        // El guardado pudo recibirse con otro comprobante o volver a borrador.
+        this.pedidoElegido.update((e) => (e && !pedidos.some((p) => p.id === e) ? undefined : e));
+      },
+      error: () => {
+        if (this.proveedorId() === proveedorId) this.pedidos.set(null);
+      },
+    });
+  }
+
+  elegirPedido(id: string): void {
+    this.pedidoElegido.set(id || null);
+    this.tocar();
   }
 
   private renglon(i: ItemRevision): Item {
@@ -332,6 +381,8 @@ export class RevisarPage {
     this.proveedorId.set(id);
     this.tocar('proveedor', 'cuit');
     this.repetido.set(null);
+    this.pedidoElegido.set(undefined);
+    this.cargarPedidos();
     if (id && !this.aMano()) this.sugerir(id);
   }
 
@@ -452,7 +503,7 @@ export class RevisarPage {
     });
   }
 
-  confirmar(): void {
+  confirmar(yaEntro?: boolean): void {
     if (this.trabajando() || this.repetido()) return;
     const falla = this.malEscrito() ?? this.incompleto();
     if (falla) return this.fallar(falla);
@@ -464,12 +515,22 @@ export class RevisarPage {
         : n === 1
           ? ' Se actualizó el precio de 1 insumo.'
           : ` Se actualizaron los precios de ${n} insumos.`;
-    this.enviar('confirmar', () => this.volver(hecho + precios));
+    const pedido = this.pedidoId();
+    this.enviar(
+      'confirmar',
+      () => this.volver(hecho + precios, pedido ? ['/proveedores/pedidos', pedido] : undefined),
+      yaEntro,
+    );
   }
 
-  volver(aviso?: string): void {
+  contestarYaEntro(yaEntro: boolean | null): void {
+    this.ventana.set(null);
+    if (yaEntro !== null) this.confirmar(yaEntro);
+  }
+
+  volver(aviso?: string, destino = ['/facturas']): void {
     this.sucio.set(false);
-    void this.router.navigate(['/facturas'], { state: { aviso } });
+    void this.router.navigate(destino, { state: { aviso } });
   }
 
   /** Para la guarda de la ruta: pregunta si hay cambios sin guardar. */
@@ -546,25 +607,37 @@ export class RevisarPage {
   private enviar(
     accion: 'guardar' | 'confirmar',
     listo: (creado: { id: string } | void) => void,
+    yaEntro?: boolean,
   ): void {
     this.trabajando.set(accion);
     this.falla.set(null);
     this.guardado.set(false);
     // Lo que se escriba mientras se guarda vuelve a marcarlo como pendiente.
     this.sucio.set(false);
-    this.pedido(accion).subscribe({
+    this.pedido(accion, yaEntro).subscribe({
       next: listo,
       error: (e: HttpErrorResponse) => {
         this.trabajando.set(null);
         this.sucio.set(true);
-        const campos = ['proveedor', 'numero', 'fecha', 'total', 'items'];
+        const cuerpo = e.error as RespuestaError | null;
+        if (e.status === 409 && cuerpo?.detalles?.includes('yaEntro')) {
+          this.pregunta.set(cuerpo.mensaje ?? '');
+          this.ventana.set('yaEntro');
+          return;
+        }
+        const campos = ['proveedor', 'numero', 'fecha', 'total', 'items', 'pedido'];
         this.falla.set(fallaDe(e, campos));
+        // Otra persona lo recibió o lo volvió a borrador: se elige de nuevo.
+        if (this.falla()?.campo === 'pedido') this.cargarPedidos();
       },
     });
   }
 
-  private pedido(accion: 'guardar' | 'confirmar'): Observable<{ id: string } | void> {
-    const datos = this.datos();
+  private pedido(
+    accion: 'guardar' | 'confirmar',
+    yaEntro?: boolean,
+  ): Observable<{ id: string } | void> {
+    const datos = { ...this.datos(), ...(yaEntro === undefined ? {} : { yaEntro }) };
     if (!this.id) {
       return accion === 'guardar'
         ? this.servicio.crear(datos)
@@ -584,6 +657,7 @@ export class RevisarPage {
       fecha: this.fecha() || null,
       total: numero(this.total()),
       dudas: this.dudas(),
+      pedidoId: this.pedidoId() ?? null,
       items: this.items()
         .filter((i) => !vacio(i))
         .map((i) => ({

@@ -1,12 +1,16 @@
 import { DatePipe } from '@angular/common';
-import { Component, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { precioEnMoneda } from '../insumos/numeros';
+import { ServicioNegocios } from '../negocios/servicio-negocios';
+import { PlanAvanzado } from '../plan/plan-avanzado';
 import { DetalleProveedor } from './servicio-proveedores';
+import { UltimosPedidos } from './ultimos-pedidos';
 
-/** Panel del proveedor elegido: contacto, insumos y últimos comprobantes (Figma 11). */
+/** Panel del proveedor elegido: contacto, insumos, últimos comprobantes y pedidos (Figma 11). */
 @Component({
   selector: 'app-detalle-proveedor',
-  imports: [DatePipe],
+  imports: [DatePipe, PlanAvanzado, RouterLink, UltimosPedidos],
   template: `
     @let p = proveedor();
     <section aria-labelledby="titulo-proveedor">
@@ -64,6 +68,16 @@ import { DetalleProveedor } from './servicio-proveedores';
         <p class="suave">Todavía no hay comprobantes confirmados.</p>
       }
 
+      <app-ultimos-pedidos [de]="p" [moneda]="moneda()" />
+
+      @if (!avanzado()) {
+        <button type="button" class="nuevo" disabled>Nuevo pedido</button>
+        <app-plan-avanzado />
+      } @else if (p.activo) {
+        <a class="nuevo" routerLink="/proveedores/pedidos/nuevo" [queryParams]="{ proveedor: p.id }"
+          >Nuevo pedido</a
+        >
+      }
       <div class="acciones">
         <button type="button" (click)="editar.emit()">Editar</button>
         @if (p.activo) {
@@ -82,8 +96,11 @@ import { DetalleProveedor } from './servicio-proveedores';
   styleUrl: './detalle.scss',
 })
 export class Detalle {
+  private readonly negocios = inject(ServicioNegocios);
+
   readonly proveedor = input.required<DetalleProveedor>();
   readonly moneda = input.required<string>();
+  readonly avanzado = computed(() => this.negocios.activo()?.plan === 'AVANZADO');
   readonly editar = output<void>();
   readonly editarInsumos = output<void>();
   readonly desactivar = output<void>();

@@ -67,6 +67,8 @@ export class MenuPage {
   readonly puedeGestionar = this.negocios.activo()?.rol !== 'COCINERO';
   /** Es el único que importa la carta (PC-6). */
   readonly esDueno = this.negocios.activo()?.rol === 'DUENO';
+  /** Las ventas descuentan stock, que es del plan avanzado (CU-19). */
+  readonly cargaVentas = this.puedeGestionar && this.negocios.activo()?.plan === 'AVANZADO';
   /** Los platos que se acaban de importar. */
   readonly hecho = signal(
     (inject(Location).getState() as { aviso?: string } | null)?.aviso ?? null,

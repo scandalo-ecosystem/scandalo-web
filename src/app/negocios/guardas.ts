@@ -10,6 +10,7 @@ import {
 import { Observable, catchError, map, of } from 'rxjs';
 import { RespuestaError } from '../cuenta/servicio-cuenta';
 import { ServicioSesion } from '../sesion/sesion';
+import { ServicioInvitacion } from './invitacion/servicio-invitacion';
 import { Negocio, ServicioNegocios } from './servicio-negocios';
 
 /**
@@ -22,15 +23,19 @@ function segunNegocios(
     s: ServicioNegocios,
     ruta: ActivatedRouteSnapshot,
   ) => boolean | string,
+  sinDesvio = false,
 ) {
   return (ruta: ActivatedRouteSnapshot): GuardResult | Observable<GuardResult> => {
     const router = inject(Router);
     const negocios = inject(ServicioNegocios);
     const sesion = inject(ServicioSesion);
+    const invitacion = inject(ServicioInvitacion);
     if (!sesion.iniciada()) return router.createUrlTree(['/ingresar']);
     return negocios.cargar().pipe(
       map((lista) => {
         const r = decidir(lista, negocios, ruta);
+        // Quien llegó por una invitación la resuelve antes de seguir (CU-05).
+        if (invitacion.token() && !sinDesvio) return router.createUrlTree(['/invitacion']);
         return r === true ? true : router.createUrlTree([r === false ? '/ingresar' : r]);
       }),
       catchError((e: HttpErrorResponse) => {
@@ -75,7 +80,7 @@ export const conDueno: CanActivateFn = segunNegocios((_, s) =>
 );
 
 /** Perfil: alcanza con la sesión; carga los negocios para el menú (SG-7). */
-export const conSesionYNegocios: CanActivateFn = segunNegocios(() => true);
+export const conSesionYNegocios: CanActivateFn = segunNegocios(() => true, true);
 
 /** Elegir y agregar negocio: hace falta tener al menos uno. */
 export const conNegocios: CanActivateFn = segunNegocios((lista) =>

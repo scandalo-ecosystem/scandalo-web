@@ -66,6 +66,16 @@
             </dd>
           </div>
         }
+        @if (d.pedido; as p) {
+          <div class="ancho">
+            <dt>Pedido</dt>
+            <dd>
+              <a [routerLink]="['/proveedores/pedidos', p.id]"
+                >Pedido del {{ p.enviado | date: 'dd/MM/yyyy' }}</a
+              >
+            </dd>
+          </div>
+        }
         @if (d.anulado; as a) {
           <div class="ancho">
             <dt>Anulado</dt>
@@ -112,6 +122,22 @@
           </ul>
         </div>
       }
+
+      @if (d.stock.length) {
+        <div class="recuadro">
+          <h2>{{ d.anulado ? 'Stock que había sumado' : 'Stock que sumó' }}</h2>
+          <ul>
+            @for (s of d.stock; track s.insumoId) {
+              <li>
+                <a [routerLink]="['/insumos', s.insumoId]">{{ s.insumo }}</a>:
+                {{ conUnidad(s.sumado, s.unidad) }}
+              </li>
+            }
+          </ul>
+        </div>
+      } @else if (avanzado()) {
+        <p class="suave">Este comprobante no sumó stock.</p>
+      }
     </section>
 
     @if (d.origen !== 'MANUAL') {
@@ -127,6 +153,8 @@
       [id]="id"
       [nombre]="nombre()"
       [precios]="d.precios"
+      [stock]="d.stock"
+      [pedido]="d.pedido"
       [moneda]="moneda()"
       (hecho)="anulado()"
       (cerrado)="anulando.set(false)"

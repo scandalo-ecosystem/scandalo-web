@@ -15,6 +15,8 @@ import { AltaNegocioPage } from './negocios/alta/alta-negocio';
 import type { RevisarPage } from './facturas/revisar';
 import type { EscandalloPage } from './menu/escandallo';
 import type { ImportarPage } from './menu/importar';
+import type { VentasPage } from './menu/ventas';
+import type { PedidoPage } from './proveedores/pedido';
 import { ElegirNegocioPage } from './negocios/elegir/elegir-negocio';
 import {
   conDueno,
@@ -26,6 +28,7 @@ import {
   conSesionYNegocios,
   sinNegocio,
 } from './negocios/guardas';
+import { conInvitacion } from './negocios/invitacion/servicio-invitacion';
 import { SinServicioPage } from './negocios/sin-servicio';
 import { PerfilPage } from './perfil/perfil';
 import { conSesion, sinSesion } from './sesion/guardas';
@@ -35,6 +38,14 @@ const escandallo = (path: string, titulo: string, guarda: CanActivateFn) => ({
   loadComponent: () => import('./menu/escandallo').then((m) => m.EscandalloPage),
   canActivate: [guarda],
   canDeactivate: [(pagina: EscandalloPage) => pagina.puedeSalir()],
+  title: `Scandalo · ${titulo}`,
+});
+
+const pedido = (path: string, titulo: string) => ({
+  path,
+  loadComponent: () => import('./proveedores/pedido').then((m) => m.PedidoPage),
+  canActivate: [conGestion],
+  canDeactivate: [(pagina: PedidoPage) => pagina.puedeSalir()],
   title: `Scandalo · ${titulo}`,
 });
 
@@ -72,6 +83,13 @@ export const routes: Routes = [
     component: AccesoPage,
     canActivate: [sinAcceso],
     title: 'Scandalo · Acceso de desarrolladores',
+  },
+  // Fuera del grupo de la puerta: la clave del enlace se guarda antes de cualquier desvío.
+  {
+    path: 'invitacion',
+    loadComponent: () => import('./negocios/invitacion/invitacion').then((m) => m.InvitacionPage),
+    canActivate: [conInvitacion, conAcceso],
+    title: 'Scandalo · Invitación',
   },
   {
     path: '',
@@ -131,6 +149,8 @@ export const routes: Routes = [
         path: '',
         component: MarcoPage,
         canActivate: [conNegocio],
+        // Si le quitan el acceso, la lista de negocios se vuelve a pedir (CU-05).
+        runGuardsAndResolvers: 'always',
         children: [
           { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
           { path: 'dashboard', component: DashboardPage, title: 'Scandalo · Dashboard' },
@@ -163,7 +183,16 @@ export const routes: Routes = [
             canDeactivate: [(pagina: ImportarPage) => pagina.puedeSalir()],
             title: 'Scandalo · Importar carta',
           },
+          {
+            path: 'menu/ventas',
+            loadComponent: () => import('./menu/ventas').then((m) => m.VentasPage),
+            canActivate: [conGestion],
+            canDeactivate: [(pagina: VentasPage) => pagina.puedeSalir()],
+            title: 'Scandalo · Ventas del día',
+          },
           escandallo('menu/:id', 'Escandallo', conEscandallo),
+          pedido('proveedores/pedidos/nuevo', 'Nuevo pedido'),
+          pedido('proveedores/pedidos/:id', 'Pedido'),
           {
             path: 'menu/:id/receta',
             loadComponent: () => import('./menu/receta').then((m) => m.RecetaPage),
@@ -195,6 +224,33 @@ export const routes: Routes = [
             canActivate: [conGestion],
             canDeactivate: [(pagina: RevisarPage) => pagina.puedeSalir()],
             title: 'Scandalo · Revisar comprobante',
+          },
+          {
+            path: 'negocio',
+            loadComponent: () =>
+              import('./negocios/configuracion/configuracion').then((m) => m.ConfiguracionPage),
+            canActivate: [conDueno],
+            children: [
+              { path: '', pathMatch: 'full', redirectTo: 'datos' },
+              {
+                path: 'datos',
+                loadComponent: () =>
+                  import('./negocios/configuracion/datos').then((m) => m.DatosPage),
+                title: 'Scandalo · Datos del negocio',
+              },
+              {
+                path: 'usuarios',
+                loadComponent: () =>
+                  import('./negocios/usuarios/usuarios').then((m) => m.UsuariosPage),
+                title: 'Scandalo · Usuarios del negocio',
+              },
+              {
+                path: 'plan',
+                loadComponent: () =>
+                  import('./negocios/configuracion/plan').then((m) => m.PlanPage),
+                title: 'Scandalo · Plan del negocio',
+              },
+            ],
           },
           {
             path: 'reportes',

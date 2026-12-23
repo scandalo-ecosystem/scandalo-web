@@ -1,0 +1,46 @@
+<app-diseno-cuenta>
+  @if (oferta(); as o) {
+    <h1>Te invitaron a {{ o.negocio }}</h1>
+    <p class="subtitulo">
+      Vas a trabajar como <strong>{{ nombreRol[o.rol] }}</strong>. La invitación es para
+      <strong>{{ o.correo }}</strong>.
+    </p>
+
+    @if (sesion.iniciada()) {
+      @if (sesion.actual(); as u) {
+        <p>
+          Ingresaste con <strong>{{ u.email }}</strong>.
+        </p>
+      }
+      @if (error(); as e) {
+        <p class="error" role="alert">{{ e }}</p>
+      }
+      <button type="button" class="principal" [disabled]="enviando()" (click)="aceptar()">
+        {{ enviando() ? 'Aceptando…' : 'Aceptar la invitación' }}
+      </button>
+      <p class="otra">
+        <button type="button" class="enlace" (click)="usarOtraCuenta()">Usar otra cuenta</button>
+      </p>
+    } @else {
+      <p>Para aceptar, entrá con ese correo.</p>
+      <a class="principal" routerLink="/ingresar">Ya tengo cuenta</a>
+      <p class="otra">¿No tenés cuenta? <a routerLink="/registro">Creá una ahora</a></p>
+    }
+    <p class="otra">
+      <button type="button" class="enlace" (click)="ahoraNo()">Ahora no</button>
+    </p>
+  } @else if (error(); as e) {
+    <h1>Invitación</h1>
+    <p class="error" role="alert">{{ e }}</p>
+    @if (noSirve()) {
+      <button type="button" class="principal" (click)="ahoraNo()">Ir a Scandalo</button>
+    } @else {
+      <button type="button" class="principal" (click)="cargar()">Reintentar</button>
+      <p class="otra">
+        <button type="button" class="enlace" (click)="ahoraNo()">Ahora no</button>
+      </p>
+    }
+  } @else {
+    <p role="status">Buscando tu invitación…</p>
+  }
+</app-diseno-cuenta>

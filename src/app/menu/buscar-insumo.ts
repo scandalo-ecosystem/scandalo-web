@@ -14,7 +14,7 @@ import { precioEnMoneda } from '../insumos/numeros';
 import { Insumo, NOMBRE_UNIDAD, PaginaInsumos, ServicioInsumos } from '../insumos/servicio-insumos';
 import { plano } from '../insumos/texto';
 
-/** Busca un insumo para la receta, o pide crear el que falta (CU-21 S-1). */
+/** Busca un insumo para una receta o un pedido, o pide crear el que falta (CU-21 S-1). */
 @Component({
   selector: 'app-buscar-insumo',
   template: `
@@ -53,7 +53,7 @@ import { plano } from '../insumos/texto';
       }
       <div class="acciones">
         <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
-        @if (!existe()) {
+        @if (crear() && !existe()) {
           <button type="button" class="secundario" (click)="pedirNuevo()">
             {{ texto().trim() ? 'Crear «' + texto().trim() + '»' : 'Crear un insumo nuevo' }}
           </button>
@@ -101,6 +101,8 @@ export class BuscarInsumo {
   private readonly textos = new Subject<void>();
 
   readonly moneda = input.required<string>();
+  /** Si se ofrece crear el que falta. */
+  readonly crear = input(true);
   readonly elegido = output<Insumo>();
   /** Nombre escrito, para crear un insumo que no está. */
   readonly nuevo = output<string>();

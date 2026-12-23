@@ -149,6 +149,54 @@ button,
   }
 }
 
+.con-stock {
+  grid-template-columns:
+    minmax(0, 1.4fr) minmax(0, 1.1fr) minmax(0, 0.7fr) minmax(0, 0.95fr) minmax(0, 1fr)
+    minmax(0, 1.05fr) minmax(0, 1.1fr) 2.8rem;
+
+  &.sin-costos {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 1.2fr);
+  }
+
+  &.sin-costos.con-menu {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 1.2fr) 2.8rem;
+  }
+}
+
+.stock {
+  overflow-wrap: anywhere;
+
+  &.sin {
+    color: var(--texto-suave);
+  }
+
+  &.mal {
+    color: var(--error-texto);
+    font-weight: 600;
+  }
+
+  small {
+    display: block;
+    font-weight: 400;
+  }
+}
+
+.filtro {
+  min-height: 2.6rem;
+  padding: 0 0.9rem;
+  color: var(--texto-suave);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+
+  &[aria-pressed='true'] {
+    background: var(--durazno);
+    color: var(--naranja-texto);
+    border-color: var(--naranja-texto);
+    font-weight: 600;
+  }
+}
+
 .titulos .renglon {
   border: none;
   font-size: 0.8rem;
@@ -195,6 +243,15 @@ button,
   padding: 0.3rem 0.6rem;
 }
 
+.hecho {
+  background: var(--exito-aviso-fondo);
+  color: var(--exito);
+  border-radius: var(--radio);
+  padding: 0.8rem 1rem;
+  margin: 0 0 1rem;
+  overflow-wrap: anywhere;
+}
+
 .menu-fila {
   position: relative;
 }
@@ -220,6 +277,7 @@ button,
     border: none;
     border-radius: 6px;
     padding: 0.6rem 0.8rem;
+    white-space: nowrap;
 
     &:hover {
       background: var(--superficie-hover);
@@ -302,7 +360,10 @@ button,
   }
 
   .renglon,
-  .renglon.sin-costos {
+  .renglon.sin-costos,
+  .renglon.con-stock,
+  .renglon.con-stock.sin-costos,
+  .renglon.con-stock.sin-costos.con-menu {
     grid-template-areas:
       'nombre menu'
       'categoria categoria'
@@ -313,6 +374,33 @@ button,
     background: var(--superficie);
     border: 1px solid var(--separador);
     border-radius: 12px;
+  }
+
+  .renglon.con-stock {
+    grid-template-areas:
+      'nombre menu'
+      'categoria categoria'
+      'precio unidad'
+      'stock stock'
+      'variacion fecha';
+
+    &.sin-costos,
+    &.sin-costos.con-menu {
+      grid-template-areas:
+        'nombre menu'
+        'categoria unidad'
+        'stock stock';
+    }
+  }
+
+  .stock {
+    grid-area: stock;
+
+    &::before {
+      content: 'Stock: ';
+      color: var(--texto-suave);
+      font-weight: 400;
+    }
   }
 
   .nombre {

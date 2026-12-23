@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { hora } from '../cuenta/ingresar/ingresar';
 import { faltantesContrasena } from '../cuenta/regla-contrasena';
 import { RespuestaError } from '../cuenta/servicio-cuenta';
-import { NOMBRE_ROL } from '../negocios/servicio-negocios';
+import { NOMBRE_ROL, ServicioNegocios } from '../negocios/servicio-negocios';
 import { ServicioSesion } from '../sesion/sesion';
 import { ServicioTema, Tema } from '../tema/servicio-tema';
 import { Foto } from './foto';
@@ -46,8 +46,15 @@ export class PerfilPage {
   protected readonly sesion = inject(ServicioSesion);
   protected readonly tema = inject(ServicioTema);
   private readonly router = inject(Router);
+  private readonly negocios = inject(ServicioNegocios);
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly ventana = viewChild<ElementRef<HTMLDialogElement>>('ventana');
+
+  /** La configuración es del negocio activo: se pasa a trabajar en ese (Manual 11.2). */
+  configurar(id: string): void {
+    this.negocios.cambiar(id);
+    void this.router.navigateByUrl('/negocio/datos');
+  }
 
   readonly temas: { valor: Tema; texto: string }[] = [
     { valor: 'claro', texto: 'Claro' },

@@ -31,6 +31,7 @@ const VISTAS: { valor: Vista; texto: string; cuenta: keyof Cantidades | null }[]
 const TIPOS: { valor: TipoAlerta; texto: string }[] = [
   { valor: 'AUMENTO_PRECIO', texto: 'Aumento de precio' },
   { valor: 'MARGEN_EN_RIESGO', texto: 'Margen debajo del objetivo' },
+  { valor: 'STOCK_BAJO', texto: 'Stock bajo' },
   { valor: 'OCR_PENDIENTE', texto: 'Facturas y remitos' },
 ];
 
@@ -64,7 +65,8 @@ export class AlertasPage {
 
   readonly vistas = VISTAS;
   /** El Encargado no recibe las de margen ni configura (AN-4, AN-5). */
-  readonly esDueno = inject(ServicioNegocios).activo()?.rol === 'DUENO';
+  private readonly negocio = inject(ServicioNegocios).activo();
+  readonly esDueno = this.negocio?.rol === 'DUENO';
   readonly tipos = this.esDueno ? TIPOS : TIPOS.filter((t) => t.valor !== 'MARGEN_EN_RIESGO');
   readonly porPagina = POR_PAGINA;
   readonly iconos: Record<TipoAlerta, string> = {
@@ -150,6 +152,15 @@ export class AlertasPage {
       return a.estado === 'CONFIRMADO' || a.estado === 'ANULADO'
         ? { texto: 'Ver detalle', ruta: comprobante }
         : { texto: 'Revisar', ruta: [...comprobante, 'revisar'] };
+    }
+    if (a.tipo === 'STOCK_BAJO') {
+      return this.negocio?.plan === 'AVANZADO' && !a.resuelta
+        ? {
+            texto: 'Armar pedido',
+            ruta: ['/proveedores/pedidos/nuevo'],
+            parametros: { insumo: a.entidadId },
+          }
+        : { texto: 'Ver insumo', ruta: ['/insumos', a.entidadId] };
     }
     return a.tipo === 'MARGEN_EN_RIESGO'
       ? { texto: 'Ver escandallo', ruta: ['/menu', a.entidadId] }

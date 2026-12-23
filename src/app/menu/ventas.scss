@@ -1,0 +1,215 @@
+/* Ventas del día: se carga al cierre, muchas veces desde el celular. */
+:host {
+  display: block;
+  max-width: 46rem;
+}
+
+.volver,
+.enlace {
+  color: var(--naranja-texto);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+h1 {
+  font-size: 2.2rem;
+  margin: 0 0 0.4rem;
+}
+
+h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.4rem;
+}
+
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 1.4rem;
+  margin: 1rem 0 1.2rem;
+
+  > div:first-child {
+    flex: 1 1 18rem;
+  }
+}
+
+.suave,
+small {
+  color: var(--texto-suave);
+  margin: 0;
+}
+
+.dia label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin-bottom: 0.4rem;
+}
+
+input {
+  min-height: 2.9rem;
+  font: inherit;
+  color: inherit;
+  background: var(--superficie);
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+
+  &:focus {
+    outline: 2px solid var(--naranja);
+    outline-offset: -1px;
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--error);
+  }
+}
+
+.buscador {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 0 0.9rem;
+  margin-bottom: 1.2rem;
+
+  &:focus-within {
+    outline: 2px solid var(--naranja);
+    outline-offset: -1px;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: none;
+  }
+}
+
+section,
+.vacio {
+  background: var(--superficie-suave);
+  border-radius: 16px;
+  padding: 1.2rem 1.4rem;
+  margin-bottom: 1.2rem;
+}
+
+.vacio p {
+  margin: 0 0 0.6rem;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.5rem;
+  align-items: center;
+  gap: 0 1rem;
+  min-height: 3.9rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--separador);
+
+  &:last-child {
+    border: none;
+  }
+
+  input,
+  .total {
+    width: 100%;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.plato {
+  display: grid;
+  overflow-wrap: anywhere;
+
+  label {
+    font-weight: 600;
+  }
+}
+
+.error-campo {
+  grid-column: 1 / -1;
+  color: var(--error);
+  font-size: 0.85rem;
+  text-align: right;
+  margin: 0.4rem 0 0;
+}
+
+.hecho,
+.nota,
+.aviso {
+  padding: 0.8rem 1rem;
+  margin: 0 0 1.2rem;
+  border-radius: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.hecho {
+  color: var(--exito);
+  background: var(--exito-fondo);
+
+  p {
+    margin: 0;
+  }
+}
+
+.nota {
+  color: var(--ambar);
+  background: var(--ambar-fondo);
+}
+
+.aviso {
+  color: var(--error);
+  background: var(--error-fondo);
+  margin: 0;
+}
+
+/* Siempre a mano, aunque la carta sea larga. */
+.pie {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.8rem 0;
+  background: var(--fondo);
+}
+
+.principal {
+  min-height: 2.9rem;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: var(--naranja-boton);
+  border: none;
+  border-radius: var(--radio);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+/* Por encima de la barra de abajo del celular. */
+@media (max-width: 767px) {
+  .pie {
+    bottom: 4.2rem;
+  }
+}

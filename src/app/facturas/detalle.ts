@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { fallaDe } from '../insumos/errores';
-import { escribirNumero, precioEnMoneda } from '../insumos/numeros';
+import { cantidadConUnidad, escribirNumero, precioEnMoneda } from '../insumos/numeros';
 import { NOMBRE_UNIDAD } from '../insumos/servicio-insumos';
 import { Icono } from '../marco/icono';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
@@ -38,6 +38,8 @@ export class DetallePage {
   readonly abierto = signal(false);
   readonly anulando = signal(false);
   readonly moneda = computed(() => this.negocios.activo()?.moneda ?? 'ARS');
+  readonly avanzado = computed(() => this.negocios.activo()?.plan === 'AVANZADO');
+  readonly conUnidad = cantidadConUnidad;
   readonly nombre = computed(() => {
     const d = this.datos();
     return d ? `${d.tipo === 'FACTURA' ? 'Factura' : 'Remito'} ${d.numero ?? 'sin número'}` : '';

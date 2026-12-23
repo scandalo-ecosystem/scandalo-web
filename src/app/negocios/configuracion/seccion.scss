@@ -1,0 +1,66 @@
+/* Pestañas «Datos del negocio» y «Plan». */
+.panel {
+  max-width: 46rem;
+  margin-bottom: 1.2rem;
+  padding: 1.4rem;
+  background: var(--superficie-suave);
+  border-radius: 16px;
+}
+
+.panel > button,
+form > .principal {
+  margin-top: 1.2rem;
+}
+
+.suave {
+  color: var(--texto-suave);
+  line-height: 1.5;
+}
+
+.exito {
+  background: var(--exito-aviso-fondo);
+  color: var(--exito);
+}
+
+.peligro {
+  color: var(--error);
+  border-color: var(--error-borde);
+}
+
+dialog p,
+dialog li {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ficha,
+.plan {
+  background: var(--superficie);
+}
+
+.plan {
+  cursor: default;
+
+  .cabecera {
+    justify-content: space-between;
+  }
+}
+
+.vigente {
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--petroleo-fondo);
+  color: var(--petroleo-texto);
+}
+
+.plan button {
+  margin-top: auto;
+}
+
+@media (max-width: 760px) {
+  .panel {
+    padding: 1rem;
+  }
+}

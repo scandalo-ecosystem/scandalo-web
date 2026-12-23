@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { escribirNumero, leerNumero } from '../insumos/numeros';
+import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { Configuracion, ServicioAlertas } from './servicio-alertas';
 
 export const UMBRAL_INVALIDO = 'Ingresá un porcentaje entre 1 y 100, con hasta 2 decimales.';
@@ -14,7 +15,9 @@ const FALLO = 'No pudimos guardar el cambio. Probá de nuevo.';
 })
 export class ConfigurarAlertas {
   private readonly servicio = inject(ServicioAlertas);
+  private readonly negocios = inject(ServicioNegocios);
 
+  readonly avanzado = computed(() => this.negocios.activo()?.plan === 'AVANZADO');
   readonly escribir = escribirNumero;
   readonly invalido = UMBRAL_INVALIDO;
   /** Lo guardado. */
@@ -37,7 +40,7 @@ export class ConfigurarAlertas {
     });
   }
 
-  alternar(cual: 'precio' | 'margen' | 'resumen', casilla: HTMLInputElement): void {
+  alternar(cual: 'precio' | 'margen' | 'stock' | 'resumen', casilla: HTMLInputElement): void {
     const prendido = casilla.checked;
     this.guardar({ [cual]: prendido }, () => (casilla.checked = !prendido));
   }

@@ -1,0 +1,173 @@
+<app-plan-avanzado>
+  @if (aviso(); as a) {
+    <p
+      class="mensaje"
+      [class.error]="a.tipo === 'error'"
+      [attr.role]="a.tipo === 'error' ? 'alert' : 'status'"
+    >
+      {{ a.texto }}
+    </p>
+  }
+
+  <div class="columnas">
+    <section class="panel">
+      <div class="titulo">
+        <h2>Usuarios del negocio</h2>
+        @if (equipo(); as e) {
+          <span class="suave">{{ e.ocupados }} de {{ e.maximo }} usuarios del plan</span>
+        }
+      </div>
+
+      @if (equipo(); as e) {
+        <ul class="lista" aria-label="Usuarios del negocio">
+          @for (p of e.personas; track p.id) {
+            <li>
+              <div class="quien">
+                <strong>{{ p.nombre }}{{ p.vos ? ' (vos)' : '' }}</strong>
+                <span class="suave">{{ p.email }}</span>
+              </div>
+              @if (p.vos && unicoDueno()) {
+                <span class="etiqueta petroleo">Dueño</span>
+              } @else {
+                <select
+                  #rol
+                  [attr.aria-label]="'Rol de ' + p.nombre"
+                  [value]="p.rol"
+                  [disabled]="trabajando()"
+                  (change)="cambiarRol(p, rol)"
+                >
+                  @for (r of roles; track r.rol) {
+                    <option [value]="r.rol" [selected]="r.rol === p.rol">
+                      {{ nombreRol[r.rol] }}
+                    </option>
+                  }
+                </select>
+              }
+              <span class="etiqueta verde">Activo</span>
+              <div class="acciones-fila">
+                @if (!p.vos || !unicoDueno()) {
+                  <button
+                    type="button"
+                    class="enlace rojo"
+                    [attr.aria-label]="p.vos ? 'Dejar el negocio' : 'Quitar acceso a ' + p.nombre"
+                    [disabled]="trabajando()"
+                    (click)="quitar(p)"
+                  >
+                    {{ p.vos ? 'Dejar el negocio' : 'Quitar acceso' }}
+                  </button>
+                }
+              </div>
+            </li>
+          }
+          @for (i of e.invitaciones; track i.id) {
+            <li>
+              <div class="quien">
+                <strong class="suave">Invitación enviada</strong>
+                <span class="suave">{{ i.email }}</span>
+              </div>
+              <select
+                #ofrecido
+                [attr.aria-label]="'Rol de ' + i.email"
+                [disabled]="trabajando()"
+                (change)="cambiarRolOfrecido(i, ofrecido.value)"
+              >
+                <option value="ENCARGADO" [selected]="i.rol === 'ENCARGADO'">Encargado</option>
+                <option value="COCINERO" [selected]="i.rol === 'COCINERO'">Cocinero</option>
+              </select>
+              <div class="estado">
+                <span class="etiqueta naranja">{{ i.dias ? 'Pendiente' : 'Vencida' }}</span>
+                <span class="suave">{{ vence(i) }}</span>
+              </div>
+              <div class="acciones-fila">
+                <button
+                  type="button"
+                  class="enlace gris"
+                  [attr.aria-label]="'Cancelar la invitación de ' + i.email"
+                  [disabled]="trabajando()"
+                  (click)="cancelar(i)"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  class="enlace"
+                  [attr.aria-label]="'Reenviar la invitación de ' + i.email"
+                  [disabled]="trabajando()"
+                  (click)="reenviar(i)"
+                >
+                  Reenviar
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+
+      <h2 class="segundo">Qué puede hacer cada rol</h2>
+      <dl>
+        @for (r of roles; track r.rol) {
+          <div>
+            <dt>{{ nombreRol[r.rol] }}</dt>
+            <dd>{{ r.texto }}</dd>
+          </div>
+        }
+      </dl>
+      <p class="nota">
+        El negocio siempre tiene que tener al menos un Dueño. Para cambiar de Dueño, primero asigná
+        el rol a otra persona.
+      </p>
+    </section>
+
+    <section class="panel">
+      <h2>Invitar a una persona</h2>
+      <form [formGroup]="form" (ngSubmit)="invitar()" novalidate>
+        <label for="email">Correo electrónico</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          placeholder="nombre@correo.com"
+          autocomplete="off"
+        />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <p class="error-campo">Escribí un correo válido.</p>
+        }
+        <fieldset>
+          <legend>Rol</legend>
+          <label class="opcion">
+            <input type="radio" formControlName="rol" value="ENCARGADO" /> Encargado
+          </label>
+          <label class="opcion">
+            <input type="radio" formControlName="rol" value="COCINERO" /> Cocinero
+          </label>
+        </fieldset>
+        <button type="submit" class="enviar" [disabled]="trabajando() || lleno()">
+          Enviar invitación
+        </button>
+      </form>
+      @if (lleno()) {
+        <p class="ayuda">
+          Ya hay 5 usuarios en el negocio. Para sumar a otra persona, quitale el acceso a alguien o
+          cancelá una invitación.
+        </p>
+      } @else {
+        <p class="ayuda">
+          La persona recibe un correo con un enlace para aceptar. La invitación vence a los 7 días.
+        </p>
+      }
+    </section>
+  </div>
+</app-plan-avanzado>
+
+<dialog #ventana aria-labelledby="titulo-pregunta">
+  @if (pregunta(); as p) {
+    <h2 id="titulo-pregunta">{{ p.titulo }}</h2>
+    <p>{{ p.texto }}</p>
+    <div class="acciones">
+      <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
+      <button type="button" class="principal" [class.rojo]="p.peligro" (click)="confirmar()">
+        {{ p.boton }}
+      </button>
+    </div>
+  }
+</dialog>

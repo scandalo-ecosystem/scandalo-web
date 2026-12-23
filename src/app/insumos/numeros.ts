@@ -1,3 +1,5 @@
+import { NOMBRE_UNIDAD, Unidad } from './servicio-insumos';
+
 /**
  * Lee un número escrito a la argentina («1.234,56») y lo devuelve como texto con punto decimal, sin
  * pasar por number para no perder centavos (RNF-11). null si no es un número.
@@ -19,6 +21,12 @@ export function escribirNumero(valor: number | null, decimales = 2): string {
         useGrouping: 'always',
         maximumFractionDigits: decimales,
       } as unknown as Intl.NumberFormatOptions).format(valor);
+}
+
+/** «7 kg», «12 unidades». */
+export function cantidadConUnidad(valor: number, unidad: Unidad): string {
+  const nombre = unidad === 'UNIDAD' && Math.abs(valor) !== 1 ? 'unidades' : NOMBRE_UNIDAD[unidad];
+  return `${escribirNumero(valor, 3)}\u00a0${nombre}`;
 }
 
 /** Precio en la moneda del negocio, sin centavos cuando son cero. */

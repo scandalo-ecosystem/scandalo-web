@@ -43,6 +43,8 @@ const DATOS: DetalleComprobante = {
   anulado: null,
   items: [item, { ...item, descripcion: 'Lavandina', insumo: null, excluido: true }],
   precios: [HARINA],
+  stock: [],
+  pedido: null,
 };
 
 @Component({ template: '' })
@@ -104,6 +106,20 @@ describe('DetallePage', () => {
     expect(el.querySelector('app-original')).toBeNull();
   });
 
+  it('PP-5: enlaza el pedido que completó y avisa que vuelve a «Enviado» al anular', async () => {
+    await responder({ ...DATOS, pedido: { id: 'p9', enviado: '2026-01-08T15:00:00Z' } });
+    const enlace = [...el.querySelectorAll('a')].find((a) =>
+      a.textContent!.includes('Pedido del 08/01/2026'),
+    )!;
+    expect(enlace.getAttribute('href')).toBe('/proveedores/pedidos/p9');
+    await tocar('Más opciones');
+    await tocar('Anular');
+    http.match(`${environment.apiUrl}/platos/afectados`);
+    expect(limpio(el.querySelector('dialog')!.textContent!)).toContain(
+      'El pedido del 08/01/2026 vuelve a «Enviado» y se borra lo recibido.',
+    );
+  });
+
   it('CP-06.1: avisa a qué precio vuelve, anula y queda «Anulado» sin la opción', async () => {
     await responder(DATOS);
     await tocar('Más opciones');
@@ -135,6 +151,23 @@ describe('DetallePage', () => {
     expect(texto()).toMatch(/Anulado \d\d\/01\/2026 \d\d:\d\d por Ana/);
     expect(el.querySelector('[aria-label="Más opciones"]')).toBeNull();
     expect(el.querySelector('dialog')).toBeNull();
+  });
+
+  it('ID-5: dice cuánto stock sumó y cuánto baja al anular', async () => {
+    await responder({
+      ...DATOS,
+      precios: [],
+      stock: [
+        { insumoId: 'q', insumo: 'Queso', unidad: 'KG', sumado: 5, vigente: 12, alAnular: 7 },
+        { insumoId: 's', insumo: 'Sal', unidad: 'KG', sumado: 5, vigente: 3, alAnular: -2 },
+      ],
+    });
+    expect(texto()).toMatch(/Stock que sumó ?Queso: ?5 kg/);
+    await tocar('Más opciones');
+    await tocar('Anular');
+    const ventana = limpio(el.querySelector('dialog')!.textContent!);
+    expect(ventana).toContain('Queso baja de 12 kg a 7 kg.');
+    expect(ventana).toContain('Sal baja de 3 kg a -2 kg: queda en negativo, revisalo después.');
   });
 
   it('el menú se cierra con Escape o tocando afuera', async () => {

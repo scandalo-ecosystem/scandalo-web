@@ -144,6 +144,44 @@
           <p class="error" role="alert">{{ error('total') }}</p>
         </div>
       </div>
+      @if (pedidos(); as lista) {
+        @if (lista.length) {
+          <div class="pedido">
+            <label for="pedido">¿Es de un pedido?</label>
+            <select
+              #ped
+              id="pedido"
+              aria-describedby="ayuda-pedido"
+              [attr.aria-invalid]="!!error('pedido')"
+              (change)="elegirPedido(ped.value)"
+            >
+              @if (pedidoId() === undefined) {
+                <option value="" [selected]="true">Sin indicar</option>
+              }
+              @for (p of lista; track p.id) {
+                <option [value]="p.id" [selected]="p.id === pedidoId()">
+                  Pedido del {{ p.enviado | date: 'dd/MM/yyyy' }} · {{ precio(p.total) }} ·
+                  {{ p.insumos.length }} {{ p.insumos.length === 1 ? 'insumo' : 'insumos' }}
+                </option>
+              }
+              <option value="" [selected]="pedidoId() === null">No es de un pedido</option>
+            </select>
+            <p class="nota" id="ayuda-pedido">
+              {{
+                pedidoId()
+                  ? 'Al confirmar, el pedido queda «Recibido» y te mostramos si faltó algo.'
+                  : 'Si es de uno de estos pedidos, elegilo: si no, va a seguir figurando sin recibir.'
+              }}
+            </p>
+          </div>
+        }
+      } @else {
+        <p class="nota" role="alert">
+          No pudimos cargar los pedidos a este proveedor.
+          <button type="button" class="enlace" (click)="cargarPedidos()">Reintentar</button>
+        </p>
+      }
+      <p class="error" role="alert">{{ error('pedido') }}</p>
       @if (dudas().length) {
         <p class="nota ambar">Lo marcado en amarillo se leyó con dudas: comparalo con la imagen.</p>
       }
@@ -353,6 +391,9 @@
         } @else {
           <strong>Por ahora no cambia ningún precio</strong>
         }
+        @if (avanzado()) {
+          <p>Las cantidades se suman al stock.</p>
+        }
       </div>
 
       @if (falla(); as f) {
@@ -406,6 +447,13 @@
         [inicial]="{ razonSocial: l.proveedorLeido ?? '', cuit: l.cuitLeido ?? '' }"
         (creado)="proveedorCreado($event)"
         (cerrado)="ventana.set(null)"
+      />
+    }
+    @case ('yaEntro') {
+      <app-ya-entro
+        [pregunta]="pregunta()"
+        [factura]="factura()"
+        (respuesta)="contestarYaEntro($event)"
       />
     }
     @case ('salir') {

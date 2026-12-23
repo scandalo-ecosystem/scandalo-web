@@ -167,10 +167,20 @@
       <section>
         <h2>Tus negocios</h2>
         @for (n of p.negocios; track n.id) {
-          <div class="tarjeta negocio">
-            <strong>{{ n.nombre }}</strong>
-            <span class="etiqueta">{{ nombreRol[n.rol] }}</span>
-          </div>
+          @if (n.rol === 'DUENO') {
+            <button type="button" class="tarjeta negocio" (click)="configurar(n.id)">
+              <span>
+                <strong>{{ n.nombre }}</strong>
+                <span class="detalle">Datos, usuarios y plan</span>
+              </span>
+              <span class="etiqueta">{{ nombreRol[n.rol] }}</span>
+            </button>
+          } @else {
+            <div class="tarjeta negocio">
+              <strong>{{ n.nombre }}</strong>
+              <span class="etiqueta">{{ nombreRol[n.rol] }}</span>
+            </div>
+          }
         } @empty {
           <p class="detalle">Todavía no trabajás en ningún negocio.</p>
         }

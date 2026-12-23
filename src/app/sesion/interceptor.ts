@@ -10,6 +10,9 @@ import { DatosSesion, SIN_TOKEN, ServicioSesion } from './sesion';
 /** Margen para renovar antes del vencimiento del token. */
 const MARGEN_MS = 60_000;
 
+/** Detalle del 403 de un negocio al que la persona ya no pertenece. */
+const SIN_ACCESO = 'sin_acceso';
+
 /**
  * Adjunta el JWT y el negocio activo (X-Negocio-Id, validado por el backend) a cada solicitud al Backend Core, lo renueva antes de vencer y ante un 401, y lleva
  * al ingreso si la sesión ya no se puede renovar (Diseño 2.3).
@@ -21,7 +24,8 @@ export const interceptorSesion: HttpInterceptorFn = (req, next) => {
   const sesion = inject(ServicioSesion);
   const router = inject(Router);
   const acceso = inject(ServicioAcceso);
-  const negocio = inject(ServicioNegocios).activo()?.id;
+  const negocios = inject(ServicioNegocios);
+  const negocio = negocios.activo()?.id;
   const conToken = (d: DatosSesion) =>
     req.clone({
       setHeaders: {
@@ -57,6 +61,13 @@ export const interceptorSesion: HttpInterceptorFn = (req, next) => {
         sesion.limpiar();
         acceso.rechazar();
         void router.navigateByUrl('/acceso');
+      }
+      // Le quitaron el acceso mientras trabajaba (CU-05, S-2): se vuelve a pedir la lista de negocios.
+      if (negocio && detalles?.includes(SIN_ACCESO) && negocios.activo()?.id === negocio) {
+        const nombre = negocios.activo()?.nombre ?? null;
+        negocios.olvidarEleccion();
+        negocios.sinAcceso.set(nombre);
+        void router.navigateByUrl('/dashboard', { onSameUrlNavigation: 'reload' });
       }
       return throwError(() => e);
     }),

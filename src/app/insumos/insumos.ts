@@ -5,9 +5,10 @@ import { RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, debounceTime, switchMap } from 'rxjs';
 import { Icono } from '../marco/icono';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
+import { AjusteStock } from './ajuste-stock';
 import { EliminarInsumo } from './eliminar-insumo';
 import { FormularioInsumo } from './formulario-insumo';
-import { precioEnMoneda } from './numeros';
+import { cantidadConUnidad, precioEnMoneda } from './numeros';
 import { Paginado } from './paginado';
 import { Precios } from './precios';
 import { ResumenDeInsumos } from './resumen';
@@ -18,6 +19,7 @@ import {
   PaginaInsumos,
   ResumenInsumos,
   ServicioInsumos,
+  TipoAjuste,
   conPropias,
   nombreCategoria,
 } from './servicio-insumos';
@@ -26,12 +28,14 @@ import { Evolucion, Variacion } from './variacion';
 type Ventana =
   | { tipo: 'formulario'; insumo: Insumo | null }
   | { tipo: 'eliminar'; insumo: Insumo }
+  | { tipo: 'ajuste'; insumo: Insumo; ajuste: TipoAjuste }
   | { tipo: 'precios' };
 
 /** Insumos (Figma 08, Manual 7, CU-17). */
 @Component({
   selector: 'app-insumos',
   imports: [
+    AjusteStock,
     DatePipe,
     EliminarInsumo,
     Evolucion,
@@ -69,16 +73,23 @@ export class InsumosPage {
   readonly resumen = signal<ResumenInsumos | null>(null);
   /** «Ver todos los aumentos»: solo los que aumentaron, de mayor a menor (IN-3). */
   readonly soloAumentos = signal(false);
+  /** Solo los que están debajo de su mínimo (IN-4). */
+  readonly soloBajos = signal(false);
   readonly error = signal(false);
   readonly porPagina = POR_PAGINA;
   readonly cuadricula = signal(false);
   /** Insumo con el menú de tres puntos abierto. */
   readonly menu = signal<string | null>(null);
   readonly ventana = signal<Ventana | null>(null);
+  /** Cómo quedó el último ajuste de stock. */
+  readonly aviso = signal<string | null>(null);
 
   /** El Cocinero consulta sin costos ni cambios (tabla 6.1). */
   readonly puedeGestionar = computed(() => this.negocios.activo()?.rol !== 'COCINERO');
   readonly filtrando = computed(() => !!this.buscar().trim() || !!this.categoria());
+  readonly avanzado = computed(() => this.negocios.activo()?.plan === 'AVANZADO');
+  /** Las mermas y los recuentos también son del Cocinero (tabla 6.1). */
+  readonly conMenu = computed(() => this.puedeGestionar() || this.avanzado());
 
   constructor() {
     this.consultas
@@ -90,6 +101,7 @@ export class InsumosPage {
               categoria: this.categoria(),
               pagina: this.pagina(),
               ...(this.soloAumentos() ? { orden: 'aumento' as const } : {}),
+              ...(this.soloBajos() ? { bajo: true as const } : {}),
             })
             .pipe(
               catchError(() => {
@@ -135,8 +147,15 @@ export class InsumosPage {
 
   verAumentos(solo: boolean): void {
     this.soloAumentos.set(solo);
+    this.soloBajos.set(false);
     this.buscar.set('');
     this.categoria.set('');
+    this.irA(1);
+  }
+
+  alternarBajos(): void {
+    this.soloAumentos.set(false);
+    this.soloBajos.update((s) => !s);
     this.irA(1);
   }
 
@@ -161,6 +180,10 @@ export class InsumosPage {
       : 'Sin precio';
   }
 
+  stock(i: Insumo): string {
+    return i.stock ? cantidadConUnidad(i.stock.cantidad, i.unidad) : 'Sin registrar';
+  }
+
   alternarMenu(id: string): void {
     this.menu.update((m) => (m === id ? null : id));
   }
@@ -168,8 +191,14 @@ export class InsumosPage {
   /** Abre una ventana; el foco vuelve antes al botón de la fila, que lo recupera al cerrarla. */
   abrir(ventana: Ventana, boton?: HTMLElement): void {
     this.menu.set(null);
+    this.aviso.set(null);
     boton?.focus();
     this.ventana.set(ventana);
+  }
+
+  ajustado(aviso: string): void {
+    this.aviso.set(aviso);
+    this.recargar();
   }
 
   protected cerrarMenuSiEsAfuera(e: Event): void {

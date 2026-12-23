@@ -1,0 +1,63 @@
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.8rem;
+
+  > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+h1 {
+  font-size: 2.2rem;
+  margin: 0 0 0.4rem;
+}
+
+p {
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+.etiqueta {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--petroleo-fondo);
+  color: var(--petroleo-texto);
+}
+
+nav {
+  display: flex;
+  gap: 1.8rem;
+  margin: 1rem 0 1.4rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.9rem;
+  color: var(--texto-suave);
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+
+  &.activa {
+    color: var(--naranja-texto);
+    font-weight: 600;
+    border-color: var(--naranja);
+  }
+}
+
+@media (max-width: 760px) {
+  h1 {
+    font-size: 1.7rem;
+  }
+
+  nav {
+    gap: 1.2rem;
+  }
+}

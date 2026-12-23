@@ -18,6 +18,7 @@ import {
   SIN_ITEMS,
   nombreSugerido,
 } from './revisar';
+import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { DatosRevision, ItemRevision, Revision } from './servicio-comprobantes';
 
 const API = environment.apiUrl;
@@ -69,6 +70,7 @@ const FACTURA: Revision = {
     item('SAL FINA 500 G', 0.5, 'KG', 1780, null),
   ],
   aMano: false,
+  pedidoId: null,
   insumos: [
     insumo('aceite', 'Aceite de oliva', 'L', null),
     insumo('arroz', 'Arroz', 'KG', 1320),
@@ -79,6 +81,9 @@ const FACTURA: Revision = {
 
 @Component({ template: 'lista' })
 class Lista {}
+
+@Component({ template: 'pedido' })
+class Pedido {}
 
 /** Revisar comprobante (CU-10, ID-3, CP-05). */
 describe('RevisarPage', () => {
@@ -133,6 +138,7 @@ describe('RevisarPage', () => {
         provideHttpClientTesting(),
         provideRouter([
           { path: 'facturas', component: Lista },
+          { path: 'proveedores/pedidos/:id', component: Pedido },
           {
             path: 'facturas/nueva',
             component: RevisarPage,
@@ -277,6 +283,44 @@ describe('RevisarPage', () => {
     await estable();
     expect(texto()).toContain('Este comprobante ya fue cargado el 01/02/2026');
     expect(campo('#numero').getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('IN-4: pregunta si la mercadería ya entró y manda la respuesta', async () => {
+    await abrir();
+    await tocar('Dejar afuera SAL FINA 500 G');
+    const preguntar = async () => {
+      const r = http.expectOne(`${UNO}/confirmar`);
+      expect(r.request.body).not.toHaveProperty('yaEntro');
+      r.flush(
+        { mensaje: '¿Esta mercadería ya entró con el remito R-1?', detalles: ['yaEntro'] },
+        { status: 409, statusText: 'x' },
+      );
+      await estable();
+      expect(texto()).toContain('¿Esta mercadería ya entró con el remito R-1?');
+    };
+    await tocar('Confirmar factura');
+    await preguntar();
+    // Cancelar no confirma nada.
+    await tocar('Cancelar');
+    expect(el.querySelector('app-ya-entro')).toBeNull();
+    http.expectNone(`${UNO}/confirmar`);
+
+    await tocar('Confirmar factura');
+    await preguntar();
+    await tocar('No, es otra compra');
+    const otra = http.expectOne(`${UNO}/confirmar`);
+    expect(otra.request.body).toMatchObject({ yaEntro: false });
+    otra.flush({ mensaje: 'Falló' }, { status: 500, statusText: 'x' });
+    await estable();
+
+    await tocar('Confirmar factura');
+    await preguntar();
+    await tocar('Sí, ya entró');
+    const si = http.expectOne(`${UNO}/confirmar`);
+    expect(si.request.body).toMatchObject({ yaEntro: true });
+    si.flush(null);
+    await estable();
+    expect(TestBed.inject(Router).url).toBe('/facturas');
   });
 
   it('CP-05.3: el total distinto avisa y no frena', async () => {
@@ -548,6 +592,132 @@ describe('RevisarPage', () => {
       await completar();
       await tocar('Confirmar factura');
       http.expectOne(`${UNO}/confirmar`).flush(null);
+    });
+  });
+
+  /** ¿Es de un pedido? (CU-16, PP-5). */
+  describe('con pedidos', () => {
+    const pendiente = (id: string, insumos: string[]) => ({
+      id,
+      enviado: '2026-01-08T15:00:00Z',
+      total: 25000,
+      insumos,
+    });
+    const PENDIENTES = `${API}/pedidos/pendientes?proveedorId=p1`;
+    const elegido = () => {
+      const s = campo('#pedido') as HTMLSelectElement;
+      return s.options[s.selectedIndex].textContent!.replace(/\s+/g, ' ').trim();
+    };
+
+    async function abrirCon(
+      pedidos: ReturnType<typeof pendiente>[],
+      cambios: Partial<Revision> = {},
+    ): Promise<void> {
+      TestBed.inject(ServicioNegocios).lista.set([
+        {
+          id: 'n1',
+          nombre: 'Donato',
+          rubro: 'BAR',
+          cuit: null,
+          moneda: 'ARS',
+          plan: 'AVANZADO',
+          rol: 'DUENO',
+        },
+      ]);
+      await abrir({
+        items: FACTURA.items.slice(0, 1),
+        total: 24500,
+        ...cambios,
+      });
+      http.expectOne(PENDIENTES).flush(pedidos);
+      await estable();
+    }
+    const confirmado = () => {
+      const r = http.expectOne(`${UNO}/confirmar`);
+      return { r, pedidoId: (r.request.body as DatosRevision).pedidoId };
+    };
+
+    it('trae elegido el único que comparte un insumo y al confirmar abre el pedido', async () => {
+      await abrirCon([pendiente('x', ['harina', 'otro'])]);
+      expect(elegido()).toMatch(/^Pedido del 08\/01\/2026 · \$ ?25\.000 · 2 insumos$/);
+      await tocar('Confirmar factura');
+      const { r, pedidoId } = confirmado();
+      expect(pedidoId).toBe('x');
+      r.flush(null);
+      await estable();
+      expect(TestBed.inject(Router).url).toBe('/proveedores/pedidos/x');
+      expect(aviso()).toContain('Factura confirmada.');
+    });
+
+    it('se puede decir que no es de un pedido', async () => {
+      await abrirCon([pendiente('x', ['harina'])]);
+      await poner('#pedido', '');
+      expect(elegido()).toBe('No es de un pedido');
+      await tocar('Confirmar factura');
+      const { r, pedidoId } = confirmado();
+      expect(pedidoId).toBeNull();
+      r.flush(null);
+      await estable();
+      expect(TestBed.inject(Router).url).toBe('/facturas');
+    });
+
+    it('con varios, o con uno que no comparte insumos, no elige ninguno', async () => {
+      await abrirCon([pendiente('x', ['harina']), pendiente('y', ['harina'])]);
+      expect(elegido()).toBe('Sin indicar');
+      await tocar('Confirmar factura');
+      const { r, pedidoId } = confirmado();
+      expect(pedidoId).toBeNull();
+      r.flush(null);
+    });
+
+    it('sin pedidos no pregunta nada', async () => {
+      await abrirCon([]);
+      expect(el.querySelector('#pedido')).toBeNull();
+    });
+
+    it('vuelve al que se guardó con el borrador, si todavía espera', async () => {
+      await abrirCon([pendiente('x', ['harina']), pendiente('y', [])], { pedidoId: 'y' });
+      expect(campo('#pedido').value).toBe('y');
+    });
+
+    it('si otra persona ya lo recibió, avisa y los vuelve a traer', async () => {
+      await abrirCon([pendiente('x', ['harina'])]);
+      await tocar('Confirmar factura');
+      confirmado().r.flush(
+        { mensaje: 'Ese pedido ya se recibió.', detalles: ['pedido'] },
+        { status: 409, statusText: 'x' },
+      );
+      await estable();
+      http.expectOne(PENDIENTES).flush([]);
+      await estable();
+      expect(texto()).toContain('Ese pedido ya se recibió.');
+      expect(el.querySelector('#pedido')).toBeNull();
+      await tocar('Confirmar factura');
+      const { r, pedidoId } = confirmado();
+      expect(pedidoId).toBeNull();
+      r.flush(null);
+    });
+
+    it('si no los puede traer, deja reintentar', async () => {
+      TestBed.inject(ServicioNegocios).lista.set([
+        {
+          id: 'n1',
+          nombre: 'Donato',
+          rubro: 'BAR',
+          cuit: null,
+          moneda: 'ARS',
+          plan: 'AVANZADO',
+          rol: 'DUENO',
+        },
+      ]);
+      await abrir();
+      http.expectOne(PENDIENTES).flush({}, { status: 500, statusText: 'x' });
+      await estable();
+      expect(texto()).toContain('No pudimos cargar los pedidos a este proveedor.');
+      await tocar('Reintentar');
+      http.expectOne(PENDIENTES).flush([pendiente('x', ['harina'])]);
+      await estable();
+      expect(campo('#pedido').value).toBe('x');
     });
   });
 

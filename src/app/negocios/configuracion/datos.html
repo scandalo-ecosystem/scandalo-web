@@ -1,0 +1,114 @@
+<section class="panel">
+  <h2>Datos del negocio</h2>
+  <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <label for="nombre">Nombre del negocio *</label>
+    <input id="nombre" formControlName="nombre" autocomplete="organization" maxlength="200" />
+    @if (errorNombre(); as e) {
+      <p class="error-campo">{{ e }}</p>
+    }
+
+    <fieldset>
+      <legend>Rubro</legend>
+      <div class="opciones">
+        @for (r of rubros; track r.valor) {
+          <label class="ficha" [class.elegida]="form.controls.rubro.value === r.valor">
+            <input type="radio" formControlName="rubro" [value]="r.valor" />
+            {{ r.texto }}
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    <div class="fila">
+      <div>
+        <label for="cuit">CUIT (opcional)</label>
+        <input id="cuit" formControlName="cuit" inputmode="numeric" placeholder="30-71234567-1" />
+        @if (errorCuit(); as e) {
+          <p class="error-campo">{{ e }}</p>
+        } @else {
+          <p class="ayuda">Se valida con el dígito verificador.</p>
+        }
+      </div>
+      <div>
+        <label for="moneda">Moneda</label>
+        <select id="moneda" formControlName="moneda">
+          @for (m of monedas; track m.valor) {
+            <option [value]="m.valor">{{ m.texto }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    @if (aviso(); as a) {
+      <p
+        class="aviso"
+        [class.exito]="a.tipo === 'exito'"
+        [attr.role]="a.tipo === 'error' ? 'alert' : 'status'"
+      >
+        {{ a.texto }}
+      </p>
+    }
+    <button type="submit" class="principal" [disabled]="guardando()">
+      {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
+    </button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>Descargar la información</h2>
+  <p class="suave">
+    Un archivo ZIP con planillas para Excel: insumos y sus precios, proveedores, platos, recetas y
+    comprobantes. No incluye las fotos.
+  </p>
+  @if (errorDescarga(); as e) {
+    <p class="aviso" role="alert">{{ e }}</p>
+  }
+  <button type="button" class="secundario" [disabled]="descargando()" (click)="descargar()">
+    {{ descargando() ? 'Preparando…' : 'Descargar la información' }}
+  </button>
+</section>
+
+<section class="panel">
+  <h2>Eliminar el negocio</h2>
+  <p class="suave">
+    Se borran todos sus datos, fotos y comprobantes, y quienes trabajan en él pierden el acceso. No
+    se puede deshacer. Tu cuenta y tus otros negocios siguen igual.
+  </p>
+  <button type="button" class="secundario peligro" (click)="abrirBaja()">
+    Eliminar el negocio
+  </button>
+</section>
+
+<dialog #moneda aria-labelledby="titulo-moneda">
+  <h2 id="titulo-moneda">¿Cambiar la moneda?</h2>
+  <p>
+    Los precios y costos no se convierten: cada número queda igual y pasa a mostrarse en
+    {{ nombreMoneda(form.controls.moneda.value) }}. Si ya cargaste precios, vas a tener que
+    corregirlos.
+  </p>
+  <div class="acciones">
+    <button type="button" class="secundario" (click)="cerrarMoneda()">Cancelar</button>
+    <button type="button" class="principal" (click)="confirmarMoneda()">Cambiar la moneda</button>
+  </div>
+</dialog>
+
+<dialog #baja aria-labelledby="titulo-baja">
+  <form (submit)="$event.preventDefault(); eliminar()" novalidate>
+    <h2 id="titulo-baja">¿Eliminar {{ negocio()?.nombre }}?</h2>
+    <p>
+      Se borra todo y no se puede recuperar. Si querés guardar una copia, primero descargá la
+      información. Para confirmar, escribí el nombre del negocio.
+    </p>
+    <label for="confirmacion">Nombre del negocio</label>
+    <input id="confirmacion" [formControl]="confirmacion" autocomplete="off" />
+    @if (errorBaja(); as e) {
+      <p class="aviso" role="alert">{{ e }}</p>
+    }
+    <div class="acciones">
+      <button type="button" class="secundario" (click)="cerrarBaja()">Cancelar</button>
+      <button type="submit" class="principal rojo" [disabled]="!nombreConfirmado() || eliminando()">
+        {{ eliminando() ? 'Eliminando…' : 'Eliminar para siempre' }}
+      </button>
+    </div>
+  </form>
+</dialog>

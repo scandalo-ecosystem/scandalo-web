@@ -1,7 +1,20 @@
 <div class="pantalla" [class.centrada]="!conPanel()">
   @if (conPanel()) {
     <aside class="panel">
-      <img class="logo" src="logo-scandalo.png" alt="Scandalo" width="168" height="143" />
+      <img
+        class="logo solo-claro"
+        src="logo-scandalo.png"
+        alt="Scandalo"
+        width="168"
+        height="143"
+      />
+      <img
+        class="logo solo-oscuro"
+        src="logo-scandalo-oscuro.png"
+        alt="Scandalo"
+        width="168"
+        height="143"
+      />
       <h2 class="frase">Costos y márgenes de tus platos, siempre al día.</h2>
       <ul class="beneficios">
         @for (b of beneficios; track b) {
