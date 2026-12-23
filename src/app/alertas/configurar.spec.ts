@@ -33,7 +33,7 @@ describe('ConfigurarAlertas', () => {
   });
 
   const cargar = async () => {
-    http.expectOne(URL).flush({ umbral: 7.5, precio: true, margen: false });
+    http.expectOne(URL).flush({ umbral: 7.5, precio: true, margen: false, resumen: true });
     await fixture.whenStable();
   };
 
@@ -45,7 +45,7 @@ describe('ConfigurarAlertas', () => {
     expect(umbral().value).toBe('7,5');
     expect(casilla('Aumento').checked).toBe(true);
     expect(casilla('Margen').checked).toBe(false);
-    expect(el.querySelectorAll('[role="switch"]').length).toBe(2);
+    expect(el.querySelectorAll('[role="switch"]').length).toBe(3);
     expect(el.textContent).toContain('Siempre activos');
   });
 
@@ -53,7 +53,7 @@ describe('ConfigurarAlertas', () => {
     await cargar();
     await guardar('12,25');
     const r = cambio();
-    expect(r.request.body).toEqual({ umbral: 12.25, precio: true, margen: false });
+    expect(r.request.body).toEqual({ umbral: 12.25, precio: true, margen: false, resumen: true });
     r.flush(null);
     await fixture.whenStable();
     expect(el.textContent).toContain('12,25% o más');
@@ -75,12 +75,22 @@ describe('ConfigurarAlertas', () => {
     await fixture.whenStable();
     expect(casilla('Margen').disabled).toBe(true);
     const r = cambio();
-    expect(r.request.body).toEqual({ umbral: 7.5, precio: false, margen: false });
+    expect(r.request.body).toEqual({ umbral: 7.5, precio: false, margen: false, resumen: true });
     r.flush(null);
     await fixture.whenStable();
     expect(umbral().disabled).toBe(true);
     expect(umbral().value).toBe('7,5');
     expect(casilla('Margen').disabled).toBe(false);
+  });
+
+  it('AN-4: apaga el resumen por correo del negocio', async () => {
+    await cargar();
+    casilla('Resumen').click();
+    const r = cambio();
+    expect(r.request.body).toEqual({ umbral: 7.5, precio: true, margen: false, resumen: false });
+    r.flush(null);
+    await fixture.whenStable();
+    expect(casilla('Resumen').checked).toBe(false);
   });
 
   it('si no se pudo guardar, el interruptor vuelve y avisa', async () => {

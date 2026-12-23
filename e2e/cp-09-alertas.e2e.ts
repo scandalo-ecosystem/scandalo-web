@@ -54,7 +54,7 @@ async function entrar(page: Page, rol = 'DUENO') {
       fecha: '2026-06-10T12:00:00Z',
     },
   ].filter((a) => rol === 'DUENO' || a.tipo !== 'MARGEN_EN_RIESGO');
-  let configuracion = { umbral: 5, precio: true, margen: true };
+  let configuracion = { umbral: 5, precio: true, margen: true, resumen: true };
   await page.route(`${API}/me`, (r) =>
     r.fulfill({ json: { id: 'u1', email: 'a@b.com', nombre: 'Ana' } }),
   );
@@ -212,10 +212,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await panel.getByRole('button', { name: 'Guardar' }).click();
     await expect(panel).toContainText('10,5% o más');
     await panel.getByRole('switch', { name: 'Margen debajo del objetivo' }).click();
+    await expect(panel.getByRole('switch', { name: 'Resumen diario' })).toBeEnabled();
+    await panel.getByRole('switch', { name: 'Resumen diario' }).click();
     await expect(panel.getByRole('status')).toContainText('Guardado');
 
     await page.reload();
     await expect(panel.getByRole('switch', { name: 'Margen' })).not.toBeChecked();
+    await expect(panel.getByRole('switch', { name: 'Resumen diario' })).not.toBeChecked();
     await expect(panel.getByLabel('Avisar desde un aumento del')).toHaveValue('10,5');
     expect(await sinDesborde(page)).toBe(true);
   });

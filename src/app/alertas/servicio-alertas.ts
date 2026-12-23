@@ -51,6 +51,8 @@ export interface Configuracion {
   umbral: number;
   precio: boolean;
   margen: boolean;
+  /** Correo diario con las críticas (AN-3). */
+  resumen: boolean;
 }
 
 export const POR_PAGINA = 20;

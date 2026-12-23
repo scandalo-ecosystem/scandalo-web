@@ -37,7 +37,7 @@ export class ConfigurarAlertas {
     });
   }
 
-  alternar(cual: 'precio' | 'margen', casilla: HTMLInputElement): void {
+  alternar(cual: 'precio' | 'margen' | 'resumen', casilla: HTMLInputElement): void {
     const prendido = casilla.checked;
     this.guardar({ [cual]: prendido }, () => (casilla.checked = !prendido));
   }
@@ -58,7 +58,7 @@ export class ConfigurarAlertas {
     this.aviso.set(null);
     this.umbralMal.set(false);
     this.listo.set(false);
-    // Van los tres valores: de a un cambio por vez, para que uno no pise al otro.
+    // Van todos los valores: de a un cambio por vez, para que uno no pise al otro.
     this.guardando.set(true);
     this.servicio.configurar(nuevo).subscribe({
       next: () => {

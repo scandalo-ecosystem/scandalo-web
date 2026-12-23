@@ -58,6 +58,21 @@
       <small>Siempre activos</small>
     </span>
   </div>
+  <div class="opcion">
+    <span>
+      <strong>Resumen diario por correo</strong>
+      <small>Todos los días, 08:00, si hay alertas críticas nuevas</small>
+    </span>
+    <input
+      #resumen
+      type="checkbox"
+      role="switch"
+      aria-label="Resumen diario por correo"
+      [checked]="d.resumen"
+      [disabled]="guardando()"
+      (change)="alternar('resumen', resumen)"
+    />
+  </div>
   @if (aviso(); as a) {
     <p class="aviso" role="alert">{{ a }}</p>
   }
