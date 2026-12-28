@@ -8,7 +8,6 @@ import { NuevaContrasenaPage } from './cuenta/nueva-contrasena/nueva-contrasena'
 import { RecuperarPage } from './cuenta/recuperar/recuperar';
 import { RegistroPage } from './cuenta/registro/registro';
 import { EstadoPage } from './estado/estado';
-import { DocumentoLegalPage } from './legal/documento-legal';
 import { MarcoPage } from './marco/marco';
 import { AltaNegocioPage } from './negocios/alta/alta-negocio';
 import type { RevisarPage } from './facturas/revisar';
@@ -59,15 +58,13 @@ export const routes: Routes = [
   { path: 'ingreso-google', component: IngresoGooglePage, title: 'Scandalo · Ingresá' },
   {
     path: 'terminos',
-    component: DocumentoLegalPage,
+    loadComponent: () => import('./legal/legal').then((m) => m.TerminosPage),
     title: 'Scandalo · Términos y Condiciones',
-    data: { titulo: 'Términos y Condiciones' },
   },
   {
     path: 'privacidad',
-    component: DocumentoLegalPage,
+    loadComponent: () => import('./legal/legal').then((m) => m.PrivacidadPage),
     title: 'Scandalo · Política de Privacidad',
-    data: { titulo: 'Política de Privacidad' },
   },
   {
     path: '',
