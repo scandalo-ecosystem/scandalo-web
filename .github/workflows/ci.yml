@@ -13,7 +13,7 @@ jobs:
   secretos:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Buscar secretos (gitleaks)
@@ -23,8 +23,8 @@ jobs:
   pruebas:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
           cache: npm
@@ -44,18 +44,23 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # En dos partes a la vez: juntas tardaban 14,5 minutos.
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2]
     # Trae los navegadores instalados. La versión es la de @playwright/test: se cambian juntas.
     container:
       image: mcr.microsoft.com/playwright:v1.66.1-noble
     env:
       HOME: /root
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
           cache: npm
       - name: Instalar dependencias
         run: npm ci
       - name: Pruebas punta a punta (Playwright)
-        run: npm run e2e
+        run: npm run e2e -- --shard=${{ matrix.parte }}/2

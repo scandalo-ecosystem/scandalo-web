@@ -235,6 +235,10 @@ button,
 }
 
 .etiqueta {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
   background: var(--durazno);
   color: var(--naranja-texto);
   font-size: 0.85rem;

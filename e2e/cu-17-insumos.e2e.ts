@@ -146,6 +146,15 @@ test('CU-17: busca, pagina y no desborda la pantalla', async ({ page, isMobile }
   await page.addStyleTag({ content: '* { font-family: Verdana, sans-serif !important }' });
   if (isMobile) await page.setViewportSize({ width: 360, height: 740 });
   expect(await desborde(page)).toBeLessThanOrEqual(0);
+  // Una categoría de varias palabras no parte su recuadro en pedazos.
+  const recuadros = await page
+    .locator('.etiqueta')
+    .first()
+    .evaluate((e) => {
+      e.textContent = 'Frutas y verduras';
+      return e.getClientRects().length;
+    });
+  expect(recuadros).toBe(1);
 
   await page.getByRole('button', { name: 'Página 3' }).click();
   await expect(page.getByText('Mostrando 17-20 de 20 insumos')).toBeVisible();

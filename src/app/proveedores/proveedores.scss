@@ -264,4 +264,17 @@ button {
   .filtros {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  /* La fecha va en su propio renglón: si no, parte el nombre y el CUIT. */
+  .renglones .renglon {
+    grid-template-areas:
+      'nombre estado'
+      'cuit insumos'
+      'telefono telefono'
+      'compra compra';
+  }
+
+  .compra {
+    text-align: left;
+  }
 }
