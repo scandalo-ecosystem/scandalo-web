@@ -99,7 +99,7 @@
               }
             </span>
             <span>
-              {{ cantidad(i.cantidad) }} {{ i.unidad ? nombreUnidad[i.unidad] : '' }}
+              {{ cantidad(i.cantidad, i.unidad) }}
               @if (i.precio !== null) {
                 <small>a {{ importe(i.precio) }}</small>
               }

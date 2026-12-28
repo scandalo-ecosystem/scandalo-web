@@ -92,6 +92,20 @@ describe('DetallePage', () => {
 
   afterEach(() => http.verify());
 
+  it('ID-5: escribe las unidades en plural y en singular', async () => {
+    const huevos = { ...item, insumo: 'Huevos', unidad: 'UNIDAD' as const };
+    await responder({
+      ...DATOS,
+      items: [
+        { ...huevos, cantidad: 5 },
+        { ...huevos, cantidad: 1 },
+      ],
+    });
+    const items = [...el.querySelectorAll('.items li')].map((l) => limpio(l.textContent ?? ''));
+    expect(items[0]).toContain('5 unidades');
+    expect(items[1]).toMatch(/1 unidad(?!es)/);
+  });
+
   it('ID-5: muestra los datos, los ítems, los precios que dejó y quién lo confirmó', async () => {
     await responder(DATOS);
     expect(texto()).toContain('Factura MM-002154');

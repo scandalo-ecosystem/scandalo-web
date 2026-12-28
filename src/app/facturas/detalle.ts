@@ -4,7 +4,7 @@ import { Component, ElementRef, computed, inject, signal, viewChild } from '@ang
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { fallaDe } from '../insumos/errores';
 import { cantidadConUnidad, escribirNumero, precioEnMoneda } from '../insumos/numeros';
-import { NOMBRE_UNIDAD } from '../insumos/servicio-insumos';
+import { NOMBRE_UNIDAD, Unidad } from '../insumos/servicio-insumos';
 import { Icono } from '../marco/icono';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { Anular } from './anular';
@@ -68,8 +68,9 @@ export class DetallePage {
     return monto === null ? '—' : precioEnMoneda(monto, this.moneda());
   }
 
-  cantidad(valor: number | null): string {
-    return escribirNumero(valor, 3) || '—';
+  cantidad(valor: number | null, unidad: Unidad | null): string {
+    if (valor === null) return '—';
+    return unidad ? cantidadConUnidad(valor, unidad) : escribirNumero(valor, 3);
   }
 
   anular(): void {
