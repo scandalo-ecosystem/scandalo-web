@@ -16,12 +16,23 @@
         >
       }
     </div>
-    <select #lista aria-label="Período" (change)="elegirPeriodo(lista.value)">
-      @for (p of periodos; track p.valor) {
-        <option [value]="p.valor" [selected]="p.valor === periodo()">{{ p.texto }}</option>
+    <div class="acciones">
+      <select #lista aria-label="Período" (change)="elegirPeriodo(lista.value)">
+        @for (p of periodos; track p.valor) {
+          <option [value]="p.valor" [selected]="p.valor === periodo()">{{ p.texto }}</option>
+        }
+      </select>
+      @if (datos()?.filas?.length) {
+        <button type="button" class="boton" [attr.aria-disabled]="bajando()" (click)="descargar()">
+          <app-icono nombre="baja" />
+          {{ bajando() ? 'Descargando…' : 'Descargar Excel' }}
+        </button>
       }
-    </select>
+    </div>
   </div>
+  @if (errorDescarga()) {
+    <p class="aviso" role="alert">{{ noSeDescargo }}</p>
+  }
 
   @if (error()) {
     <p class="vacio" role="alert">

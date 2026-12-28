@@ -1,7 +1,7 @@
 <header class="encabezado">
   <div>
     <h1>Reportes y alertas</h1>
-    <p class="subtitulo">Avisos ordenados por severidad.</p>
+    <p class="subtitulo">Avisos ordenados por severidad y reportes para descargar.</p>
   </div>
   @if (datos()?.cantidades?.sinLeer) {
     <button type="button" class="boton" (click)="marcarLeidas()">Marcar todas leídas</button>
@@ -132,4 +132,5 @@
   @if (esDueno) {
     <app-configurar-alertas class="panel" role="region" aria-labelledby="configurar" />
   }
+  <app-reportes-excel class="panel" role="region" aria-labelledby="excel" />
 </div>

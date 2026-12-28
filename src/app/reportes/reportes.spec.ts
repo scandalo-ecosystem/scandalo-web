@@ -7,6 +7,7 @@ import { environment } from '../../environments/environment';
 import { AVISO_PLAN } from '../plan/plan-avanzado';
 import { Plan, ServicioNegocios } from '../negocios/servicio-negocios';
 import { ReportesPage } from './reportes';
+import { NO_SE_DESCARGO } from './servicio-reportes';
 
 const URL = `${environment.apiUrl}/reportes`;
 const PERIODO = { desde: '2026-11-01', hasta: '2026-11-30' };
@@ -223,6 +224,30 @@ describe('ReportesPage', () => {
     expect(await responder('costos-margenes', { ...PERIODO, filas: [] })).toBe('6-meses');
     const enlace = [...el().querySelectorAll('.tipos a')].map((a) => a.getAttribute('href'));
     expect(enlace[2]).toBe('/reportes/compras-proveedor?periodo=6-meses');
+  });
+
+  it('RD-4: descarga el reporte abierto con el período elegido, y avisa si falla', async () => {
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    globalThis.URL.createObjectURL = () => 'blob:prueba';
+    globalThis.URL.revokeObjectURL = () => undefined;
+    await abrir('costos-margenes?periodo=mes-anterior');
+    expect(boton('Descargar Excel')).toBeUndefined();
+    await responder('costos-margenes', { ...PERIODO, filas: [MILANESA] });
+    boton('Descargar Excel').click();
+    boton('Descargar Excel').click();
+    const uno = pedido('costos-margenes');
+    expect(uno.request.params.toString()).toBe('periodo=mes-anterior&formato=xlsx');
+    uno.flush(new Blob(), { status: 500, statusText: 'Error' });
+    await estable();
+    expect(texto()).toContain(NO_SE_DESCARGO);
+    boton('Descargar Excel').click();
+    pedido('costos-margenes').flush(new Blob(['x']));
+    await estable();
+    expect(texto()).not.toContain(NO_SE_DESCARGO);
+    expect(click).toHaveBeenCalledOnce();
+    click.mockRestore();
   });
 
   it('una dirección inválida muestra el primer reporte del mes actual', async () => {

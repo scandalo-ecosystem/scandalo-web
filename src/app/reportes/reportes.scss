@@ -66,6 +66,26 @@ app-pestanas {
   }
 }
 
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.aviso {
+  color: var(--error-texto);
+}
+
+.boton,
 select,
 input {
   min-height: 2.75rem;
@@ -252,7 +272,8 @@ summary {
 
   .tipos,
   .tipos a,
-  .filtros select,
+  .acciones > *,
+  .acciones,
   .cabecera input {
     width: 100%;
   }

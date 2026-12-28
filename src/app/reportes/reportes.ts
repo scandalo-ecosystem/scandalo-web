@@ -8,6 +8,7 @@ import { cantidadConUnidad, precioEnMoneda } from '../insumos/numeros';
 import { NOMBRE_UNIDAD } from '../insumos/servicio-insumos';
 import { plano } from '../insumos/texto';
 import { Variacion, textoVariacion } from '../insumos/variacion';
+import { Icono } from '../marco/icono';
 import { porcentaje } from '../menu/porcentaje';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { PlanAvanzado } from '../plan/plan-avanzado';
@@ -20,6 +21,9 @@ import {
   DetalleInsumo,
   DetallePlato,
   DetalleProveedor,
+  NOMBRE_PERIODO,
+  NOMBRE_REPORTE,
+  NO_SE_DESCARGO,
   Periodo,
   Reporte,
   ServicioReportes,
@@ -29,7 +33,7 @@ import {
 const TIPOS: { valor: TipoReporte; texto: string; columnas: string[] }[] = [
   {
     valor: 'costos-margenes',
-    texto: 'Costos y márgenes por plato',
+    texto: NOMBRE_REPORTE['costos-margenes'],
     columnas: [
       'Plato',
       'Costo al comienzo',
@@ -42,22 +46,20 @@ const TIPOS: { valor: TipoReporte; texto: string; columnas: string[] }[] = [
   },
   {
     valor: 'precios-insumos',
-    texto: 'Evolución de precios de insumos',
+    texto: NOMBRE_REPORTE['precios-insumos'],
     columnas: ['Insumo', 'Precio al comienzo', 'Precio', 'Variación'],
   },
   {
     valor: 'compras-proveedor',
-    texto: 'Compras por proveedor',
+    texto: NOMBRE_REPORTE['compras-proveedor'],
     columnas: ['Proveedor', 'Monto', 'Facturas', 'Insumos', 'Variación de precios'],
   },
 ];
 
-const PERIODOS: { valor: Periodo; texto: string }[] = [
-  { valor: 'mes-actual', texto: 'Mes actual' },
-  { valor: 'mes-anterior', texto: 'Mes anterior' },
-  { valor: '6-meses', texto: 'Últimos 6 meses' },
-  { valor: '12-meses', texto: 'Últimos 12 meses' },
-];
+const PERIODOS = (Object.entries(NOMBRE_PERIODO) as [Periodo, string][]).map(([valor, texto]) => ({
+  valor,
+  texto,
+}));
 
 /** Una celda; `tono` marca si el cambio conviene o no, además del signo. */
 interface Celda {
@@ -93,10 +95,10 @@ function cambio(v: number | null, texto: string, bueno: 1 | -1): Celda {
   return { texto, tono: v ? (v * bueno > 0 ? 'favorable' : 'desfavorable') : null };
 }
 
-/** Pestaña «Reportes» (Figma 13, Manual 10.3, CU-30, RD-2, RD-3); plan avanzado. */
+/** Pestaña «Reportes» (Figma 13, Manual 10.3, CU-30, CU-31, RD-2 a RD-4); plan avanzado. */
 @Component({
   selector: 'app-reportes',
-  imports: [DatePipe, GraficoPrecios, Pestanas, PlanAvanzado, RouterLink, Variacion],
+  imports: [DatePipe, GraficoPrecios, Icono, Pestanas, PlanAvanzado, RouterLink, Variacion],
   templateUrl: './reportes.html',
   styleUrl: './reportes.scss',
 })
@@ -118,6 +120,9 @@ export class ReportesPage {
   readonly datos = signal<Datos | null>(null);
   readonly error = signal(false);
   readonly buscado = signal('');
+  readonly bajando = signal(false);
+  readonly errorDescarga = signal(false);
+  readonly noSeDescargo = NO_SE_DESCARGO;
 
   readonly abierta = signal<string | null>(null);
   readonly detalle = signal<Detalle | null>(null);
@@ -173,6 +178,7 @@ export class ReportesPage {
           );
           this.datos.set(null);
           this.error.set(false);
+          this.errorDescarga.set(false);
           this.abrir(null);
         }),
         // Con el plan básico se ve el aviso y no se pide nada: el backend respondería 403.
@@ -217,6 +223,20 @@ export class ReportesPage {
 
   elegirPeriodo(periodo: string): void {
     void this.router.navigate([], { queryParams: { periodo } });
+  }
+
+  /** Baja el reporte entero, aunque el buscador esté mostrando una parte (RD-4). */
+  descargar(): void {
+    if (this.bajando()) return;
+    this.bajando.set(true);
+    this.errorDescarga.set(false);
+    this.servicio.descargar(this.tipo().valor, this.periodo()).subscribe({
+      next: () => this.bajando.set(false),
+      error: () => {
+        this.bajando.set(false);
+        this.errorDescarga.set(true);
+      },
+    });
   }
 
   alternar(id: string): void {

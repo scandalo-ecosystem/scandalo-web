@@ -1,11 +1,27 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Unidad } from '../insumos/servicio-insumos';
+import { guardarArchivo } from '../marco/guardar-archivo';
 
 export type TipoReporte = 'costos-margenes' | 'precios-insumos' | 'compras-proveedor';
 export type Periodo = 'mes-actual' | 'mes-anterior' | '6-meses' | '12-meses';
+
+export const NOMBRE_REPORTE: Record<TipoReporte, string> = {
+  'costos-margenes': 'Costos y márgenes por plato',
+  'precios-insumos': 'Evolución de precios de insumos',
+  'compras-proveedor': 'Compras por proveedor',
+};
+
+export const NOMBRE_PERIODO: Record<Periodo, string> = {
+  'mes-actual': 'Mes actual',
+  'mes-anterior': 'Mes anterior',
+  '6-meses': 'Últimos 6 meses',
+  '12-meses': 'Últimos 12 meses',
+};
+
+export const NO_SE_DESCARGO = 'No pudimos descargar el reporte. Probá de nuevo.';
 
 /** `desde` y `hasta` son días, «2026-06-10», los dos incluidos. */
 export interface Reporte<T> {
@@ -78,7 +94,7 @@ export interface DetalleProveedor {
   otrosConceptos: number;
 }
 
-/** Evolución y compras del negocio activo; plan avanzado (CU-30, RD-2, RD-3). */
+/** Evolución y compras del negocio activo; plan avanzado (CU-30, CU-31, RD-2 a RD-4). */
 @Injectable({ providedIn: 'root' })
 export class ServicioReportes {
   private readonly http = inject(HttpClient);
@@ -91,5 +107,21 @@ export class ServicioReportes {
     return this.http.get<T>(`${environment.apiUrl}/reportes/${tipo}/${id}`, {
       params: { periodo },
     });
+  }
+
+  /** Guarda la planilla con el nombre que le puso el backend. */
+  descargar(tipo: TipoReporte, periodo: Periodo): Observable<void> {
+    return this.http
+      .get(`${environment.apiUrl}/reportes/${tipo}`, {
+        params: { periodo, formato: 'xlsx' },
+        observe: 'response',
+        responseType: 'blob',
+      })
+      .pipe(
+        map((r) => {
+          const nombre = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') ?? '')?.[1];
+          guardarArchivo(r.body!, nombre ?? `${tipo}.xlsx`);
+        }),
+      );
   }
 }

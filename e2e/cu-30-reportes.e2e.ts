@@ -113,7 +113,18 @@ async function entrar(page: Page, plan = 'AVANZADO') {
   await page.route(/:8080\/reportes\//, (r) => {
     const url = new URL(r.request().url());
     const camino = url.pathname.replace('/reportes/', '');
-    pedidos.push(`${camino} ${url.searchParams.get('periodo')}`);
+    const formato = url.searchParams.get('formato');
+    pedidos.push([camino, url.searchParams.get('periodo'), formato].filter(Boolean).join(' '));
+    if (formato) {
+      return r.fulfill({
+        body: 'planilla',
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Expose-Headers': 'Content-Disposition',
+          'Content-Disposition': `attachment; filename="${camino}_prueba.xlsx"`,
+        },
+      });
+    }
     return r.fulfill({ json: RESPUESTAS[camino] });
   });
   await page.goto('/ingresar');
@@ -168,8 +179,38 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`RD-4: descargar en Excel (${colorScheme})`, async ({ page }, info) => {
+    await page.emulateMedia({ colorScheme });
+    if (info.project.name === 'celular') await page.setViewportSize({ width: 360, height: 780 });
+    const pedidos = await entrar(page);
+    const bajar = async (nombre: string | RegExp) => {
+      const descarga = page.waitForEvent('download');
+      await page.getByRole('button', { name: nombre }).click();
+      return (await descarga).suggestedFilename();
+    };
+    expect(await bajar(/en Excel: Evolución de precios/)).toBe('precios-insumos_prueba.xlsx');
+    expect(await sinDesborde(page)).toBe(true);
+    await page.screenshot({ path: info.outputPath('recuadro.png'), fullPage: true });
+
+    await page.goto('/reportes/compras-proveedor?periodo=mes-anterior');
+    expect(await bajar('Descargar Excel')).toBe('compras-proveedor_prueba.xlsx');
+    expect(await sinDesborde(page)).toBe(true);
+    await page.screenshot({ path: info.outputPath('boton.png'), fullPage: true });
+    expect(pedidos).toEqual([
+      'precios-insumos 6-meses xlsx',
+      'compras-proveedor mes-anterior',
+      'compras-proveedor mes-anterior xlsx',
+    ]);
+  });
+}
+
 test('CP-11: con el plan básico la pestaña se ve bloqueada', async ({ page }) => {
   const pedidos = await entrar(page, 'BASICO');
+  await expect(page.getByRole('region', { name: 'Reportes en Excel' })).toContainText(
+    'Plan avanzado',
+  );
+  await expect(page.getByRole('button', { name: /en Excel/ })).toHaveCount(0);
   await page.getByRole('link', { name: 'Reportes', exact: true }).click();
   await expect(page.getByText('Esta función es del plan avanzado.')).toBeVisible();
   await expect(page.getByLabel('Período')).toHaveCount(0);
