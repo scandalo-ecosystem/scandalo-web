@@ -84,6 +84,14 @@ test('SG-5: cambia de negocio desde el menú o el selector y manda X-Negocio-Id'
   if (isMobile) {
     await page.getByRole('button', { name: /Donato Resto ▾/ }).click();
     await page.getByRole('button', { name: 'Donato Delivery' }).click();
+    // El nombre se lee entero en 360 px: los dos negocios empiezan igual.
+    const nombre = page.locator('.superior .texto');
+    await expect(nombre).toHaveText('Donato Delivery');
+    expect(
+      await nombre.evaluate(
+        (n) => n.scrollWidth <= n.clientWidth && n.scrollHeight <= n.clientHeight + 1,
+      ),
+    ).toBe(true);
   } else {
     const menu = page.getByRole('navigation', { name: 'Menú principal' });
     await menu.getByRole('link', { name: 'Donato Delivery' }).click();

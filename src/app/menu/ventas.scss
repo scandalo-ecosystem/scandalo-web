@@ -211,5 +211,16 @@ li {
 @media (max-width: 767px) {
   .pie {
     bottom: 4.2rem;
+
+    /* Tapa la lista entre el botón y la barra. */
+    &::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      height: 4.2rem;
+      background: var(--fondo);
+    }
   }
 }

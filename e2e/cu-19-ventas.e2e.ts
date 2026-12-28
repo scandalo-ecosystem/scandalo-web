@@ -97,6 +97,12 @@ test('CU-19: el Encargado anota las ventas desde Menú', async ({ page, isMobile
       const fin = await abajo(page.getByRole('button', { name: 'Guardar' }));
       expect(fin).toBeLessThanOrEqual(barra.y);
       expect(fin).toBeGreaterThan(barra.y - 40);
+      // Entre el botón y la barra no asoma la lista.
+      const encima = await page.evaluate(
+        (y) => !!document.elementFromPoint(180, y)?.closest('.pie'),
+        barra.y - 2,
+      );
+      expect(encima).toBe(true);
     }).toPass({ timeout: 5000 });
     await page.setViewportSize({ width: 360, height: 740 });
   }

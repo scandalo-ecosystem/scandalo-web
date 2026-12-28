@@ -115,6 +115,20 @@ test('CU-13: alta, insumos y desactivación', async ({ page, isMobile }) => {
   await expect(page.getByText('2 proveedores · 1 activo')).toBeVisible();
 });
 
+test('CU-13: en el celular el CUIT se lee en un renglón', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Solo cambia en 360 px');
+  await abrir(page);
+  const cuit = page.locator('.renglones .cuit').first();
+  await expect(cuit).toHaveText('30-71234567-1');
+  expect(
+    await cuit.evaluate((c) => {
+      const texto = document.createRange();
+      texto.selectNodeContents(c);
+      return texto.getClientRects().length;
+    }),
+  ).toBe(1);
+});
+
 test('CU-13: cada dato entra en su lugar', async ({ page, isMobile }) => {
   await abrir(page);
   await expect(page.getByRole('row', { name: /Mayorista/ })).toBeVisible();
