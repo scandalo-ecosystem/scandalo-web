@@ -149,7 +149,9 @@ async function entrar(page: Page, rol = 'DUENO') {
 
 const enlace = (page: Page) =>
   page
-    .getByRole('link', { name: /^(Reportes y a|A)lertas/ })
+    // La pestaña «Alertas» no lleva el contador.
+    .locator('a:not(app-pestanas a)')
+    .filter({ hasText: /^\s*(Reportes y a|A)lertas/ })
     .filter({ visible: true })
     .last();
 
@@ -211,10 +213,10 @@ test('CP-11.4: el Encargado no ve las de margen y el Cocinero no tiene alertas',
 
   await page.unrouteAll();
   await entrar(page, 'COCINERO');
-  await expect(page.getByText('Resumen financiero de Donato')).toBeVisible();
+  await expect(page).toHaveURL(/\/menu$/);
   await expect(page.getByRole('link', { name: /lertas/ })).toHaveCount(0);
   await page.goto('/reportes');
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/menu$/);
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {

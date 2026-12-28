@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { guardarArchivo } from '../../marco/guardar-archivo';
 import { RespuestaError } from '../../cuenta/servicio-cuenta';
 import { CUIT_INVALIDO, FALTA_NOMBRE, MONEDAS, NOMBRE_LARGO, RUBROS } from '../alta/alta-negocio';
 import { cuitValido } from '../cuit';
@@ -117,12 +118,7 @@ export class DatosPage {
     this.negocios.descargar().subscribe({
       next: (zip) => {
         this.descargando.set(false);
-        const url = URL.createObjectURL(zip);
-        const enlace = document.createElement('a');
-        enlace.href = url;
-        enlace.download = `Scandalo - ${nombre}.zip`;
-        enlace.click();
-        setTimeout(() => URL.revokeObjectURL(url));
+        guardarArchivo(zip, `Scandalo - ${nombre}.zip`);
       },
       error: () => {
         this.descargando.set(false);

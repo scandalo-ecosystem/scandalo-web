@@ -80,14 +80,19 @@ export class Simulador {
   /** La última cuenta, con el precio que se está probando. */
   readonly cuenta = input.required<Calculo | null>();
   readonly calculando = input(false);
+  /** Precio con el que se abre, por una recomendación (RD-1). */
+  readonly inicial = input<number | null>(null);
   /** El plato tiene cambios sin guardar. */
   readonly sucio = input(false);
   /** Precio que hay que simular; null si está vacío o mal escrito. */
   readonly probar = output<string | null>();
   readonly aplicado = output<Plato>();
 
-  /** Al pasar a otro plato se vacía. */
-  readonly texto = linkedSignal({ source: this.id, computation: () => '' });
+  /** Al pasar a otro plato vuelve a empezar. */
+  readonly texto = linkedSignal({
+    source: () => [this.id(), this.inicial()] as const,
+    computation: ([, precio]) => escribirNumero(precio),
+  });
   readonly aplicando = signal(false);
   readonly falla = signal<string | null>(null);
   readonly listo = signal<string | null>(null);

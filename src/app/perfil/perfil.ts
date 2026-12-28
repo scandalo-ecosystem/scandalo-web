@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { guardarArchivo } from '../marco/guardar-archivo';
 import { hora } from '../cuenta/ingresar/ingresar';
 import { faltantesContrasena } from '../cuenta/regla-contrasena';
 import { RespuestaError } from '../cuenta/servicio-cuenta';
@@ -172,16 +173,11 @@ export class PerfilPage {
   descargar(): void {
     this.avisoDatos.set(null);
     this.servicio.datos().subscribe({
-      next: (d) => {
-        const url = URL.createObjectURL(
+      next: (d) =>
+        guardarArchivo(
           new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }),
-        );
-        const enlace = document.createElement('a');
-        enlace.href = url;
-        enlace.download = ARCHIVO_DATOS;
-        enlace.click();
-        setTimeout(() => URL.revokeObjectURL(url));
-      },
+          ARCHIVO_DATOS,
+        ),
       error: (e: HttpErrorResponse) => this.avisoDatos.set(falla(e)),
     });
   }

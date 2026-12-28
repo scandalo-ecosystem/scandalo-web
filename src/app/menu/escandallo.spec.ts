@@ -534,6 +534,16 @@ describe('EscandalloPage', () => {
       expect(await TestBed.inject(Router).navigate(['/menu'])).toBe(true);
     });
 
+    it('RD-1: abierto desde una recomendación, ya simula ese precio', async () => {
+      history.replaceState({ precioNuevo: 6637.14 }, '');
+      await abrir(CON_PRECIO);
+      history.replaceState(null, '');
+      expect(campo(NUEVO).value).toBe('6.637,14');
+      expect((await cuenta()).precioNuevo).toBe('6637.14');
+      expect(texto()).toMatch(/Precio de carta\s?\$ ?12\.500/);
+      expect(await TestBed.inject(Router).navigate(['/menu'])).toBe(true);
+    });
+
     it('adopta el sugerido y lo aplica', async () => {
       await abrir();
       expect(texto()).toMatch(/Precio de carta\s?Sin precio/);

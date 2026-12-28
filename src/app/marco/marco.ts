@@ -53,7 +53,7 @@ export class MarcoPage {
   readonly secciones = computed(() => this.permitidas(SECCIONES));
   /** Las que no están en la barra del celular se abren desde el selector de arriba. */
   readonly accesos = computed(() =>
-    this.secciones().filter((s) => !BARRA.some((b) => b.ruta === s.ruta)),
+    this.secciones().filter((s) => !this.barra().some((b) => b.ruta === s.ruta)),
   );
   /** Alertas sin leer, o vacío (AN-2). */
   readonly sinLeer = computed(() => {
@@ -62,7 +62,11 @@ export class MarcoPage {
   });
   /** El Cocinero no recibe alertas (AN-5). */
   readonly conAlertas = computed(() => this.secciones().some((s) => s.ruta === '/reportes'));
-  readonly barra = computed(() => this.permitidas(BARRA));
+  /** Las del Cocinero entran todas. */
+  readonly barra = computed(() => (this.cocinero() ? this.secciones() : BARRA));
+  readonly cocinero = computed(() => this.negocios.activo()?.rol === 'COCINERO');
+  /** Cambia para volver a crear la pantalla abierta con los datos del otro negocio. */
+  readonly vuelta = signal(0);
   readonly usuario = this.sesion.actual;
   /** Sin negocios solo se llega al perfil: no hay secciones para mostrar. */
   readonly sinNegocios = computed(() => !this.negocios.lista()?.length);
@@ -91,16 +95,21 @@ export class MarcoPage {
 
   /** El Cocinero no usa Proveedores, Facturas ni Alertas (tabla 6.1). */
   private permitidas(secciones: Seccion[]): Seccion[] {
-    return this.negocios.activo()?.rol === 'COCINERO'
+    return this.cocinero()
       ? secciones.filter((s) => !['/proveedores', '/facturas', '/reportes'].includes(s.ruta))
       : secciones;
   }
 
-  /** SG-5: cambia de negocio y vuelve a su Dashboard. */
+  /** SG-5: cambia de negocio y vuelve a su primera pantalla: el Dashboard o, para el Cocinero, el Menú. */
   cambiar(id: string): void {
     this.selectorAbierto.set(false);
-    if (id !== this.negocios.activo()?.id) this.negocios.cambiar(id);
-    void this.router.navigateByUrl('/dashboard');
+    const cambia = id !== this.negocios.activo()?.id;
+    if (cambia) this.negocios.cambiar(id);
+    // Desde el Menú de un negocio al del otro, el router dejaría la misma pantalla.
+    if (cambia && this.cocinero() && this.router.url.split('?')[0] === '/menu') {
+      this.vuelta.update((v) => v + 1);
+    }
+    void this.router.navigateByUrl(this.cocinero() ? '/menu' : '/dashboard');
   }
 
   icono(nombre: string) {

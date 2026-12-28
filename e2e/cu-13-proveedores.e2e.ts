@@ -142,7 +142,7 @@ test('CU-13: cada dato entra en su lugar', async ({ page, isMobile }) => {
 
 test('CU-13: el Cocinero no entra y el celular tiene los accesos', async ({ page, isMobile }) => {
   await abrir(page, 'COCINERO');
-  await expect(page).toHaveURL(/dashboard/);
+  await expect(page).toHaveURL(/\/menu$/);
   if (!isMobile) return;
   await page.unrouteAll();
   await abrir(page);

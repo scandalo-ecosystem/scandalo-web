@@ -142,7 +142,9 @@
   <div class="contenido">
     <app-boton-tema class="tema" [deslizante]="true" />
     <main>
-      <router-outlet />
+      @for (v of [vuelta()]; track v) {
+        <router-outlet />
+      }
     </main>
   </div>
 

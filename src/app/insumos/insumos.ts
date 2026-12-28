@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, debounceTime, switchMap } from 'rxjs';
 import { Icono } from '../marco/icono';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
@@ -121,6 +121,9 @@ export class InsumosPage {
       )
       .subscribe((r) => this.resumen.set(r));
     this.textos.pipe(debounceTime(300), takeUntilDestroyed()).subscribe(() => this.irA(1));
+    // Desde el Dashboard (RD-1).
+    const stock = inject(ActivatedRoute).snapshot.queryParamMap.get('stock');
+    this.soloBajos.set(this.avanzado() && stock === 'bajo');
     this.actualizar();
   }
 

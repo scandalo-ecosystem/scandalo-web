@@ -5,13 +5,21 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../environments/environment';
-import { DashboardPage } from '../dashboard/dashboard';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { ServicioSesion } from '../sesion/sesion';
 import { MarcoPage } from './marco';
 
 @Component({ template: '<h1>Insumos</h1>' })
 class OtraPagina {}
+
+@Component({ template: '<h1>Dashboard</h1>' })
+class Tablero {}
+
+let menus = 0;
+@Component({ template: '<h1>Menú</h1>' })
+class Menu {
+  readonly numero = ++menus;
+}
 
 /** Menú lateral, barra inferior (SG-9, Manual 4). */
 describe('MarcoPage', () => {
@@ -26,7 +34,8 @@ describe('MarcoPage', () => {
             path: '',
             component: MarcoPage,
             children: [
-              { path: 'dashboard', component: DashboardPage },
+              { path: 'dashboard', component: Tablero },
+              { path: 'menu', component: Menu },
               { path: 'insumos', component: OtraPagina },
             ],
           },
@@ -88,8 +97,7 @@ describe('MarcoPage', () => {
     expect(el.querySelectorAll('.barra a')).toHaveLength(4);
     expect(el.querySelector('.barra .cuenta')?.textContent).toContain('4');
     expect(el.querySelector('.campana')?.textContent).toContain('4');
-    expect(el.textContent).toContain('Resumen financiero de Donato Resto');
-    expect(el.textContent).toContain('Todavía no hay datos para mostrar.');
+    expect(el.querySelector('main')?.textContent).toContain('Dashboard');
 
     (el.querySelector('.pie button') as HTMLButtonElement).click();
     expect(salir).toHaveBeenCalled();
@@ -103,7 +111,12 @@ describe('MarcoPage', () => {
     // Tabla 6.1: el Cocinero no usa Proveedores ni Facturas.
     TestBed.inject(ServicioNegocios).elegir('n2');
     await harness.fixture.whenStable();
-    expect(accesos()).toEqual(['Agregar negocio', 'Insumos']);
+    // Las dos que usa entran en la barra, y no tiene Dashboard (CU-29).
+    expect(accesos()).toEqual(['Agregar negocio']);
+    expect([...el.querySelectorAll('.barra a')].map((x) => x.textContent?.trim())).toEqual([
+      'Menú',
+      'Insumos',
+    ]);
     expect(el.querySelector('.lateral')?.textContent).not.toMatch(/Proveedores|Facturas/);
     expect(el.querySelector('.barra')?.textContent).not.toContain('Facturas');
     // AN-5: tampoco recibe alertas, y no se consultan.
@@ -138,5 +151,31 @@ describe('MarcoPage', () => {
     expect(el.querySelector('h1')?.textContent).toContain('Insumos');
     contar(0);
     http.verify();
+  });
+
+  it('un Cocinero que cambia de negocio ve el Menú del otro, no el que tenía abierto', async () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([
+          { path: '', component: MarcoPage, children: [{ path: 'menu', component: Menu }] },
+        ]),
+      ],
+    });
+    const base = { rubro: 'BAR', cuit: null, moneda: 'ARS', plan: 'BASICO', rol: 'COCINERO' };
+    const negocios = TestBed.inject(ServicioNegocios);
+    negocios.lista.set(
+      ['n1', 'n2'].map((id) => ({ ...base, id, nombre: id })) as ReturnType<typeof negocios.lista>,
+    );
+    negocios.elegir('n1');
+    const harness = await RouterTestingHarness.create('/menu?insumo=x');
+    const antes = menus;
+    const el = harness.fixture.nativeElement as HTMLElement;
+    (el.querySelectorAll('.lateral a')[1] as HTMLAnchorElement).click();
+    await harness.fixture.whenStable();
+    expect(menus).toBe(antes + 1);
+    expect(el.querySelectorAll('main h1')).toHaveLength(1);
   });
 });

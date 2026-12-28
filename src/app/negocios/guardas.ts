@@ -60,9 +60,9 @@ export const conNegocio: CanActivateFn = segunNegocios((lista, s) =>
   !lista.length ? '/alta-negocio' : s.activo() ? true : '/elegir-negocio',
 );
 
-/** Secciones que el Cocinero no usa (tabla 6.1). El backend las rechaza igual (403). */
+/** Secciones que el Cocinero no usa: va al Menú (tabla 6.1). El backend las rechaza igual (403). */
 export const conGestion: CanActivateFn = segunNegocios((_, s) =>
-  s.activo()?.rol === 'COCINERO' ? '/dashboard' : true,
+  s.activo()?.rol === 'COCINERO' ? '/menu' : true,
 );
 
 /** El enlace de un plato sirve a todos: el Cocinero ve la receta y los demás, el escandallo (CU-25). */

@@ -134,5 +134,5 @@ test('CP-11: el Cocinero no llega a las ventas', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Menú', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ventas del día' })).toHaveCount(0);
   await page.goto('/menu/ventas');
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/menu$/);
 });

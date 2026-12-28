@@ -140,6 +140,6 @@ test('Figma 05: en el celular aparece la cámara y en la computadora «Nueva fac
 
 test('Tabla 6.1: el Cocinero no entra a Facturas', async ({ page }) => {
   await abrir(page, 'COCINERO');
-  await expect(page).toHaveURL(/dashboard/);
+  await expect(page).toHaveURL(/\/menu$/);
   await expect(page.getByRole('link', { name: 'Facturas' })).toHaveCount(0);
 });
