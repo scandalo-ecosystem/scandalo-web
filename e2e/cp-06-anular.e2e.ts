@@ -48,6 +48,9 @@ async function entrar(page: Page) {
     }),
   );
   await page.route(`${API}/proveedores/activos`, (r) => r.fulfill({ json: [] }));
+  await page.route(`${API}/alertas/sin-leer`, (r) =>
+    r.fulfill({ json: { cantidad: estado.anulado ? 0 : 2 } }),
+  );
   await page.route(/:8080\/comprobantes/, (r) => {
     const url = new URL(r.request().url());
     const firma = { nombre: 'Ana', momento: '2026-01-10T15:00:00Z' };
@@ -134,9 +137,13 @@ test('CP-06.1: desde la lista, avisa los precios, anula y queda «Anulado»', as
   await expect(ventana.getByText(/Arroz sigue en \$\s?1\.000 por kg: su precio es/)).toBeVisible();
   await expect(ventana.getByText('Sal queda sin precio')).toBeVisible();
   await expect(ventana.getByText('Se recalculan 2 platos: Milanesa')).toBeVisible();
+  const avisos = page.getByText('2 sin leer');
+  await expect(avisos).not.toHaveCount(0);
   await ventana.getByRole('button', { name: 'Anular' }).click();
 
   await expect(page.getByText('Comprobante anulado.')).toBeVisible();
+  // El número del menú baja sin cambiar de pantalla (AN-2).
+  await expect(avisos).toHaveCount(0);
   await expect(ventana).toBeHidden();
   await expect(page.getByRole('button', { name: 'Más opciones' })).toBeHidden();
   await page.getByLabel('Ubicación').getByRole('link', { name: 'Facturas' }).click();

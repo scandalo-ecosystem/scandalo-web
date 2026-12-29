@@ -1,9 +1,10 @@
-import { HttpEventType, provideHttpClient } from '@angular/common/http';
+import { HttpEventType, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../environments/environment';
+import { interceptorAlertas } from '../alertas/interceptor-alertas';
 import { Rol, ServicioNegocios } from '../negocios/servicio-negocios';
 import { ARCHIVO_INVALIDO, DEMASIADOS, NO_SE_SUBIO, UNA_CARTA } from './carga';
 import { ESPERA_MS, FacturasPage } from './facturas';
@@ -90,7 +91,7 @@ describe('FacturasPage', () => {
     URL.revokeObjectURL = vi.fn();
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(),
+        provideHttpClient(withInterceptors([interceptorAlertas])),
         provideHttpClientTesting(),
         provideRouter([{ path: '', component: FacturasPage }]),
       ],
