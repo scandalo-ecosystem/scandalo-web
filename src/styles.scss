@@ -257,7 +257,6 @@ button:not(:disabled):active {
 @keyframes entrada-pantalla {
   from {
     opacity: 0;
-    transform: translateY(8px);
   }
 }
 
@@ -275,8 +274,7 @@ button:not(:disabled):active {
 }
 
 router-outlet + * {
-  display: block;
-  animation: entrada-pantalla var(--duracion-larga) var(--curva) both;
+  animation: entrada-pantalla var(--duracion-larga) var(--curva) backwards;
 }
 
 dialog[open] {
