@@ -1,3 +1,5 @@
+@use '@fontsource-variable/inter';
+
 /* Estilos globales de Scandalo, tomados de las pantallas de Figma. */
 :root {
   color-scheme: light;
@@ -71,7 +73,11 @@
   --grafico-trazo: #a39d98;
 
   --radio: 10px;
+  --duracion: 0.15s;
+  --duracion-larga: 0.28s;
+  --curva: cubic-bezier(0.2, 0, 0, 1);
   font-family:
+    'Inter Variable',
     'Inter',
     system-ui,
     -apple-system,
@@ -218,5 +224,74 @@ a {
   &:focus-visible {
     outline: 2px solid var(--naranja);
     outline-offset: 2px;
+  }
+}
+
+/* Movimiento: sutil y corto; se apaga con prefers-reduced-motion. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+button,
+a,
+input,
+select,
+textarea,
+[role='switch'] {
+  transition:
+    background-color var(--duracion) var(--curva),
+    border-color var(--duracion) var(--curva),
+    color var(--duracion) var(--curva),
+    box-shadow var(--duracion) var(--curva),
+    opacity var(--duracion) var(--curva),
+    transform var(--duracion) var(--curva);
+}
+
+button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+@keyframes entrada-pantalla {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes entrada-dialogo {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+@keyframes entrada-velo {
+  from {
+    opacity: 0;
+  }
+}
+
+router-outlet + * {
+  animation: entrada-pantalla var(--duracion-larga) var(--curva) backwards;
+}
+
+dialog[open] {
+  animation: entrada-dialogo var(--duracion-larga) var(--curva);
+
+  &::backdrop {
+    animation: entrada-velo var(--duracion-larga) var(--curva);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
