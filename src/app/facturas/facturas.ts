@@ -161,12 +161,6 @@ export class FacturasPage {
     this.servicio.abrirOriginal(c.id, (texto) => this.aviso.set(texto));
   }
 
-  /** Se fue también su alerta. */
-  descartado(): void {
-    this.recargar();
-    this.alertas.actualizar();
-  }
-
   private mostrar(p: PaginaComprobantes): void {
     this.error.set(false);
     // Terminó una lectura: hay un aviso nuevo (AN-1).

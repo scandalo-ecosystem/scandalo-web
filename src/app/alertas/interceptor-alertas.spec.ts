@@ -37,6 +37,11 @@ describe('interceptorAlertas', () => {
     ['DELETE', '/ingredientes/1'],
     ['POST', '/platos'],
     ['PUT', '/platos/1/precio-carta'],
+    ['POST', '/comprobantes/1/confirmar'],
+    ['POST', '/comprobantes/manuales/confirmar'],
+    ['POST', '/comprobantes/1/anular'],
+    ['DELETE', '/comprobantes/1'],
+    ['POST', '/ventas'],
   ])('actualiza después de %s %s', (metodo, ruta) => {
     pedir(metodo, ruta);
     expect(actualizar).toHaveBeenCalledOnce();
@@ -48,6 +53,10 @@ describe('interceptorAlertas', () => {
     ['POST', '/platos/afectados'],
     ['PUT', '/platos/1/foto'],
     ['PUT', '/proveedores/1/ingredientes'],
+    ['GET', '/comprobantes/1/detalle'],
+    ['POST', '/comprobantes'],
+    ['PUT', '/comprobantes/1'],
+    ['POST', '/comprobantes/manuales'],
   ])('no actualiza después de %s %s', (metodo, ruta) => {
     pedir(metodo, ruta);
     expect(actualizar).not.toHaveBeenCalled();
