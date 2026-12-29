@@ -2,10 +2,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { fallaDe } from '../insumos/errores';
+import { Cargando } from '../cargando/cargando';
 import { ServicioComprobantes } from './servicio-comprobantes';
 
 /** El comprobante original, para compararlo con los datos leídos (Manual 6.3). */
 @Component({
+  imports: [Cargando],
   selector: 'app-original',
   template: `
     @if (aviso(); as a) {
@@ -27,7 +29,7 @@ import { ServicioComprobantes } from './servicio-comprobantes';
         }
       </div>
     } @else {
-      <div class="visor"><p class="cargando" role="status">Cargando…</p></div>
+      <div class="visor"><app-cargando /></div>
     }
     <div class="botones">
       <button type="button" (click)="abrir()">Ver original</button>

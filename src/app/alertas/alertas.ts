@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { EMPTY, Observable, Subject, catchError, switchMap } from 'rxjs';
 import { Paginado } from '../insumos/paginado';
 import { Icono } from '../marco/icono';
+import { Cargando } from '../cargando/cargando';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { Pestanas } from '../reportes/pestanas';
 import { ReportesExcel } from '../reportes/reportes-excel';
@@ -58,7 +59,7 @@ export const sinCortar = (mensaje: string) => mensaje.replaceAll('$ ', '$\u00a0'
 /** Reportes y alertas: la bandeja (Figma 13, Manual 10.1, CU-27, AN-2, AN-5). */
 @Component({
   selector: 'app-alertas',
-  imports: [ConfigurarAlertas, Icono, Paginado, Pestanas, ReportesExcel, RouterLink],
+  imports: [Cargando, ConfigurarAlertas, Icono, Paginado, Pestanas, ReportesExcel, RouterLink],
   templateUrl: './alertas.html',
   styleUrl: './alertas.scss',
 })

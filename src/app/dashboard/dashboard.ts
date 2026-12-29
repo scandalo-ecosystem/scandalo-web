@@ -10,6 +10,7 @@ import { GraficoPrecios } from '../insumos/grafico-precios';
 import { precioEnMoneda } from '../insumos/numeros';
 import { textoVariacion } from '../insumos/variacion';
 import { Icono } from '../marco/icono';
+import { Cargando } from '../cargando/cargando';
 import { MargenReal } from '../menu/margen';
 import { porcentaje } from '../menu/porcentaje';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
@@ -53,7 +54,7 @@ const signo = (v: number) => (v > 0 ? '+' : '');
 /** Primera pantalla del Dueño y del Encargado (Figma 04, Manual 5, CU-29, RD-1). */
 @Component({
   selector: 'app-dashboard',
-  imports: [DatePipe, GraficoPrecios, Icono, MargenReal, RouterLink],
+  imports: [Cargando, DatePipe, GraficoPrecios, Icono, MargenReal, RouterLink],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })

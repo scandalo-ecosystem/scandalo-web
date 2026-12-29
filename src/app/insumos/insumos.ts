@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, debounceTime, switchMap } from 'rxjs';
 import { Icono } from '../marco/icono';
+import { Cargando } from '../cargando/cargando';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { AjusteStock } from './ajuste-stock';
 import { EliminarInsumo } from './eliminar-insumo';
@@ -36,6 +37,7 @@ type Ventana =
   selector: 'app-insumos',
   imports: [
     AjusteStock,
+    Cargando,
     DatePipe,
     EliminarInsumo,
     Evolucion,

@@ -22,6 +22,7 @@ import { cantidadConUnidad, escribirNumero, leerNumero, precioEnMoneda } from '.
 import { Insumo, NOMBRE_UNIDAD } from '../insumos/servicio-insumos';
 import { BuscarInsumo } from '../menu/buscar-insumo';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
+import { Cargando } from '../cargando/cargando';
 import { PlanAvanzado } from '../plan/plan-avanzado';
 import { EliminarPedido } from './eliminar-pedido';
 import { FormularioProveedor } from './formulario-proveedor';
@@ -57,6 +58,7 @@ type Ventana = 'agregar' | 'eliminar' | 'salir' | DetalleProveedor;
   selector: 'app-pedido',
   imports: [
     BuscarInsumo,
+    Cargando,
     DatePipe,
     EliminarPedido,
     FormularioProveedor,

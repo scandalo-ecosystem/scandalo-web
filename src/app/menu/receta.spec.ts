@@ -66,7 +66,7 @@ describe('RecetaPage', () => {
 
   it('muestra las porciones y cada insumo con su cantidad', async () => {
     await abrir();
-    expect(texto()).toContain('Cargando…');
+    expect(texto()).toContain('Cargando');
     await mostrar();
     expect(el().querySelector('h1')!.textContent).toBe('Milanesa napolitana');
     expect(texto()).toContain('Platos principales Rinde 4 porciones');

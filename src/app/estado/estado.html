@@ -3,7 +3,7 @@
   <p class="subtitulo">Estado de los servicios</p>
 
   @if (cargando()) {
-    <p class="aviso">Consultando el backend…</p>
+    <app-cargando texto="Consultando el backend">Consultando el backend…</app-cargando>
   } @else if (backend(); as estado) {
     <p class="aviso ok">Backend disponible · versión {{ estado.version }}</p>
   } @else {

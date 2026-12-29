@@ -13,7 +13,7 @@
     <button type="button" class="enlace" (click)="recargar()">Reintentar</button>
   </p>
 } @else if (carta() === undefined) {
-  <p class="vacio" role="status">Cargando…</p>
+  <app-cargando class="vacio" />
 } @else if (carta()?.estado === 'LEYENDO') {
   <section class="leyendo" role="status">
     <app-icono nombre="archivo" />

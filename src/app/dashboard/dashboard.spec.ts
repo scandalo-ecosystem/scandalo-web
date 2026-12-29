@@ -236,7 +236,7 @@ describe('DashboardPage', () => {
 
   it('si no carga, avisa y deja reintentar', async () => {
     await abrir(null);
-    expect(texto()).toContain('Cargando…');
+    expect(texto()).toContain('Cargando');
     http.expectOne(`${URL}?dias=30`).flush(null, { status: 500, statusText: 'x' });
     await estable();
     expect(texto(el.querySelector('[role=alert]'))).toContain('No pudimos cargar tu dashboard.');

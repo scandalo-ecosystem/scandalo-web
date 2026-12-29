@@ -6,6 +6,7 @@ import { fallaDe } from '../insumos/errores';
 import { cantidadConUnidad, escribirNumero, precioEnMoneda } from '../insumos/numeros';
 import { NOMBRE_UNIDAD, Unidad } from '../insumos/servicio-insumos';
 import { Icono } from '../marco/icono';
+import { Cargando } from '../cargando/cargando';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { Anular } from './anular';
 import { Original } from './original';
@@ -14,7 +15,7 @@ import { DetalleComprobante, ESTADOS, ServicioComprobantes } from './servicio-co
 /** Detalle de un comprobante confirmado o anulado (CU-12, ID-5, RNF-12, Manual 6.5). */
 @Component({
   selector: 'app-detalle-comprobante',
-  imports: [Anular, DatePipe, Icono, Original, RouterLink],
+  imports: [Anular, Cargando, DatePipe, Icono, Original, RouterLink],
   templateUrl: './detalle.html',
   styleUrl: './detalle.scss',
   host: {

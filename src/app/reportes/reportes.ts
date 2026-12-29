@@ -9,6 +9,7 @@ import { NOMBRE_UNIDAD } from '../insumos/servicio-insumos';
 import { plano } from '../insumos/texto';
 import { Variacion, textoVariacion } from '../insumos/variacion';
 import { Icono } from '../marco/icono';
+import { Cargando } from '../cargando/cargando';
 import { porcentaje } from '../menu/porcentaje';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { PlanAvanzado } from '../plan/plan-avanzado';
@@ -98,7 +99,16 @@ function cambio(v: number | null, texto: string, bueno: 1 | -1): Celda {
 /** Pestaña «Reportes» (Figma 13, Manual 10.3, CU-30, CU-31, RD-2 a RD-4); plan avanzado. */
 @Component({
   selector: 'app-reportes',
-  imports: [DatePipe, GraficoPrecios, Icono, Pestanas, PlanAvanzado, RouterLink, Variacion],
+  imports: [
+    Cargando,
+    DatePipe,
+    GraficoPrecios,
+    Icono,
+    Pestanas,
+    PlanAvanzado,
+    RouterLink,
+    Variacion,
+  ],
   templateUrl: './reportes.html',
   styleUrl: './reportes.scss',
 })

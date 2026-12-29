@@ -113,7 +113,7 @@
         con los datos leídos. Un proveedor con comprobantes no se elimina, se desactiva.
       </p>
     } @else {
-      <p class="vacio" role="status">Cargando…</p>
+      <app-cargando class="vacio" />
     }
   </section>
 
@@ -136,7 +136,7 @@
           (eliminar)="ventana.set({ tipo: 'eliminar', proveedor: p })"
         />
       } @else if (!avisoDetalle()) {
-        <p class="panel vacio" role="status">Cargando…</p>
+        <app-cargando class="panel vacio" />
       }
     </div>
   }

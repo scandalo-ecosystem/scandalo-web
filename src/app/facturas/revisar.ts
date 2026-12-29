@@ -18,6 +18,7 @@ import { escribirNumero, leerNumero, precioEnMoneda } from '../insumos/numeros';
 import { NOMBRE_UNIDAD, Unidad } from '../insumos/servicio-insumos';
 import { textoVariacion } from '../insumos/variacion';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
+import { Cargando } from '../cargando/cargando';
 import { FormularioProveedor } from '../proveedores/formulario-proveedor';
 import { PedidoPendiente, ServicioPedidos } from '../proveedores/servicio-pedidos';
 import { ServicioProveedores } from '../proveedores/servicio-proveedores';
@@ -114,6 +115,7 @@ export function nombreSugerido(descripcion: string): string {
   selector: 'app-revisar',
   imports: [
     AvisoPlatos,
+    Cargando,
     DatePipe,
     Descartar,
     FormularioInsumo,
