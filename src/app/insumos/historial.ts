@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, switchMap } from 'rxjs';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
+import { Cargando } from '../cargando/cargando';
 import { fallaDe } from './errores';
 import { GraficoPrecios } from './grafico-precios';
 import { precioEnMoneda } from './numeros';
@@ -24,7 +25,7 @@ export const NO_EXISTE = 'No encontramos este insumo.';
 /** Un insumo: su stock y su historial de precios (Manual 7.2, CU-18, IN-3, IN-4). */
 @Component({
   selector: 'app-historial',
-  imports: [DatePipe, GraficoPrecios, Paginado, RouterLink, StockInsumo, Variacion],
+  imports: [Cargando, DatePipe, GraficoPrecios, Paginado, RouterLink, StockInsumo, Variacion],
   templateUrl: './historial.html',
   styleUrl: './historial.scss',
 })

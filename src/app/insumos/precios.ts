@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
+import { Cargando } from '../cargando/cargando';
 import { PRECIO_INVALIDO, fallaDe } from './errores';
 import { leerNumero, precioEnMoneda } from './numeros';
 import { Insumo, NOMBRE_UNIDAD, ServicioInsumos } from './servicio-insumos';
@@ -17,6 +18,7 @@ import { plano } from './texto';
 
 /** Lista para cambiar varios precios a mano y guardarlos juntos (Manual 7.2, IN-2). */
 @Component({
+  imports: [Cargando],
   selector: 'app-precios',
   templateUrl: './precios.html',
   styleUrl: './ventana.scss',

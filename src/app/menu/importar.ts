@@ -8,6 +8,7 @@ import { Salir } from '../facturas/salir';
 import { fallaDe } from '../insumos/errores';
 import { escribirNumero, leerNumero } from '../insumos/numeros';
 import { Icono } from '../marco/icono';
+import { Cargando } from '../cargando/cargando';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { DescartarCarta } from './descartar-carta';
 import { CartaEnCurso, PlatoLeido, ServicioCartas } from './servicio-cartas';
@@ -33,7 +34,7 @@ interface Renglon {
 /** Importar la carta: subir, esperar la lectura y revisar (CU-24, PC-6). */
 @Component({
   selector: 'app-importar',
-  imports: [Carga, DescartarCarta, Icono, RouterLink, Salir],
+  imports: [Carga, Cargando, DescartarCarta, Icono, RouterLink, Salir],
   templateUrl: './importar.html',
   styleUrl: './importar.scss',
   host: { '(window:beforeunload)': 'alCerrar($event)' },

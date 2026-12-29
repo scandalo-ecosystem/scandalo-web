@@ -10,6 +10,7 @@ import { fallaDe } from '../insumos/errores';
 import { escribirNumero, leerNumero } from '../insumos/numeros';
 import { plano } from '../insumos/texto';
 import { Icono } from '../marco/icono';
+import { Cargando } from '../cargando/cargando';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { CATEGORIAS } from './servicio-platos';
 import { PlatoDelDia, ServicioVentas, TrasLasVentas, VentasDelDia } from './servicio-ventas';
@@ -21,7 +22,7 @@ const lista = new Intl.ListFormat('es', { type: 'conjunction' });
 /** Cuántas unidades se vendieron de cada plato en un día (CU-19, IN-5). El stock lo descuenta el backend. */
 @Component({
   selector: 'app-ventas',
-  imports: [DatePipe, Icono, RouterLink, Salir],
+  imports: [Cargando, DatePipe, Icono, RouterLink, Salir],
   templateUrl: './ventas.html',
   styleUrl: './ventas.scss',
   host: { '(window:beforeunload)': 'alCerrar($event)' },

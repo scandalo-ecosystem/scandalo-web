@@ -41,7 +41,7 @@
   </p>
 } @else if (cargando()) {
   @if (avanzado || id()) {
-    <p class="panel" role="status">Cargando…</p>
+    <app-cargando class="panel" />
   }
 } @else if (avanzado || pedido()) {
   <div class="columnas">

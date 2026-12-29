@@ -6,6 +6,7 @@ import { EMPTY, catchError, switchMap } from 'rxjs';
 import { fallaDe } from '../insumos/errores';
 import { NOMBRE_UNIDAD, Unidad } from '../insumos/servicio-insumos';
 import { Icono } from '../marco/icono';
+import { Cargando } from '../cargando/cargando';
 import { NOMBRE_CATEGORIA, Receta, ServicioPlatos } from './servicio-platos';
 
 const enteros = new Intl.NumberFormat('es-AR');
@@ -14,7 +15,7 @@ const decimales = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 3 });
 /** Ficha de un plato para la cocina, sin costos ni precios (Manual 8.6, CU-25, PC-7). */
 @Component({
   selector: 'app-receta',
-  imports: [Icono, RouterLink],
+  imports: [Cargando, Icono, RouterLink],
   templateUrl: './receta.html',
   styleUrl: './receta.scss',
 })

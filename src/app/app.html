@@ -1,7 +1,7 @@
 @if (esperando()) {
-  <p class="esperando" role="status">
-    Cargando Scandalo… La primera vez puede tardar cerca de un minuto.
-  </p>
+  <app-cargando class="esperando" tamano="pantalla" texto="Cargando Scandalo">
+    La primera vez puede tardar cerca de un minuto.
+  </app-cargando>
 }
 <app-aviso-sin-acceso />
 <router-outlet />

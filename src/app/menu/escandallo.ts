@@ -20,6 +20,7 @@ import { escribirNumero, leerNumero, precioEnMoneda } from '../insumos/numeros';
 import { NOMBRE_UNIDAD, Unidad } from '../insumos/servicio-insumos';
 import { Variacion } from '../insumos/variacion';
 import { Icono } from '../marco/icono';
+import { Cargando } from '../cargando/cargando';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { FOTO_INVALIDA, achicar } from './achicar';
 import { BuscarInsumo } from './buscar-insumo';
@@ -81,6 +82,7 @@ type Campo = 'nombre' | 'porciones' | 'margen';
   selector: 'app-escandallo',
   imports: [
     BuscarInsumo,
+    Cargando,
     Composicion,
     EliminarPlato,
     FormularioInsumo,

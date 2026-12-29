@@ -7,6 +7,7 @@ import { EMPTY, Subject, catchError, debounceTime, map, of, switchMap } from 'rx
 import { fallaDe } from '../insumos/errores';
 import { Paginado } from '../insumos/paginado';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
+import { Cargando } from '../cargando/cargando';
 import { Compras } from './compras';
 import { ConfirmarProveedor } from './confirmar-proveedor';
 import { Detalle } from './detalle';
@@ -35,6 +36,7 @@ const ANCHO_DOBLE = '(min-width: 1340px)';
 @Component({
   selector: 'app-proveedores',
   imports: [
+    Cargando,
     Compras,
     ConfirmarProveedor,
     DatePipe,

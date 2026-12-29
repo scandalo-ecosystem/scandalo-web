@@ -6,6 +6,7 @@ import { EMPTY, Subject, catchError, debounceTime, switchMap } from 'rxjs';
 import { precioEnMoneda } from '../insumos/numeros';
 import { Paginado } from '../insumos/paginado';
 import { Icono } from '../marco/icono';
+import { Cargando } from '../cargando/cargando';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { AvisoCarta } from './aviso-carta';
 import { DuplicarPlato } from './duplicar-plato';
@@ -30,7 +31,7 @@ const ESTADOS: { valor: ConsultaPlatos['activo']; texto: string }[] = [
 /** Menú: los platos de la carta en tarjetas (Figma 09, Manual 8, CU-21, PC-1, PC-5). El Cocinero ve las recetas (CU-25, PC-7). */
 @Component({
   selector: 'app-menu',
-  imports: [AvisoCarta, DuplicarPlato, Icono, MargenReal, Margenes, Paginado, RouterLink],
+  imports: [AvisoCarta, Cargando, DuplicarPlato, Icono, MargenReal, Margenes, Paginado, RouterLink],
   templateUrl: './menu.html',
   styleUrl: './menu.scss',
   host: {

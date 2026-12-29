@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
+import { Cargando } from '../cargando/cargando';
 import { environment } from '../../environments/environment';
 
 interface Estado {
@@ -10,6 +11,7 @@ interface Estado {
 
 /** Página de estado de la iteración 0: comprueba que la web llega al Backend Core. */
 @Component({
+  imports: [Cargando],
   selector: 'app-estado',
   templateUrl: './estado.html',
   styleUrl: './estado.scss',

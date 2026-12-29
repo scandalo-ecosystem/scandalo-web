@@ -12,12 +12,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { fallaDe } from '../insumos/errores';
+import { Cargando } from '../cargando/cargando';
 import { Insumo, ServicioInsumos } from '../insumos/servicio-insumos';
 import { plano } from '../insumos/texto';
 import { DetalleProveedor, ServicioProveedores } from './servicio-proveedores';
 
 /** Lista con casilleros para elegir qué insumos provee (PP-2). */
 @Component({
+  imports: [Cargando],
   selector: 'app-insumos-proveedor',
   template: `
     <dialog #ventana aria-labelledby="titulo-insumos" (close)="cerrado.emit()">
@@ -57,7 +59,7 @@ import { DetalleProveedor, ServicioProveedores } from './servicio-proveedores';
             }
           </ul>
         } @else if (!aviso()) {
-          <p class="ayuda" role="status">Cargando…</p>
+          <app-cargando class="ayuda" />
         }
         @if (aviso(); as a) {
           <p class="aviso" role="alert">{{ a }}</p>

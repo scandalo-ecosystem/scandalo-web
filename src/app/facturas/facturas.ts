@@ -7,6 +7,7 @@ import { ServicioAlertas } from '../alertas/servicio-alertas';
 import { precioEnMoneda } from '../insumos/numeros';
 import { Paginado } from '../insumos/paginado';
 import { Icono } from '../marco/icono';
+import { Cargando } from '../cargando/cargando';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { Carga } from './carga';
 import { Descartar } from './descartar';
@@ -34,7 +35,7 @@ const ORIGENES = {
 /** Facturas (Figma 05 y 06, Manual 6.1 y 6.2, CU-08, ID-1, ID-5). */
 @Component({
   selector: 'app-facturas',
-  imports: [Carga, DatePipe, Descartar, FiltrosLista, Gasto, Icono, Paginado, RouterLink],
+  imports: [Carga, Cargando, DatePipe, Descartar, FiltrosLista, Gasto, Icono, Paginado, RouterLink],
   templateUrl: './facturas.html',
   styleUrl: './facturas.scss',
 })
