@@ -182,7 +182,7 @@ const huecos = (page: Page) =>
       filas.set(Math.round(top), Math.max(filas.get(Math.round(top)) ?? 0, right));
     }
     const borde = caja.getBoundingClientRect().right;
-    return [...filas.values()].map((r) => Math.round(borde - r));
+    return [...filas.values()].map((r) => Math.abs(Math.round(borde - r)));
   });
 
 for (const stockBajo of [3, null]) {
