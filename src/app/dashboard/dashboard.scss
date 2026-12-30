@@ -153,6 +153,37 @@ ul {
   gap: 0.7rem;
 }
 
+/* La cifra que más importa: food cost, a doble ancho y con borde de marca. */
+.destacada {
+  grid-column: span 2;
+  background: var(--durazno);
+  border-left: 4px solid var(--naranja);
+
+  &:hover {
+    background: var(--durazno);
+  }
+
+  strong {
+    font-size: 3rem;
+    color: var(--naranja-texto);
+  }
+}
+
+@media (max-width: 40rem) {
+  .indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem;
+  }
+
+  .tarjeta strong {
+    font-size: 1.5rem;
+  }
+
+  .destacada strong {
+    font-size: 2.4rem;
+  }
+}
+
 .simbolo {
   display: grid;
   place-items: center;
@@ -366,6 +397,9 @@ td {
 }
 
 .pasos {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: grid;
   gap: 0.9rem;
 

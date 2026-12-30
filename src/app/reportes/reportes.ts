@@ -10,6 +10,7 @@ import { plano } from '../insumos/texto';
 import { Variacion, textoVariacion } from '../insumos/variacion';
 import { Icono } from '../marco/icono';
 import { Cargando } from '../cargando/cargando';
+import { ErrorCarga } from '../cargando/error-carga';
 import { porcentaje } from '../menu/porcentaje';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { PlanAvanzado } from '../plan/plan-avanzado';
@@ -102,6 +103,7 @@ function cambio(v: number | null, texto: string, bueno: 1 | -1): Celda {
   imports: [
     Cargando,
     DatePipe,
+    ErrorCarga,
     GraficoPrecios,
     Icono,
     Pestanas,

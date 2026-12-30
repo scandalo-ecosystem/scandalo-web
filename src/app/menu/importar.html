@@ -8,10 +8,7 @@
 }
 
 @if (sinConexion()) {
-  <p class="vacio" role="alert">
-    No pudimos cargar tu carta.
-    <button type="button" class="enlace" (click)="recargar()">Reintentar</button>
-  </p>
+  <app-error-carga class="vacio" que="tu carta" (reintentar)="recargar()" />
 } @else if (carta() === undefined) {
   <app-cargando class="vacio" />
 } @else if (carta()?.estado === 'LEYENDO') {

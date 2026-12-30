@@ -79,10 +79,7 @@
       <p class="hecho" role="status">{{ a }}</p>
     }
     @if (error()) {
-      <p class="vacio" role="alert">
-        No pudimos cargar tus insumos.
-        <button type="button" class="enlace" (click)="recargar()">Reintentar</button>
-      </p>
+      <app-error-carga class="vacio" que="tus insumos" (reintentar)="recargar()" />
     } @else if (datos(); as d) {
       @if (!d.total) {
         <div class="vacio" role="status">

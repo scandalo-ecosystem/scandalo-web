@@ -160,6 +160,19 @@
   --grafico-trazo: #8c857f;
 }
 
+/* Círculo de Scandalo como fondo suave: el contenedor lleva `isolation: isolate` y `position: relative`. */
+.marca-fondo {
+  position: absolute;
+  z-index: -1;
+  right: -4rem;
+  bottom: -4rem;
+  width: 22rem;
+  height: auto;
+  opacity: 0.1;
+  pointer-events: none;
+  user-select: none;
+}
+
 // El logo tiene una versión para cada fondo: el azul y el gris no se distinguen sobre el oscuro.
 :root:not([data-tema='oscuro']) .solo-oscuro,
 :root[data-tema='oscuro'] .solo-claro {
@@ -174,6 +187,13 @@ body {
   margin: 0;
   background: var(--fondo);
   color: var(--texto);
+}
+
+/* Viga solo existe en peso normal: sin negrita para que no se deforme. */
+h1 {
+  font-family: var(--fuente-cifras);
+  font-weight: 400;
+  letter-spacing: 0.01em;
 }
 
 a {

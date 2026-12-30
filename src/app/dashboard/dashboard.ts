@@ -11,6 +11,7 @@ import { precioEnMoneda } from '../insumos/numeros';
 import { textoVariacion } from '../insumos/variacion';
 import { Icono } from '../marco/icono';
 import { Cargando } from '../cargando/cargando';
+import { ErrorCarga } from '../cargando/error-carga';
 import { MargenReal } from '../menu/margen';
 import { porcentaje } from '../menu/porcentaje';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
@@ -54,7 +55,7 @@ const signo = (v: number) => (v > 0 ? '+' : '');
 /** Primera pantalla del Dueño y del Encargado (Figma 04, Manual 5, CU-29, RD-1). */
 @Component({
   selector: 'app-dashboard',
-  imports: [Cargando, DatePipe, GraficoPrecios, Icono, MargenReal, RouterLink],
+  imports: [Cargando, DatePipe, ErrorCarga, GraficoPrecios, Icono, MargenReal, RouterLink],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
@@ -90,8 +91,8 @@ export class DashboardPage {
     if (!i) return [];
     const precio = (v: number) => this.precio(v);
     return [
-      tarjeta('Costo promedio por plato', 'costo', i.costo, precio, textoVariacion, -1),
       tarjeta('Food cost promedio', 'grafico', i.foodCost, porcentaje, enPuntos, -1),
+      tarjeta('Costo promedio por plato', 'costo', i.costo, precio, textoVariacion, -1),
       tarjeta('Precio promedio de venta', 'precio', i.precio, precio, textoVariacion, 1),
       tarjeta('Platos analizados', 'plato', i.platos, String, (v) => signo(v) + v, 1),
     ];

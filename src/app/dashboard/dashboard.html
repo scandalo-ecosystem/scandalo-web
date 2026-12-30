@@ -1,6 +1,6 @@
 <header class="encabezado">
   <div>
-    <h1>Dashboard</h1>
+    <h1>Inicio</h1>
     <p class="subtitulo">Resumen financiero de {{ negocios.activo()?.nombre }}</p>
   </div>
   @if (datos()?.conInsumos) {
@@ -13,12 +13,23 @@
 </header>
 
 @if (error()) {
-  <p class="vacio" role="alert">
-    No pudimos cargar tu dashboard.
-    <button type="button" class="enlace" (click)="recargar()">Reintentar</button>
-  </p>
+  <app-error-carga class="vacio" que="tu inicio" (reintentar)="recargar()" />
 } @else if (sinDatos()) {
   <section class="panel pasos" aria-labelledby="t-pasos">
+    <img
+      class="marca-fondo solo-claro"
+      src="cargando/circulo.png"
+      alt=""
+      width="256"
+      height="256"
+    />
+    <img
+      class="marca-fondo solo-oscuro"
+      src="cargando/circulo-oscuro.png"
+      alt=""
+      width="256"
+      height="256"
+    />
     <h2 id="t-pasos">Todavía no hay datos para mostrar.</h2>
     <p>Empezá por uno de estos pasos y acá vas a ver tus costos y tus márgenes.</p>
     <a class="principal" routerLink="/facturas">
@@ -35,7 +46,7 @@
     <section class="indicadores" aria-label="Indicadores">
       @if (d.conPlatos) {
         @for (t of tarjetas(); track t.nombre) {
-          <a class="panel tarjeta" routerLink="/menu">
+          <a class="panel tarjeta" [class.destacada]="$first" routerLink="/menu">
             <span class="nombre">
               <span class="simbolo"><app-icono [nombre]="t.icono" /></span>
               {{ t.nombre }}

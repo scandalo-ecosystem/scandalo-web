@@ -5,6 +5,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, debounceTime, switchMap } from 'rxjs';
 import { Icono } from '../marco/icono';
 import { Cargando } from '../cargando/cargando';
+import { ErrorCarga } from '../cargando/error-carga';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { AjusteStock } from './ajuste-stock';
 import { EliminarInsumo } from './eliminar-insumo';
@@ -41,6 +42,7 @@ type Ventana =
     DatePipe,
     EliminarInsumo,
     Evolucion,
+    ErrorCarga,
     FormularioInsumo,
     Icono,
     Paginado,

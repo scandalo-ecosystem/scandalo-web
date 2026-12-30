@@ -33,10 +33,7 @@
     </div>
 
     @if (error()) {
-      <p class="vacio" role="alert">
-        No pudimos cargar tus proveedores.
-        <button type="button" class="enlace" (click)="recargar()">Reintentar</button>
-      </p>
+      <app-error-carga class="vacio" que="tus proveedores" (reintentar)="recargar()" />
     } @else if (datos(); as d) {
       @if (d.encontrados) {
         <div role="table" aria-label="Proveedores">
