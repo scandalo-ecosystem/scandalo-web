@@ -127,7 +127,7 @@ button {
   label > span {
     display: block;
     margin-bottom: 0.3rem;
-    font-size: 0.85rem;
+    font-size: max(0.85rem, var(--letra-minima));
     color: var(--texto-suave);
   }
 

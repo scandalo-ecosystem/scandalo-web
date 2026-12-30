@@ -86,7 +86,7 @@ section {
   color: var(--petroleo-texto);
   border-radius: 999px;
   padding: 0.25rem 0.75rem;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--letra-minima));
   font-weight: 600;
 
   &.gris {
@@ -151,14 +151,14 @@ input:not([type='checkbox']) {
 }
 
 .ayuda {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--letra-minima));
   line-height: 1.5;
   margin: 0.5rem 0 0;
 }
 
 .error-campo {
   color: var(--error);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--letra-minima));
   margin: 0.35rem 0 0;
 }
 

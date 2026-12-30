@@ -122,8 +122,20 @@ ul {
 
 .indicadores {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.2rem;
+}
+
+/* La destacada ocupa dos lugares: con cinco tarjetas se llenan dos filas de tres o una de seis.
+   Sin la de stock son cuatro, y la última ocupa el lugar que sobra. */
+.tarjeta:last-child:nth-child(4) {
+  grid-column: span 2;
+}
+
+@media (min-width: 1600px) {
+  .indicadores:has(.destacada) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }
 
 .tarjeta {
@@ -303,7 +315,7 @@ td {
 
   time {
     display: block;
-    font-size: 0.85rem;
+    font-size: max(0.85rem, var(--letra-minima));
     color: var(--texto-suave);
   }
 }
@@ -440,6 +452,17 @@ td {
   }
 }
 
+/* En tablet, con el menú al costado, tres tarjetas por fila cortarían los importes. */
+@media (max-width: 1000px) {
+  .indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tarjeta:last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 700px) {
   .indicadores {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -456,10 +479,6 @@ td {
     .simbolo {
       display: none;
     }
-  }
-
-  .tarjeta:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
   }
 
   .mejores li {

@@ -46,7 +46,7 @@ select {
 
 .nota {
   color: var(--texto-suave);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--letra-minima));
   line-height: 1.5;
   margin-top: 1.2rem;
 }

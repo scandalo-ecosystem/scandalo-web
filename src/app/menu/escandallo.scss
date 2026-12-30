@@ -325,7 +325,7 @@ select {
 }
 
 .titulos .renglon {
-  font-size: 0.76rem;
+  font-size: max(0.76rem, var(--letra-minima));
   font-weight: 600;
   color: var(--texto-suave);
   text-transform: uppercase;
@@ -413,7 +413,7 @@ select {
       content: attr(data-titulo);
       display: block;
       margin-bottom: 0.2rem;
-      font-size: 0.75rem;
+      font-size: max(0.75rem, var(--letra-minima));
       font-weight: 400;
       color: var(--texto-suave);
     }

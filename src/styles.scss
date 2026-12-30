@@ -4,11 +4,12 @@
 /* Estilos globales de Scandalo, tomados de las pantallas de Figma. */
 
 /* En escritorio la interfaz se ve a la escala del 87,5% del tamaño de diseño
-   (todo lo que está en rem la sigue); en celular se mantiene el 100%. */
+   (todo lo que está en rem la sigue). En celular y en tablet se mantiene el 100%:
+   al 87,5% los botones quedan en 38 px, chicos para el dedo. */
 html {
   font-size: 100%;
 
-  @media (min-width: 768px) {
+  @media (min-width: 768px) and (pointer: fine) {
     font-size: 87.5%;
   }
 }
@@ -52,7 +53,7 @@ html {
   --error-chip-fondo: #fde0e0;
   --error-borde: #f0c4c0;
 
-  --exito: #0e842d;
+  --exito: #0c7a29;
   --exito-fondo: #e4f3e6;
   --exito-aviso-fondo: #e8f5ec;
 
@@ -83,6 +84,9 @@ html {
   --serie-5: #023341;
   --serie-6: #a63a63;
   --grafico-trazo: #a39d98;
+
+  /* Ningún texto baja de acá, aunque la escala del escritorio lo achique. */
+  --letra-minima: 12px;
 
   --radio: 10px;
   --duracion: 0.15s;
@@ -198,6 +202,10 @@ body {
   margin: 0;
   background: var(--fondo);
   color: var(--texto);
+}
+
+small {
+  font-size: max(0.8333em, var(--letra-minima));
 }
 
 /* Viga solo existe en peso normal: sin negrita para que no se deforme. */

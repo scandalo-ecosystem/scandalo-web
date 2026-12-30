@@ -187,7 +187,7 @@ li {
 
 .etiqueta {
   padding: 0.2rem 0.7rem;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--letra-minima));
   font-weight: 600;
   color: var(--tinta);
   background: var(--tinte);
@@ -249,7 +249,7 @@ dl {
   }
 
   dt {
-    font-size: 0.85rem;
+    font-size: max(0.85rem, var(--letra-minima));
     font-weight: 600;
   }
 

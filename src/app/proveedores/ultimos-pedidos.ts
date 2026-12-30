@@ -69,7 +69,7 @@ import { ESTADOS, ServicioPedidos } from './servicio-pedidos';
       margin-top: 0.2rem;
     }
     .etiqueta {
-      font-size: 0.82rem;
+      font-size: max(0.82rem, var(--letra-minima));
       font-weight: 600;
       padding: 0.25rem 0.7rem;
       border-radius: 999px;

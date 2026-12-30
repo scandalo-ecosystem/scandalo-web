@@ -145,7 +145,7 @@ button {
   .pdf {
     display: grid;
     place-items: center;
-    font-size: 0.75rem;
+    font-size: max(0.75rem, var(--letra-minima));
     font-weight: 700;
     background: var(--pista);
   }

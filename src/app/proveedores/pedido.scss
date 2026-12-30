@@ -39,7 +39,7 @@ form h2:not(:first-child) {
 }
 
 .etiqueta {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--letra-minima));
   font-weight: 600;
   padding: 0.3rem 0.8rem;
   border-radius: 999px;
@@ -147,7 +147,7 @@ textarea {
 }
 
 .titulos .fila {
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--letra-minima));
   font-weight: 600;
   text-transform: uppercase;
 }
@@ -208,7 +208,7 @@ textarea {
 .error-campo {
   grid-column: 1 / -1;
   color: var(--error);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--letra-minima));
   margin: 0.4rem 0 0;
 
   &:empty {

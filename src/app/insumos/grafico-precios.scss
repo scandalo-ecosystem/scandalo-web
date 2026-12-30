@@ -17,7 +17,7 @@ svg {
 }
 
 text {
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--letra-minima));
   fill: var(--texto-suave);
 }
 
@@ -51,7 +51,7 @@ text {
   color: var(--texto);
   border: 1px solid var(--borde);
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--letra-minima));
   pointer-events: none;
 
   &.izquierda {

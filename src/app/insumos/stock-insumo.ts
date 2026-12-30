@@ -154,7 +154,7 @@ const PROPIOS = ['Stock inicial', 'Recuento físico'];
     .etiqueta {
       background: var(--petroleo);
       color: #fff;
-      font-size: 0.75rem;
+      font-size: max(0.75rem, var(--letra-minima));
       font-weight: 600;
       border-radius: 999px;
       padding: 0.2rem 0.7rem;

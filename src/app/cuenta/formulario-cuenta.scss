@@ -61,13 +61,13 @@ input:not([type='checkbox']) {
 
 .ayuda {
   color: var(--texto-suave);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--letra-minima));
   margin: 0.5rem 0 0;
 }
 
 .error-campo {
   color: var(--error);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--letra-minima));
   margin: 0.35rem 0 0;
 }
 
@@ -178,7 +178,7 @@ input:not([type='checkbox']) {
 .legal {
   text-align: center;
   color: var(--texto-suave);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--letra-minima));
   line-height: 1.5;
   margin-top: 1.5rem;
 }
@@ -190,7 +190,7 @@ input:not([type='checkbox']) {
 
 .nota-google {
   color: var(--texto-suave);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--letra-minima));
   line-height: 1.5;
   margin-top: 1.5rem;
 }
