@@ -166,6 +166,8 @@ ol {
 
   .destacado dd {
     font-size: 1.3rem;
+    font-family: var(--fuente-cifras);
+    font-weight: 400;
     color: var(--naranja-texto);
   }
 }
@@ -191,7 +193,8 @@ ol {
 .numero {
   display: block;
   font-size: 2.2rem;
-  font-weight: 700;
+  font-family: var(--fuente-cifras);
+  font-weight: 400;
   line-height: 1;
   margin-bottom: 0.7rem;
   color: var(--naranja);
@@ -217,7 +220,8 @@ ol {
 
   .precio {
     font-size: 2rem;
-    font-weight: 700;
+    font-family: var(--fuente-cifras);
+    font-weight: 400;
     color: var(--texto);
   }
 

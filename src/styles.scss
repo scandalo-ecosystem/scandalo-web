@@ -1,4 +1,5 @@
 @use '@fontsource-variable/inter';
+@use '@fontsource/viga';
 
 /* Estilos globales de Scandalo, tomados de las pantallas de Figma. */
 :root {
@@ -33,14 +34,14 @@
   --texto-suave: #5f5a5f;
   --texto-chip: #55504d;
 
-  --error: #c62828;
-  --error-texto: #b01c1c;
-  --error-boton: #c62828;
+  --error: #d91a1a;
+  --error-texto: #c81414;
+  --error-boton: #d91a1a;
   --error-fondo: #fdecea;
   --error-chip-fondo: #fde0e0;
   --error-borde: #f0c4c0;
 
-  --exito: #0b6b25;
+  --exito: #0e842d;
   --exito-fondo: #e4f3e6;
   --exito-aviso-fondo: #e8f5ec;
 
@@ -55,16 +56,16 @@
   --sombra-fuerte: rgb(0 0 0 / 0.14);
   --velo: rgb(0 0 0 / 0.45);
 
-  --grafico-rojo: #c43c3c;
+  --grafico-rojo: #fc2020;
   --grafico-azul: #0d7fa8;
-  --grafico-naranja: #e8590c;
-  --grafico-verde: #5fbf7f;
-  --grafico-verde-trazo: #2f9e55;
+  --grafico-naranja: #fc6e20;
+  --grafico-verde: #5db372;
+  --grafico-verde-trazo: #139534;
   --grafico-ambar: #c98500;
   --grafico-gris: #c9c5c1;
 
   /* Series de los gráficos circulares, en orden fijo y validadas para daltonismo. */
-  --serie-1: #e8590c;
+  --serie-1: #fc6e20;
   --serie-2: #0d7fa8;
   --serie-3: #c98500;
   --serie-4: #7a5bb0;
@@ -76,6 +77,7 @@
   --duracion: 0.15s;
   --duracion-larga: 0.28s;
   --curva: cubic-bezier(0.2, 0, 0, 1);
+  --fuente-cifras: 'Viga', 'Inter Variable', system-ui, sans-serif;
   font-family:
     'Inter Variable',
     'Inter',
@@ -120,14 +122,14 @@
   --texto-suave: #b5aea9;
   --texto-chip: #c8c2bd;
 
-  --error: #f27474;
-  --error-texto: #f58a8a;
+  --error: #ff6b6b;
+  --error-texto: #ff8585;
   --error-boton: #c93434;
   --error-fondo: #381d1d;
   --error-chip-fondo: #3f2020;
   --error-borde: #6e3232;
 
-  --exito: #6ee08d;
+  --exito: #5db372;
   --exito-fondo: #17331f;
   --exito-aviso-fondo: #17331f;
 
@@ -142,14 +144,14 @@
   --sombra-fuerte: rgb(0 0 0 / 0.55);
   --velo: rgb(0 0 0 / 0.72);
 
-  --grafico-rojo: #e86464;
+  --grafico-rojo: #ff4d4d;
   --grafico-azul: #2b8fc0;
-  --grafico-naranja: #e8590c;
-  --grafico-verde: #66d18a;
-  --grafico-verde-trazo: #66d18a;
+  --grafico-naranja: #fc6e20;
+  --grafico-verde: #5db372;
+  --grafico-verde-trazo: #5db372;
   --grafico-ambar: #e0a12b;
   --grafico-gris: #6e6863;
-  --serie-1: #e8590c;
+  --serie-1: #fc6e20;
   --serie-2: #2b8fc0;
   --serie-3: #b98018;
   --serie-4: #8f73c9;
