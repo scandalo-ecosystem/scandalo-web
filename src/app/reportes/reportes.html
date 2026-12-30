@@ -35,10 +35,7 @@
   }
 
   @if (error()) {
-    <p class="vacio" role="alert">
-      No pudimos cargar el reporte.
-      <button type="button" class="enlace" (click)="recargar()">Reintentar</button>
-    </p>
+    <app-error-carga class="vacio" que="el reporte" (reintentar)="recargar()" />
   } @else if (datos(); as d) {
     @if (!d.filas.length) {
       <p class="vacio" role="status">No hay datos en este período.</p>

@@ -8,6 +8,7 @@ import { fallaDe } from '../insumos/errores';
 import { Paginado } from '../insumos/paginado';
 import { ServicioNegocios } from '../negocios/servicio-negocios';
 import { Cargando } from '../cargando/cargando';
+import { ErrorCarga } from '../cargando/error-carga';
 import { Compras } from './compras';
 import { ConfirmarProveedor } from './confirmar-proveedor';
 import { Detalle } from './detalle';
@@ -41,6 +42,7 @@ const ANCHO_DOBLE = '(min-width: 1340px)';
     ConfirmarProveedor,
     DatePipe,
     Detalle,
+    ErrorCarga,
     FormularioProveedor,
     InsumosProveedor,
     Paginado,

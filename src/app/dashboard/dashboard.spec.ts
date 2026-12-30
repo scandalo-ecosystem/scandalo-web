@@ -239,7 +239,7 @@ describe('DashboardPage', () => {
     expect(texto()).toContain('Cargando');
     http.expectOne(`${URL}?dias=30`).flush(null, { status: 500, statusText: 'x' });
     await estable();
-    expect(texto(el.querySelector('[role=alert]'))).toContain('No pudimos cargar tu dashboard.');
+    expect(texto(el.querySelector('[role=alert]'))).toContain('No pudimos cargar tu inicio.');
     el.querySelector<HTMLButtonElement>('[role=alert] button')!.click();
     await estable();
     await responder(LLENO);

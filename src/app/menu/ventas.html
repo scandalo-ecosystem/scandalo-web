@@ -26,10 +26,7 @@
 </header>
 
 @if (error()) {
-  <p class="vacio" role="alert">
-    No pudimos cargar las ventas.
-    <button type="button" class="enlace" (click)="cargar()">Reintentar</button>
-  </p>
+  <app-error-carga class="vacio" que="las ventas" (reintentar)="cargar()" />
 }
 @if (hecho(); as h) {
   <div class="hecho" role="status">
