@@ -181,21 +181,6 @@ ul {
   }
 }
 
-@media (max-width: 40rem) {
-  .indicadores {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.8rem;
-  }
-
-  .tarjeta strong {
-    font-size: 1.5rem;
-  }
-
-  .destacada strong {
-    font-size: 2.4rem;
-  }
-}
-
 .simbolo {
   display: grid;
   place-items: center;
@@ -479,6 +464,10 @@ td {
     .simbolo {
       display: none;
     }
+  }
+
+  .destacada strong {
+    font-size: 2.4rem;
   }
 
   .mejores li {
