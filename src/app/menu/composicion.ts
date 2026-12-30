@@ -8,7 +8,7 @@ const COLORES = [
   'var(--grafico-azul)',
   'var(--grafico-naranja)',
   'var(--grafico-verde)',
-  'var(--grafico-ambar)',
+  'var(--grafico-petroleo)',
 ];
 const GRIS = 'var(--grafico-gris)';
 
