@@ -202,6 +202,19 @@ for (const stockBajo of [3, null]) {
   });
 }
 
+test('RD-1: el food cost es la cifra más grande, también en celular', async ({ page }) => {
+  await entrar(page);
+  const cifras = page.getByRole('region', { name: 'Indicadores' }).locator('strong');
+  await expect(cifras).toHaveCount(5);
+  for (const width of [360, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [foodCost, ...otras] = await cifras.evaluateAll((es) =>
+      es.map((e) => parseFloat(getComputedStyle(e).fontSize)),
+    );
+    expect(foodCost, `a ${width} px`).toBeGreaterThan(Math.max(...otras) * 1.4);
+  }
+});
+
 test('RNF: ningún texto del Dashboard baja de 12 píxeles en computadora', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await entrar(page);
