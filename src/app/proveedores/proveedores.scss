@@ -88,7 +88,7 @@ button {
 }
 
 .titulos .renglon {
-  font-size: 0.7rem;
+  font-size: max(0.7rem, var(--letra-minima));
   text-transform: uppercase;
 }
 
@@ -145,7 +145,7 @@ button {
 
 .etiqueta {
   display: inline-block;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--letra-minima));
   font-weight: 600;
   padding: 0.25rem 0.6rem;
   border-radius: 999px;

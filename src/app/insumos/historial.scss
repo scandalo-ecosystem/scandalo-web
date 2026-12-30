@@ -53,7 +53,7 @@ table {
 }
 
 th {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--letra-minima));
   text-transform: uppercase;
   text-align: left;
 }
@@ -96,12 +96,12 @@ th.proveedor {
   }
 
   th {
-    font-size: 0.68rem;
+    font-size: max(0.68rem, var(--letra-minima));
   }
 
   th,
   td {
-    font-size: 0.85rem;
+    font-size: max(0.85rem, var(--letra-minima));
     padding: 0.7rem 0.25rem;
   }
 

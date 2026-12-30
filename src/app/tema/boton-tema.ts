@@ -68,7 +68,7 @@ import { ServicioTema } from './servicio-tema';
       border-radius: 50%;
       background: var(--naranja-boton);
       color: #fff;
-      font-size: 0.8rem;
+      font-size: max(0.8rem, var(--letra-minima));
       transition: transform 0.2s;
     }
 

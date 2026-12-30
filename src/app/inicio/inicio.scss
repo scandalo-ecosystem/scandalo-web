@@ -138,7 +138,7 @@ ol {
   border-radius: 16px;
 
   figcaption {
-    font-size: 0.85rem;
+    font-size: max(0.85rem, var(--letra-minima));
     color: var(--texto-suave);
   }
 

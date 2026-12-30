@@ -79,7 +79,7 @@ header {
 
 .chip {
   padding: 0.3rem 0.8rem;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--letra-minima));
   font-weight: 600;
   border-radius: 999px;
   background: var(--ambar-fondo);
@@ -204,7 +204,7 @@ select {
   small {
     display: block;
     margin-top: 0.25rem;
-    font-size: 0.84rem;
+    font-size: max(0.84rem, var(--letra-minima));
   }
 
   &.falta,
@@ -228,7 +228,7 @@ select {
 
 .titulo {
   display: block;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--letra-minima));
   color: var(--texto-suave);
   margin-bottom: 0.2rem;
 }

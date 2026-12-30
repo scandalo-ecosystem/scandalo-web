@@ -161,6 +161,75 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
+/** Importes que se cortan en más de un renglón. */
+const cortados = (page: Page) =>
+  page.getByRole('region', { name: 'Indicadores' }).evaluate((caja) =>
+    [...caja.querySelectorAll('strong')]
+      .filter((e) => {
+        const texto = document.createRange();
+        texto.selectNodeContents(e);
+        return new Set([...texto.getClientRects()].map((r) => Math.round(r.top))).size > 1;
+      })
+      .map((e) => e.textContent),
+  );
+
+/** Lugar vacío a la derecha de cada fila de indicadores, en píxeles. */
+const huecos = (page: Page) =>
+  page.getByRole('region', { name: 'Indicadores' }).evaluate((caja) => {
+    const filas = new Map<number, number>();
+    for (const t of caja.children) {
+      const { top, right } = t.getBoundingClientRect();
+      filas.set(Math.round(top), Math.max(filas.get(Math.round(top)) ?? 0, right));
+    }
+    const borde = caja.getBoundingClientRect().right;
+    return [...filas.values()].map((r) => Math.round(borde - r));
+  });
+
+for (const stockBajo of [3, null]) {
+  test(`RD-1: los indicadores llenan sus filas (stock bajo: ${stockBajo})`, async ({
+    page,
+  }, info) => {
+    await entrar(page, 'DUENO', { ...DATOS, stockBajo });
+    const tarjetas = page.getByRole('region', { name: 'Indicadores' }).getByRole('link');
+    await expect(tarjetas).toHaveCount(stockBajo ? 5 : 4);
+    for (const width of [360, 800, 1024, 1280, 1700]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect.poll(async () => Math.max(...(await huecos(page))), `a ${width} px`).toBe(0);
+      expect(await cortados(page), `a ${width} px`).toEqual([]);
+      expect(await sinDesborde(page)).toBe(true);
+      await page.screenshot({ path: info.outputPath(`indicadores-${width}.png`) });
+    }
+  });
+}
+
+test('RNF: ningún texto del Dashboard baja de 12 píxeles en computadora', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await entrar(page);
+  await expect(page.getByRole('region', { name: 'Indicadores' })).toBeVisible();
+  const chicos = await page.evaluate(() =>
+    [...document.querySelectorAll('body *')]
+      .filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim()))
+      .filter((e) => e.getClientRects().length && parseFloat(getComputedStyle(e).fontSize) < 12)
+      .map((e) => e.textContent),
+  );
+  expect(chicos).toEqual([]);
+});
+
+test.describe('en una tablet', () => {
+  test.skip(({ browserName }) => browserName === 'firefox', 'Firefox no simula un táctil');
+  test.use({ viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true });
+
+  test('RNF: los botones miden 44 píxeles o más', async ({ page }, info) => {
+    await entrar(page);
+    const boton = page.getByRole('link', { name: 'Ver histórico insumos' });
+    await expect(boton).toBeVisible();
+    expect((await boton.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await cortados(page)).toEqual([]);
+    expect(await sinDesborde(page)).toBe(true);
+    await page.screenshot({ path: info.outputPath('tablet.png') });
+  });
+});
+
 test('RD-1: «Ver simulación» abre el simulador con el precio recomendado', async ({ page }) => {
   const pedidos = await entrar(page);
   await page.getByRole('link', { name: 'Ver simulación: Risotto' }).click();
