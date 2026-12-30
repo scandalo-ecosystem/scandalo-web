@@ -2,6 +2,17 @@
 @use '@fontsource/viga';
 
 /* Estilos globales de Scandalo, tomados de las pantallas de Figma. */
+
+/* En escritorio la interfaz se ve a la escala del 87,5% del tamaño de diseño
+   (todo lo que está en rem la sigue); en celular se mantiene el 100%. */
+html {
+  font-size: 100%;
+
+  @media (min-width: 768px) {
+    font-size: 87.5%;
+  }
+}
+
 :root {
   color-scheme: light;
   --fondo: #ffffff;
