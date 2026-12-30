@@ -43,7 +43,7 @@ svg {
 }
 
 .lateral {
-  width: 250px;
+  width: 15.625rem;
   flex: none;
   border-right: 1px solid var(--borde);
   padding: 1.5rem 1.4rem;
@@ -63,7 +63,7 @@ svg {
 
   .logo {
     object-fit: contain;
-    height: 102px;
+    height: 6.375rem;
     width: auto;
     max-width: 100%;
   }
